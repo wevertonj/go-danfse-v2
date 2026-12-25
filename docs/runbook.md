@@ -94,7 +94,7 @@ O arquivo `preview.pdf` é gerado no diretório de trabalho. Abra-o em qualquer 
 ## 5. Adicionar suporte a um novo campo da NFS-e
 
 1. Identifique o campo no schema SPED NFS-e v1.01 (namespace `http://www.sped.fazenda.gov.br/nfse`)
-2. Adicione o campo na struct correspondente em `parser.go` com a tag XML correta
+2. Adicione o campo na struct correspondente em `model.go`, `model_dps.go`, `model_ibscbs.go` ou `model_special.go`, com a tag XML correta
 3. Adicione a renderização do campo no arquivo do bloco (`block_*.go`, ver [architecture.md](architecture.md#3-renderer-danfse_renderergo)), com `fitCell`, seguindo as posições definidas em `docs/layout-guidelines.md`
 4. Se o campo puder repetir no leiaute, inclua-o em `isRepeatable` (`xmlguard.go`); sem isso, a segunda ocorrência é recusada
 5. Adicione ou atualize o caso de teste em `parser_test.go` ou `danfse_renderer_test.go`

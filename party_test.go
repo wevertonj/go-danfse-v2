@@ -300,7 +300,7 @@ func TestParty_Phone(t *testing.T) {
 		{"print a phone of 10 digits of a foreign address as received", foreignEnd, "5982000000", "5982000000"},
 		{"print a phone of 11 digits of a foreign address as received", foreignEnd, "12175550104", "12175550104"},
 	} {
-		t.Run("should "+tc.name, func(t *testing.T) {
+		t.Run("should "+tc.name+" (C13)", func(t *testing.T) {
 			t.Parallel()
 			for party := range partyRows {
 				content := "<NIF>UY-1</NIF><xNome>PARTY NAME</xNome>" + tc.end + "<fone>" + tc.phone + "</fone>"

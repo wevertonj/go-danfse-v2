@@ -250,7 +250,10 @@ func TestAbuse_Limits(t *testing.T) {
 
 // FuzzRender takes an empty event for an invoice without events.
 func FuzzRender(f *testing.F) {
-	for _, invoice := range []string{"mock_danfse.xml", "mock_danfse_minimo.xml", "mock_danfse_textos_longos.xml"} {
+	for _, invoice := range []string{
+		"mock_danfse.xml", "mock_danfse_minimo.xml", "mock_danfse_textos_longos.xml",
+		"nfse_v102_padrao.xml", "nfse_v102_especial.xml",
+	} {
 		f.Add([]byte(fixture(f, invoice)), []byte(nil))
 	}
 	for _, event := range []string{"evento_cancelamento.xml", "evento_substituicao.xml"} {
