@@ -254,7 +254,7 @@ Para a hierarquia completa das structs, consulte [docs/architecture.md](architec
 |---|---|
 | 1.26+ | Sim (versão mínima exigida pelo `go.mod`) |
 
-O módulo segue o padrão SPED NFS-e **NT 008/2026** (publicada em 05/05/2026). Leiautes de versões anteriores podem ser parcialmente compatíveis, mas não são cobertos pelos testes.
+O módulo segue o padrão SPED NFS-e **NT 008/2026** (publicada em 05/05/2026). Dos leiautes anteriores, são lidos os nomes e as posições listados em [docs/architecture.md](architecture.md#nomes-e-posições-anteriores), com teste para cada um; o que não está na lista pode não ser lido.
 
 ---
 

@@ -179,7 +179,7 @@ Base normativa: NT 008/2026 v1.02, itens **2.5.1** e **2.5.2** — "marca d'águ
 | Centro | (10,50; 14,85) cm — centro da área útil; `marcaDaguaCentroFonte` = 0,54 do corpo desce o topo da célula até o meio das maiúsculas |
 | Ordem de desenho | **primeiro de tudo**, logo após as fontes: no modelo da NT os campos e os fundos cinza são impressos por cima do carimbo |
 
-A situação **não vem do XML da NFS-e** — ela chega pelos documentos de evento passados ao `Render` (ver `docs/api.md`). O `Render` falha se um evento for ilegível, não tiver `chNFSe`, pertencer a outra nota, for de tipo desconhecido ou trouxer elemento que o leiaute não prevê.
+A situação **não vem do XML da NFS-e** — ela chega pelos documentos de evento passados ao `Render` (ver `docs/api.md`). O `Render` falha se um evento for ilegível, for só o pedido de registro (raiz `pedRegEvento`), não tiver `chNFSe`, pertencer a outra nota, for de tipo desconhecido ou trouxer elemento que o leiaute não prevê.
 
 ---
 
@@ -276,7 +276,7 @@ As células de título das seções principais recebem fundo cinza aplicado **an
 | Supressão indevida de dado fiscal | o truncamento **sempre** marca o corte com `...` (NT, item 2.1); nunca cortar em silêncio — o leitor precisa saber que o campo continua |
 | Chave de acesso adulterada na URL do QR | `parseAccessKey` (`key.go`) recusa chave fora do formato antes de qualquer desenho, e `verificationURL` ainda a escapa com `url.QueryEscape` |
 | Dados inventados no documento | UF ausente e não derivável **aborta** o `Render` (issue #1); é proibido preencher campo fiscal com valor padrão fabricado |
-| Nota cancelada impressa como válida | evento ilegível, sem `chNFSe`, de outra NFS-e ou de tipo desconhecido **aborta** o `Render` em vez de ser descartado em silêncio: um DANFSe sem o carimbo do item 2.5 circula como se a nota ainda valesse |
+| Nota cancelada impressa como válida | evento ilegível, só com o pedido de registro (raiz `pedRegEvento`), sem `chNFSe`, de outra NFS-e ou de tipo desconhecido **aborta** o `Render` em vez de ser descartado em silêncio: um DANFSe sem o carimbo do item 2.5 circula como se a nota ainda valesse |
 | Carimbo de cancelamento aplicado à nota errada | o `chNFSe` de cada evento é comparado com a chave da NFS-e antes de qualquer marca d'água |
 | Menor privilégio | o renderer não lê disco nem rede: fontes e logo são embutidos via `go:embed`; a entrada é só o `[]byte` do XML |
 

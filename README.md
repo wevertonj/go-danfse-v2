@@ -70,7 +70,7 @@ O cancelamento e a substituição não estão no XML da NFS-e — são documento
 pdfBytes, err := renderer.Render(xmlData, xmlEventoCancelamento)
 ```
 
-`Render` devolve erro, e nenhum documento, quando um evento é de outra nota, está em branco ou é de um tipo que a biblioteca não conhece. A lista de tipos está em [docs/api.md](docs/api.md#eventos-e-marca-dágua).
+`Render` devolve erro, e nenhum documento, quando um evento é de outra nota, está em branco, é de um tipo que a biblioteca não conhece ou é só o pedido de registro (raiz `pedRegEvento`). A lista de tipos está em [docs/api.md](docs/api.md#eventos-e-marca-dágua).
 
 ## 🔒 O que a biblioteca não verifica
 
