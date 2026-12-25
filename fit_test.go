@@ -33,7 +33,7 @@ func measure(t *testing.T, pdf *pageWriter, s string) float64 {
 	return w
 }
 
-// TestTruncText cobre o truncamento prescrito pela NT 008/2026 v1.02, item 2.1:
+// TestTruncText cobre o truncamento prescrito pela NT 008/2026 v1.03.01, item 2.1:
 // quando o campo não suporta o texto, usa-se quantidade menor de caracteres
 // acrescida de reticências — mantendo os tamanhos de fonte do item 2.4, que são
 // mínimos (nunca encolher a fonte para caber).
@@ -126,7 +126,7 @@ func TestTruncText(t *testing.T) {
 	})
 }
 
-// TestOuTraco cobre a nota 12 do item 2.4.5 da NT 008/2026 v1.02: "os campos
+// TestOuTraco cobre a nota 14 do item 2.4.5 da NT 008/2026 v1.03.01: "os campos
 // sem informações no XML devem ser preenchidos com um traço (-)". Campo em
 // branco e campo preenchido com traço são indistinguíveis para quem lê o
 // DANFSe impresso — mas o branco também é indistinguível de um campo que o
@@ -152,7 +152,7 @@ func TestOuTraco(t *testing.T) {
 	})
 }
 
-// TestFitCell cobre a nota 12 no ponto único por onde passam os 89 campos de
+// TestFitCell cobre a nota 14 no ponto único por onde passam os 89 campos de
 // conteúdo variável do DANFSe: o campo sem dado sai com o traço, não em branco.
 func TestFitCell(t *testing.T) {
 	t.Run("should write the NT dash when the field has no data", func(t *testing.T) {

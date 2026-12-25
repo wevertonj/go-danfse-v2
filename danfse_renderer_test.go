@@ -48,7 +48,7 @@ func TestRenderer_SemValidadeJuridica_DependeDoTpAmb(t *testing.T) {
 // TestRenderer_HeaderUF cobre a resolução da UF do cabeçalho (issue #1): vem do
 // <UF> do emitente, é derivada do código IBGE quando ausente e vira erro quando
 // não é derivável — nunca um valor fixo inventado. O separador município–UF
-// segue a NT 008/2026 v1.02, tabela 2.4.5 ("Município: CCCC / CC").
+// segue a NT 008/2026 v1.03.01, tabela 2.4.5 ("Município: CCCC / CC").
 func TestRenderer_HeaderUF(t *testing.T) {
 	t.Parallel()
 	mock, err := os.ReadFile("testdata/mock_danfse.xml")
@@ -116,7 +116,7 @@ func TestRenderer_QRCode(t *testing.T) {
 
 // TestRenderer_TextosLongos cobre a issue #2: com todo campo variável preenchido
 // acima da capacidade da coluna, nenhum texto pode invadir a coluna vizinha nem
-// a borda da página. A NT 008/2026 v1.02 (item 2.1) manda truncar com
+// a borda da página. A NT 008/2026 v1.03.01 (item 2.1) manda truncar com
 // reticências mantendo a fonte, cujos tamanhos do item 2.4 são mínimos.
 func TestRenderer_TextosLongos(t *testing.T) {
 	t.Parallel()
@@ -229,12 +229,12 @@ func TestRenderer_TextosLongos(t *testing.T) {
 	})
 }
 
-// TestRenderer_CamposSemInformacao cobre a nota 12 do item 2.4.5 da NT 008/2026
-// v1.02: "os campos sem informações no XML devem ser preenchidos com um traço
+// TestRenderer_CamposSemInformacao cobre a nota 14 do item 2.4.5 da NT 008/2026
+// v1.03.01: "os campos sem informações no XML devem ser preenchidos com um traço
 // (-)". O repo já fazia isso em 47 campos e deixava ~15 em branco — o campo em
 // branco não se distingue de um campo que o emissor esqueceu de renderizar.
 //
-// Fora do alcance da nota 12, e por isso ausente da tabela: o canhoto (DATA
+// Fora do alcance da nota 14, e por isso ausente da tabela: o canhoto (DATA
 // CIENTIFICAÇÃO e IDENTIFICAÇÃO E ASSINATURA), em branco de propósito para
 // preenchimento à mão.
 func TestRenderer_CamposSemInformacao(t *testing.T) {
@@ -272,7 +272,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 		}
 		for _, c := range campos {
 			assert.Equal(t, "-", valorAbaixo(t, palavras, c.rotulo, c.y),
-				"%s deve sair com o traço da nota 12", c.campo)
+				"%s deve sair com o traço da nota 14", c.campo)
 		}
 		// The total of the taxes is always in this block, which has no dash alone.
 		assert.Equal(t, "Totais", valorAbaixo(t, palavras, "INFORMAÇÕES", 16.85))
@@ -300,7 +300,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 	})
 }
 
-// TestRenderer_MarcaDagua cobre o item 2.5 da NT 008/2026 v1.02: cancelamento
+// TestRenderer_MarcaDagua cobre o item 2.5 da NT 008/2026 v1.03.01: cancelamento
 // (2.5.1) e substituição (2.5.2) carimbam o DANFSe na diagonal, em cinza K35 e
 // corpo mínimo de 50 pt. A situação não está no XML da NFS-e — o cStat nunca
 // muda depois da emissão — e vem dos documentos de evento vinculados à nota.
@@ -392,7 +392,7 @@ func TestRenderer_MarcaDagua(t *testing.T) {
 
 // TestRenderer_CamposDeStatus cobre o bloco EMITENTE / SITUAÇÃO / FINALIDADE,
 // que saía fixo em "1 - Normal" (e sem valor algum na primeira célula). A NT
-// 008/2026 v1.02 (tabela 2.4.5) liga as três células a tpEmit, cStat e finNFSe
+// 008/2026 v1.03.01 (tabela 2.4.5) liga as três células a tpEmit, cStat e finNFSe
 // e manda imprimir a descrição da opção prevista no leiaute.
 func TestRenderer_CamposDeStatus(t *testing.T) {
 	t.Parallel()
@@ -402,7 +402,7 @@ func TestRenderer_CamposDeStatus(t *testing.T) {
 	t.Run("should describe the issuer, the status and the purpose from the XML", func(t *testing.T) {
 		t.Parallel()
 		// O mock traz tpEmit=1 e cStat=100; finNFSe não existe nele, então cai na
-		// nota 12 (traço), coberta por TestRenderer_CamposSemInformacao.
+		// nota 14 (traço), coberta por TestRenderer_CamposSemInformacao.
 		palavras := pdfWords(t, mock)
 
 		assert.Equal(t, "Prestador", valorAbaixo(t, palavras, "EMITENTE", 3.72))
@@ -564,7 +564,7 @@ func TestRenderer_ServicoPrestado_DescricaoELocal(t *testing.T) {
 
 // TestRenderer_DescricaoServicoElastica cobre a parte elástica da issue #2: a
 // descrição do serviço cresce de 1 até 8 linhas — o suficiente para o orçamento
-// de 1.297 caracteres que a NT 008/2026 v1.02 (tabela 2.4.5) dá ao xDescServ —
+// de 1.297 caracteres que a NT 008/2026 v1.03.01 (tabela 2.4.5) dá ao xDescServ —
 // deslocando os blocos seguintes para baixo (item 2.1: mais de uma linha é
 // permitido) e devolvendo o espaço que sobrar às informações complementares.
 // O canhoto não desloca: fica fixo na linha de 28,14 cm.

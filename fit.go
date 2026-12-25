@@ -6,11 +6,11 @@ import (
 	"unicode/utf8"
 )
 
-// Ajuste de texto às colunas do DANFSe conforme a NT 008/2026 v1.02:
+// Ajuste de texto às colunas do DANFSe conforme a NT 008/2026 v1.03.01:
 //
 //   - item 2.1: "a quantidade de caracteres para cada campo sugerida no item
 //     2.4.5 não tem caráter obrigatório, podendo-se utilizar quantidade diversa,
-//     acrescido de reticências (...), quando o campo não suportar a totalidade
+//     acrescida de reticências (...), quando o campo não suportar a totalidade
 //     de caracteres do texto a ser inserido";
 //   - item 2.1 + 2.4: os tamanhos de fonte do item 2.4 são MÍNIMOS — encolher a
 //     fonte para caber o texto não é alternativa válida.
@@ -23,17 +23,17 @@ const (
 	// item 2.4.5 ("...Administ...", "...papel..."), não com o caractere "…".
 	ellipsis = "..."
 
-	// traco preenche o campo sem informação, conforme a nota 12 do item 2.4.5
+	// traco preenche o campo sem informação, conforme a nota 14 do item 2.4.5
 	// da NT: "os campos sem informações no XML devem ser preenchidos com um
 	// traço (-)". Não confundir com a linha inteira sem dados, que as notas 1 e
-	// 5 permitem suprimir.
+	// 6 permitem suprimir.
 	traco = "-"
 
 	// colGutter é a folga (cm) entre o fim do texto e a borda da coluna vizinha.
 	colGutter = 0.15
 )
 
-// ouTraco devolve o traço da nota 12 quando o campo não veio no XML. Campo em
+// ouTraco devolve o traço da nota 14 quando o campo não veio no XML. Campo em
 // branco no DANFSe impresso não se distingue de campo que o emissor deixou de
 // renderizar; o traço declara que o dado não existe. Conteúdo só de espaços ou de
 // caracteres invisíveis imprime igual a campo vazio, então conta como ausente.
@@ -254,7 +254,7 @@ func countLines(pdf *pageWriter, text string, width float64) int {
 // em todo campo de conteúdo variável: gopdf não quebra nem limita o texto de
 // Cell, então sem isto um valor longo invade a coluna ao lado (issue #2).
 //
-// Campo ausente sai com o traço da nota 12; o traço vem antes do truncamento
+// Campo ausente sai com o traço da nota 14; o traço vem antes do truncamento
 // porque a regra é sobre o dado que faltou no XML, não sobre o que não coube
 // (nesse caso a NT manda reticências).
 func fitCell(pdf *pageWriter, limitX float64, text string) {

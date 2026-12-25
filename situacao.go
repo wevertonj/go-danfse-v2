@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 )
 
-// Situação da NFS-e: marca d'água do item 2.5 da NT 008/2026 v1.02.
+// Situação da NFS-e: marca d'água do item 2.5 da NT 008/2026 v1.03.01.
 //
 // A NT manda carimbar "CANCELADA" (item 2.5.1) ou "SUBSTITUÍDA" (item 2.5.2) no
 // DANFSe, mas o XML da NFS-e não carrega essa informação:
@@ -21,7 +21,7 @@ import (
 //     que a nota é gerada — nenhum de seus valores significa cancelada;
 //   - o chSubstda de infDPS/subst fica na NFS-e SUBSTITUTA, apontando para a
 //     substituída. Usá-lo como gatilho carimbaria a nota errada; seu destino é o
-//     campo de informações complementares (nota 7 do item 2.4.5).
+//     campo de informações complementares (nota 8 do item 2.4.5).
 //
 // Cancelamento e substituição são documentos de EVENTO à parte (esquema
 // evento_v1.01.xsd do padrão nacional), por isso o Render recebe os eventos
@@ -283,7 +283,7 @@ func eventStatus(eventType string) (status situacao, known bool) {
 }
 
 // Marca d'água de NFS-e cancelada ou substituída, na forma do item 2.5 da NT
-// 008/2026 v1.02: "disposta na diagonal, impressa em formato normal, com
+// 008/2026 v1.03.01: "disposta na diagonal, impressa em formato normal, com
 // tamanho mínimo de cinquenta (50) pontos, fonte Arial e em cinza (K35)".
 const (
 	// marcaDaguaAngulo é a diagonal ascendente dos modelos dos itens 2.5.1/2.5.2.
@@ -299,9 +299,10 @@ const (
 	// marcaDaguaK é o cinza K35 (CMYK 0/0/0/35) prescrito pela NT.
 	marcaDaguaK = 35
 
-	// marcaDaguaCentroFonte desce o topo da célula até o meio das maiúsculas
-	// cair no centro da página: ascendente (~0,90 do corpo) menos metade da
-	// altura de maiúscula (~0,72/2).
+	// marcaDaguaCentroFonte is how much of the font size the top of the cell sits
+	// above the center of the page, before the rotation. The stamp does not end up
+	// centered: the middle of its ink is about 0.6 cm ("CANCELADA") or 0.8 cm
+	// ("SUBSTITUÍDA", accent included) above and to the left of the diagonal.
 	marcaDaguaCentroFonte = 0.54
 )
 

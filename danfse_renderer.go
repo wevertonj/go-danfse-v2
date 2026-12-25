@@ -17,8 +17,8 @@ var embeddedLogo []byte
 type DanfseRenderer interface {
 	// Render monta o DANFSe da NFS-e descrita em xmlData. Os eventos vinculados à
 	// nota entram como documentos XML à parte porque é neles — e não no XML da
-	// NFS-e — que vivem o cancelamento e a substituição que a NT 008/2026 v1.02
-	// (item 2.5) manda carimbar em marca d'água. Ver situacao.go.
+	// NFS-e — que vivem o cancelamento e a substituição que a NT 008/2026 v1.03.01
+	// (itens 2.5.1 e 2.5.2) manda carimbar em marca d'água. Ver situacao.go.
 	Render(xmlData []byte, eventos ...[]byte) ([]byte, error)
 }
 

@@ -31,7 +31,7 @@ func trocaEvento(evento []byte, de, para string) []byte {
 }
 
 // TestSituacaoDosEventos cobre a origem da marca d'água do item 2.5 da NT
-// 008/2026 v1.02: ela vem dos documentos de evento vinculados à nota, nunca do
+// 008/2026 v1.03.01: ela vem dos documentos de evento vinculados à nota, nunca do
 // XML da própria NFS-e.
 func TestSituacaoDosEventos(t *testing.T) {
 	cancelamento := eventoFixture(t, "evento_cancelamento.xml")
@@ -516,7 +516,7 @@ func TestRender_Events(t *testing.T) {
 }
 
 // TestFormatSituacao cobre os três campos de status do bloco EMITENTE /
-// SITUAÇÃO / FINALIDADE. A NT 008/2026 v1.02 (tabela 2.4.5) manda imprimir a
+// SITUAÇÃO / FINALIDADE. A NT 008/2026 v1.03.01 (tabela 2.4.5) manda imprimir a
 // descrição da opção do leiaute — os exemplos dela ("Prestador",
 // "NFS-e regular.", "NFS-e de Decisão Judicial ou Administ...") não trazem o
 // código junto.
@@ -544,8 +544,8 @@ func TestFormatSituacao(t *testing.T) {
 		assert.Equal(t, "7", formatFinNFSe("7"))
 	})
 
-	t.Run("should leave the empty field to the note 12 dash", func(t *testing.T) {
-		// O traço é aplicado pelo fitCell, ponto único da nota 12; devolver "-"
+	t.Run("should leave the empty field to the note 14 dash", func(t *testing.T) {
+		// O traço é aplicado pelo fitCell, ponto único da nota 14; devolver "-"
 		// aqui duplicaria a regra.
 		assert.Equal(t, "", formatTpEmit(""))
 		assert.Equal(t, "", formatCStat(""))

@@ -107,7 +107,7 @@ func wordsOf(t *testing.T, pdf []byte) []palavra {
 // primeiro termo é rotulo e cujo topo está em yRotulo (cm do grid). O DANFSe
 // alinha rótulo (6 pt) e valor (7 pt) na mesma coluna, com o valor 0,30–0,34 cm
 // abaixo; devolve "" quando não há nada escrito ali — que é justamente o campo
-// em branco proibido pela nota 12 da NT.
+// em branco proibido pela nota 14 da NT.
 func valorAbaixo(t *testing.T, palavras []palavra, rotulo string, yRotulo float64) string {
 	t.Helper()
 	var label palavra
