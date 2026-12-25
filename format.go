@@ -1,6 +1,9 @@
 package danfse
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 // isDigits reports whether s is made only of ASCII digits, at least one. Every
 // byte of such a text is a whole character, so it can be sliced by position.
@@ -47,6 +50,36 @@ func formatCurrency(val string) string {
 		return val
 	}
 	return formatCents(cents)
+}
+
+// formatDate prints a date of the XML as DD/MM/AAAA. A text that is not a date
+// comes back as received.
+func formatDate(text string) string {
+	date, err := time.Parse(time.DateOnly, text)
+	if err != nil {
+		return text
+	}
+	return date.Format("02/01/2006")
+}
+
+// formatDateTime prints a date and time of the XML as DD/MM/AAAA hh:mm:ss, with
+// the hour the issuer wrote: the time zone is checked, but neither applied nor
+// shown. A text in any other format comes back as received.
+func formatDateTime(text string) string {
+	const dateTime = "2006-01-02T15:04:05"
+	if len(text) < len(dateTime) {
+		return text
+	}
+	// Apart from the time zone, the length leaves no room for the fraction of a
+	// second nor for the hour of one digit that time.Parse also takes.
+	date, err := time.Parse(dateTime, text[:len(dateTime)])
+	if err != nil {
+		return text
+	}
+	if _, err := time.Parse("Z07:00", text[len(dateTime):]); err != nil {
+		return text
+	}
+	return date.Format("02/01/2006 15:04:05")
 }
 
 // ufByIBGEPrefix mapeia os dois primeiros dígitos do código IBGE do município

@@ -129,7 +129,7 @@ func TestPageWriter_PartNames(t *testing.T) {
 		"marca d'água":                        func(b blockContext) { drawMarcaDagua(b.pdf, "CANCELADA") },
 		"cabeçalho":                           func(b blockContext) { drawHeaderBlock(b, embeddedLogo) },
 		"CHAVE DE ACESSO DA NFS-e":            func(b blockContext) { drawAccessKeyBlock(b, numericKey) },
-		"NÚMERO DA NFS-E / EMITENTE DA NFS-e": drawIdentificationBlock,
+		"NÚMERO DA NFS-e / EMITENTE DA NFS-e": drawIdentificationBlock,
 		"PRESTADOR / FORNECEDOR":              drawProviderBlock,
 		"TOMADOR / ADQUIRENTE":                drawTakerBlock,
 		"DESTINATÁRIO DA OPERAÇÃO":            drawRecipientBlock,
