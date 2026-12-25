@@ -5,12 +5,18 @@ type DPSNode struct {
 }
 
 type InfDPSNode struct {
-	TpAmb   string     `xml:"http://www.sped.fazenda.gov.br/nfse tpAmb"`
-	DhEmi   string     `xml:"http://www.sped.fazenda.gov.br/nfse dhEmi"`
-	Serie   string     `xml:"http://www.sped.fazenda.gov.br/nfse serie"`
-	NDPS    string     `xml:"http://www.sped.fazenda.gov.br/nfse nDPS"`
-	DCompet string     `xml:"http://www.sped.fazenda.gov.br/nfse dCompet"`
-	TpEmit  string     `xml:"http://www.sped.fazenda.gov.br/nfse tpEmit"`
+	TpAmb         string `xml:"http://www.sped.fazenda.gov.br/nfse tpAmb"`
+	DhEmi         string `xml:"http://www.sped.fazenda.gov.br/nfse dhEmi"`
+	Serie         string `xml:"http://www.sped.fazenda.gov.br/nfse serie"`
+	NDPS          string `xml:"http://www.sped.fazenda.gov.br/nfse nDPS"`
+	DCompet       string `xml:"http://www.sped.fazenda.gov.br/nfse dCompet"`
+	TpEmit        string `xml:"http://www.sped.fazenda.gov.br/nfse tpEmit"`
+	FinNFSe       string `xml:"http://www.sped.fazenda.gov.br/nfse finNFSe"`
+	TpNFSeDebito  string `xml:"http://www.sped.fazenda.gov.br/nfse tpNFSeDebito"`
+	TpNFSeCredito string `xml:"http://www.sped.fazenda.gov.br/nfse tpNFSeCredito"`
+	Subst         struct {
+		ChSubstda string `xml:"http://www.sped.fazenda.gov.br/nfse chSubstda"`
+	} `xml:"http://www.sped.fazenda.gov.br/nfse subst"`
 	Prest   PrestNode  `xml:"http://www.sped.fazenda.gov.br/nfse prest"`
 	Toma    TomaNode   `xml:"http://www.sped.fazenda.gov.br/nfse toma"`
 	Dest    DestNode   `xml:"http://www.sped.fazenda.gov.br/nfse dest"`
@@ -114,6 +120,7 @@ type DestNode struct {
 
 type ServNode struct {
 	LocPrest struct {
+		CLocPrestacao  string `xml:"http://www.sped.fazenda.gov.br/nfse cLocPrestacao"`
 		XLocPrestacao  string `xml:"http://www.sped.fazenda.gov.br/nfse xLocPrestacao"`
 		CPaisPrestacao string `xml:"http://www.sped.fazenda.gov.br/nfse cPaisPrestacao"`
 		CMun           string `xml:"http://www.sped.fazenda.gov.br/nfse cMun"`
@@ -121,8 +128,16 @@ type ServNode struct {
 		CEP            string `xml:"http://www.sped.fazenda.gov.br/nfse CEP"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse locPrest"`
 	Obra struct {
-		CObra string `xml:"http://www.sped.fazenda.gov.br/nfse cObra"`
-		Art   string `xml:"http://www.sped.fazenda.gov.br/nfse art"`
+		CObra        string `xml:"http://www.sped.fazenda.gov.br/nfse cObra"`
+		Art          string `xml:"http://www.sped.fazenda.gov.br/nfse art"`
+		InscImobFisc string `xml:"http://www.sped.fazenda.gov.br/nfse inscImobFisc"`
+		CCIB         string `xml:"http://www.sped.fazenda.gov.br/nfse cCIB"`
+		End          struct {
+			CEP    string `xml:"http://www.sped.fazenda.gov.br/nfse CEP"`
+			EndExt struct {
+				CEndPost string `xml:"http://www.sped.fazenda.gov.br/nfse cEndPost"`
+			} `xml:"http://www.sped.fazenda.gov.br/nfse endExt"`
+		} `xml:"http://www.sped.fazenda.gov.br/nfse end"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse obra"`
 	CServ struct {
 		CTribNac  string `xml:"http://www.sped.fazenda.gov.br/nfse cTribNac"`
@@ -130,13 +145,28 @@ type ServNode struct {
 		CNBS      string `xml:"http://www.sped.fazenda.gov.br/nfse cNBS"`
 		XTribNac  string `xml:"http://www.sped.fazenda.gov.br/nfse xTribNac"`
 		XTribMun  string `xml:"http://www.sped.fazenda.gov.br/nfse xTribMun"`
+		CAtvSN    string `xml:"http://www.sped.fazenda.gov.br/nfse cAtvSN"`
 		XDescServ string `xml:"http://www.sped.fazenda.gov.br/nfse xDescServ"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse cServ"`
+	ComExt struct {
+		NDUIMP string `xml:"http://www.sped.fazenda.gov.br/nfse nDUIMP"`
+		NDUE   string `xml:"http://www.sped.fazenda.gov.br/nfse nDUE"`
+	} `xml:"http://www.sped.fazenda.gov.br/nfse comExt"`
+	AtvEvento struct {
+		IDAtvEvt string `xml:"http://www.sped.fazenda.gov.br/nfse idAtvEvt"`
+	} `xml:"http://www.sped.fazenda.gov.br/nfse atvEvento"`
 	InfoCompl InfoComplNode `xml:"http://www.sped.fazenda.gov.br/nfse infoCompl"`
 }
 
 type InfoComplNode struct {
-	XOutInf string `xml:"http://www.sped.fazenda.gov.br/nfse xOutInf"`
+	IDDocTec string `xml:"http://www.sped.fazenda.gov.br/nfse idDocTec"`
+	DocRef   string `xml:"http://www.sped.fazenda.gov.br/nfse docRef"`
+	XPed     string `xml:"http://www.sped.fazenda.gov.br/nfse xPed"`
+	GItemPed struct {
+		XItemPed []string `xml:"http://www.sped.fazenda.gov.br/nfse xItemPed"`
+	} `xml:"http://www.sped.fazenda.gov.br/nfse gItemPed"`
+	XInfComp string `xml:"http://www.sped.fazenda.gov.br/nfse xInfComp"`
+	XOutInf  string `xml:"http://www.sped.fazenda.gov.br/nfse xOutInf"`
 }
 
 type ValoresDPS struct {
@@ -145,6 +175,17 @@ type ValoresDPS struct {
 	} `xml:"http://www.sped.fazenda.gov.br/nfse vServPrest"`
 	Trib struct {
 		TotTrib struct {
+			VTotTrib struct {
+				VTotTribFed string `xml:"http://www.sped.fazenda.gov.br/nfse vTotTribFed"`
+				VTotTribEst string `xml:"http://www.sped.fazenda.gov.br/nfse vTotTribEst"`
+				VTotTribMun string `xml:"http://www.sped.fazenda.gov.br/nfse vTotTribMun"`
+			} `xml:"http://www.sped.fazenda.gov.br/nfse vTotTrib"`
+			PTotTrib struct {
+				PTotTribFed string `xml:"http://www.sped.fazenda.gov.br/nfse pTotTribFed"`
+				PTotTribEst string `xml:"http://www.sped.fazenda.gov.br/nfse pTotTribEst"`
+				PTotTribMun string `xml:"http://www.sped.fazenda.gov.br/nfse pTotTribMun"`
+			} `xml:"http://www.sped.fazenda.gov.br/nfse pTotTrib"`
+			IndTotTrib string `xml:"http://www.sped.fazenda.gov.br/nfse indTotTrib"`
 			PTotTribSN string `xml:"http://www.sped.fazenda.gov.br/nfse pTotTribSN"`
 		} `xml:"http://www.sped.fazenda.gov.br/nfse totTrib"`
 		TribMun struct {
@@ -173,6 +214,14 @@ type ValoresDPS struct {
 			} `xml:"http://www.sped.fazenda.gov.br/nfse piscofins"`
 		} `xml:"http://www.sped.fazenda.gov.br/nfse tribFed"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse trib"`
+	VAjusteBC struct {
+		PAjusteBCISSQN string `xml:"http://www.sped.fazenda.gov.br/nfse pAjusteBCISSQN"`
+		VAjusteBCISSQN string `xml:"http://www.sped.fazenda.gov.br/nfse vAjusteBCISSQN"`
+		Documentos     struct {
+			DocAjusteBC []DocAjusteBCNode `xml:"http://www.sped.fazenda.gov.br/nfse docAjusteBC"`
+		} `xml:"http://www.sped.fazenda.gov.br/nfse documentos"`
+		VAjusteBCIBSCBSComExt string `xml:"http://www.sped.fazenda.gov.br/nfse vAjusteBCIBSCBSComExt"`
+	} `xml:"http://www.sped.fazenda.gov.br/nfse vAjusteBC"`
 	VDedRed struct {
 		VDR string `xml:"http://www.sped.fazenda.gov.br/nfse vDR"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse vDedRed"`
@@ -180,4 +229,11 @@ type ValoresDPS struct {
 		VDescIncond string `xml:"http://www.sped.fazenda.gov.br/nfse vDescIncond"`
 		VDescCond   string `xml:"http://www.sped.fazenda.gov.br/nfse vDescCond"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse vDescCondIncond"`
+}
+
+// DocAjusteBCNode is a document that adjusts the tax base. Its amounts are left
+// out because the page only shows their total: a malformed one here would refuse
+// the invoice for a value nobody sees.
+type DocAjusteBCNode struct {
+	TpAjusteBC string `xml:"http://www.sped.fazenda.gov.br/nfse tpAjusteBC"`
 }

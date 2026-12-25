@@ -65,6 +65,12 @@ var decimalPaths = strings.Fields(`
 	infNFSe/DPS/infDPS/IBSCBS/totCIBS/gCBS/vCBS
 	infNFSe/DPS/infDPS/IBSCBS/totCIBS/vTotNF
 	infNFSe/DPS/infDPS/valores/vServPrest/vServ
+	infNFSe/DPS/infDPS/valores/trib/totTrib/vTotTrib/vTotTribFed
+	infNFSe/DPS/infDPS/valores/trib/totTrib/vTotTrib/vTotTribEst
+	infNFSe/DPS/infDPS/valores/trib/totTrib/vTotTrib/vTotTribMun
+	infNFSe/DPS/infDPS/valores/trib/totTrib/pTotTrib/pTotTribFed
+	infNFSe/DPS/infDPS/valores/trib/totTrib/pTotTrib/pTotTribEst
+	infNFSe/DPS/infDPS/valores/trib/totTrib/pTotTrib/pTotTribMun
 	infNFSe/DPS/infDPS/valores/trib/totTrib/pTotTribSN
 	infNFSe/DPS/infDPS/valores/trib/tribMun/BM/vRedBCBM
 	infNFSe/DPS/infDPS/valores/trib/tribFed/vRetIRRF
@@ -72,6 +78,9 @@ var decimalPaths = strings.Fields(`
 	infNFSe/DPS/infDPS/valores/trib/tribFed/vRetCSLL
 	infNFSe/DPS/infDPS/valores/trib/tribFed/piscofins/vPis
 	infNFSe/DPS/infDPS/valores/trib/tribFed/piscofins/vCofins
+	infNFSe/DPS/infDPS/valores/vAjusteBC/pAjusteBCISSQN
+	infNFSe/DPS/infDPS/valores/vAjusteBC/vAjusteBCISSQN
+	infNFSe/DPS/infDPS/valores/vAjusteBC/vAjusteBCIBSCBSComExt
 	infNFSe/DPS/infDPS/valores/vDedRed/vDR
 	infNFSe/DPS/infDPS/valores/vDescCondIncond/vDescIncond
 	infNFSe/DPS/infDPS/valores/vDescCondIncond/vDescCond
