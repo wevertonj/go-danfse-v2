@@ -105,10 +105,9 @@ func drawAccessKeyBlock(b blockContext, chaveAcesso string) error {
 	fitCell(pdf, colXQR, chaveAcesso)
 
 	// QR Code (Sem borda)
-	qrUrl := "https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=" + chaveAcesso
 	// Sem o QR não há como verificar a autenticidade da NFS-e: qualquer falha da
 	// cadeia aborta a geração em vez de emitir um DANFSe incompleto.
-	q, err := qrcode.New(qrUrl, qrcode.Medium)
+	q, err := qrcode.New(verificationURL(chaveAcesso), qrcode.Medium)
 	if err != nil {
 		return fmt.Errorf("pdf: qrcode: %w", err)
 	}

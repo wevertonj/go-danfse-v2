@@ -66,9 +66,9 @@ func TestRenderer_QRCode(t *testing.T) {
 	mock, err := os.ReadFile("testdata/mock_danfse.xml")
 	require.NoError(t, err)
 
-	t.Run("should fail when the access key overflows the QR code capacity", func(t *testing.T) {
-		// A URL de consulta leva a chave inteira; acima da capacidade da versão 40
-		// (5.596 dígitos em modo numérico, nível M) o encoder falha.
+	t.Run("should refuse an access key that would overflow the QR code before drawing (C6)", func(t *testing.T) {
+		// A chave é conferida antes do desenho, então a de 6.000 dígitos é recusada
+		// pelo tamanho e não chega ao encoder.
 		chaveGigante := "NFS" + strings.Repeat("1", 6000)
 		xmlGigante := []byte(strings.Replace(string(mock),
 			`Id="NFS355030826048BJSEBRKWX5Z541700000000000459123847291"`,
@@ -78,7 +78,7 @@ func TestRenderer_QRCode(t *testing.T) {
 
 		require.Error(t, err, "should not emit a DANFSe without the verification QR code")
 		assert.Nil(t, pdfBytes)
-		assert.Contains(t, err.Error(), "qrcode")
+		assert.Contains(t, err.Error(), "com 6000 caracteres depois do prefixo NFS; informe exatamente 50")
 	})
 
 	t.Run("should render a valid PDF when the QR code succeeds", func(t *testing.T) {

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	_ "embed"
 	"fmt"
-	"strings"
 
 	"github.com/signintech/gopdf"
 )
@@ -65,7 +64,10 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 		return nil, fmt.Errorf("pdf: falha ao ler xml: %w", err)
 	}
 
-	chaveAcesso := strings.TrimPrefix(nfse.InfNFSe.ID, "NFS")
+	chaveAcesso, err := parseAccessKey(nfse.InfNFSe.ID)
+	if err != nil {
+		return nil, fmt.Errorf("pdf: %w", err)
+	}
 	sit, err := situacaoDosEventos(chaveAcesso, eventos)
 	if err != nil {
 		return nil, fmt.Errorf("pdf: %w", err)
