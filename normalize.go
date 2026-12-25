@@ -23,8 +23,11 @@ func adoptOlderNames(info *InfNFSeNode) {
 	adoptText(&dps.Serv.ComExt.NDUE, dps.Serv.ComExt.NRE)
 
 	trib := &dps.IBSCBS.Valores.Trib
-	adoptText(&trib.CST, trib.GIBSCBS.CST)
-	adoptText(&trib.CClassTrib, trib.GIBSCBS.CClassTrib)
+	// The class is a subdivision of the code.
+	if isAbsent(trib.CST) && isAbsent(trib.CClassTrib) {
+		adoptText(&trib.CST, trib.GIBSCBS.CST)
+		adoptText(&trib.CClassTrib, trib.GIBSCBS.CClassTrib)
+	}
 
 	adoptDeduction(&dps.Valores)
 	adoptAmount(&info.Valores.VCalcAjusteBCISSQN, info.Valores.VCalcDR)
@@ -54,10 +57,11 @@ func adoptTaxGroup(current *NFSeIBSCBSNode, older *IBSCBSNode) {
 		adoptText(&current.XLocalidadeIncid, older.XLocalidadeIncid)
 	}
 
-	valores := &current.Valores
+	valores, total := &current.Valores, &current.TotCIBS
 	adoptAmount(&valores.VCalcAjusteBCIBSCBS, valores.VCalcReeRepRes)
 	adoptAmount(&valores.VCalcAjusteBCLocImoveis, valores.VCalcDedRedIBSCBS)
-	if lacks(*valores, older.Valores) {
+	// The totals are the result of the base and the rates.
+	if isAbsent(*valores) && isAbsent(*total) {
 		adoptAmount(&valores.VBC, older.Valores.VBC)
 		adoptAmount(&valores.VCalcAjusteBCIBSCBS, older.Valores.VCalcReeRepRes)
 		adoptAmount(&valores.UF.PIBSUF, older.Valores.UF.PIBSUF)
@@ -69,10 +73,7 @@ func adoptTaxGroup(current *NFSeIBSCBSNode, older *IBSCBSNode) {
 		adoptAmount(&valores.Fed.PCBS, older.Valores.Fed.PCBS)
 		adoptAmount(&valores.Fed.PRedAliqCBS, older.Valores.Fed.PRedAliqCBS)
 		adoptAmount(&valores.Fed.PAliqEfetCBS, older.Valores.Fed.PAliqEfetCBS)
-	}
 
-	total := &current.TotCIBS
-	if lacks(*total, older.TotCIBS) {
 		adoptAmount(&total.VTotNF, older.TotCIBS.VTotNF)
 		adoptAmount(&total.GIBS.VIBSTot, older.TotCIBS.GIBS.VIBSTot)
 		adoptAmount(&total.GIBS.GIBSUFTot.VIBSUF, older.TotCIBS.GIBS.GIBSUFTot.VIBSUF)

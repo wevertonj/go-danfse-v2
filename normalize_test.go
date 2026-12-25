@@ -103,8 +103,7 @@ var adoptions = []adoption{
 		"end/endExt/xEstProvReg", "end/xLgr", "end/nro", "end/xCpl", "end/xBairro")},
 	{name: "nDI", paths: [][2]string{{declaration + "serv/comExt/nDI", declaration + "serv/comExt/nDUIMP"}}},
 	{name: "nRE", paths: [][2]string{{declaration + "serv/comExt/nRE", declaration + "serv/comExt/nDUE"}}},
-	{name: "CST", paths: under(declaration+"IBSCBS/valores/trib/gIBSCBS/", declaration+"IBSCBS/valores/trib/", "CST")},
-	{name: "cClassTrib", paths: under(declaration+"IBSCBS/valores/trib/gIBSCBS/", declaration+"IBSCBS/valores/trib/", "cClassTrib")},
+	{name: "CST and cClassTrib", paths: under(declaration+"IBSCBS/valores/trib/gIBSCBS/", declaration+"IBSCBS/valores/trib/", "CST", "cClassTrib")},
 	{name: "vDedRed", paths: [][2]string{
 		{declaration + "valores/vDedRed/pDR", declaration + "valores/vAjusteBC/pAjusteBCISSQN"},
 		{declaration + "valores/vDedRed/vDR", declaration + "valores/vAjusteBC/vAjusteBCISSQN"},
@@ -118,15 +117,18 @@ var adoptions = []adoption{
 	{name: "vCalcDedRedIBSCBS", paths: [][2]string{
 		{"infNFSe/IBSCBS/valores/vCalcDedRedIBSCBS", "infNFSe/IBSCBS/valores/vCalcAjusteBCLocImoveis"}}},
 	{name: "the place of incidence", paths: under(declaration+"IBSCBS/", "infNFSe/IBSCBS/", "cLocalidadeIncid", "xLocalidadeIncid")},
-	{name: "valores of the IBSCBS group", paths: append(
-		under(declaration+"IBSCBS/valores/", "infNFSe/IBSCBS/valores/", "vBC",
-			"uf/pIBSUF", "uf/pRedAliqUF", "uf/pAliqEfetUF", "mun/pIBSMun", "mun/pRedAliqMun", "mun/pAliqEfetMun",
-			"fed/pCBS", "fed/pRedAliqCBS", "fed/pAliqEfetCBS"),
+	{name: "valores and totCIBS", paths: append(
+		under(declaration+"IBSCBS/", "infNFSe/IBSCBS/", "valores/vBC",
+			"valores/uf/pIBSUF", "valores/uf/pRedAliqUF", "valores/uf/pAliqEfetUF",
+			"valores/mun/pIBSMun", "valores/mun/pRedAliqMun", "valores/mun/pAliqEfetMun",
+			"valores/fed/pCBS", "valores/fed/pRedAliqCBS", "valores/fed/pAliqEfetCBS",
+			"totCIBS/vTotNF", "totCIBS/gIBS/vIBSTot", "totCIBS/gIBS/gIBSUFTot/vIBSUF",
+			"totCIBS/gIBS/gIBSMunTot/vIBSMun", "totCIBS/gCBS/vCBS"),
 		[2]string{declaration + "IBSCBS/valores/vCalcReeRepRes", "infNFSe/IBSCBS/valores/vCalcAjusteBCIBSCBS"},
-	), others: []string{"infNFSe/IBSCBS/valores/vCalcAjusteBCLocImoveis", "infNFSe/IBSCBS/valores/vReceitaBrutaSN"}},
-	{name: "totCIBS", paths: under(declaration+"IBSCBS/totCIBS/", "infNFSe/IBSCBS/totCIBS/", "vTotNF",
-		"gIBS/vIBSTot", "gIBS/gIBSUFTot/vIBSUF", "gIBS/gIBSMunTot/vIBSMun", "gCBS/vCBS"),
-		others: []string{"infNFSe/IBSCBS/totCIBS/gTribSN/vCBSSN"}},
+	), others: []string{
+		"infNFSe/IBSCBS/valores/vCalcAjusteBCLocImoveis", "infNFSe/IBSCBS/valores/vReceitaBrutaSN",
+		"infNFSe/IBSCBS/totCIBS/gTribSN/vCBSSN",
+	}},
 }
 
 // examples gives a value to each older text, to the current one that receives
@@ -266,11 +268,21 @@ func TestAdoptOlderNames_Invoice(t *testing.T) {
 		} {
 			texts := map[string]string{
 				"infNFSe/IBSCBS/valores/" + older: "1.00", declaration + "IBSCBS/valores/vBC": "2.00",
-				declaration + "IBSCBS/valores/vCalcReeRepRes": "3.00",
+				declaration + "IBSCBS/valores/vCalcReeRepRes": "3.00", declaration + "IBSCBS/totCIBS/vTotNF": "4.00",
 			}
 			adopted := map[string]string{"infNFSe/IBSCBS/valores/" + current: "1.00"}
 			assert.Equal(t, textsOf(texts, adopted), readTexts(t, documentOf(texts)))
 		}
+	})
+
+	t.Run("should not make a pair of codes that the issuer did not declare (C19)", func(t *testing.T) {
+		t.Parallel()
+		texts := map[string]string{
+			declaration + "IBSCBS/valores/trib/CST":                "000",
+			declaration + "IBSCBS/valores/trib/gIBSCBS/CST":        "410",
+			declaration + "IBSCBS/valores/trib/gIBSCBS/cClassTrib": "410001",
+		}
+		assert.Equal(t, textsOf(texts), readTexts(t, documentOf(texts)))
 	})
 
 	t.Run("should adopt the text as it came in the XML (C2)", func(t *testing.T) {

@@ -92,15 +92,13 @@ Caminhos a partir de `infNFSe`. O que `adoptOlderNames` aceita:
 | `DPS/infDPS/IBSCBS/dest` | `DPS/infDPS/dest` | grupo |
 | `DPS/infDPS/serv/comExt/nDI` | `DPS/infDPS/serv/comExt/nDUIMP` | campo |
 | `DPS/infDPS/serv/comExt/nRE` | `DPS/infDPS/serv/comExt/nDUE` | campo |
-| `DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/CST` | `DPS/infDPS/IBSCBS/valores/trib/CST` | campo |
-| `DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/cClassTrib` | `DPS/infDPS/IBSCBS/valores/trib/cClassTrib` | campo |
+| `DPS/infDPS/IBSCBS/valores/trib/gIBSCBS` (`CST`, `cClassTrib`) | `DPS/infDPS/IBSCBS/valores/trib` (`CST`, `cClassTrib`) | par |
 | `DPS/infDPS/valores/vDedRed` (`pDR`, `vDR`, `documentos/docDedRed/tpDedRed`) | `DPS/infDPS/valores/vAjusteBC` (`pAjusteBCISSQN`, `vAjusteBCISSQN`, `documentos/docAjusteBC/tpAjusteBC`) | grupo |
 | `valores/vCalcDR` | `valores/vCalcAjusteBCISSQN` | campo |
 | `IBSCBS/valores/vCalcReeRepRes` | `IBSCBS/valores/vCalcAjusteBCIBSCBS` | campo |
 | `IBSCBS/valores/vCalcDedRedIBSCBS` | `IBSCBS/valores/vCalcAjusteBCLocImoveis` | campo |
 | `DPS/infDPS/IBSCBS/cLocalidadeIncid`, `xLocalidadeIncid` | `IBSCBS/cLocalidadeIncid`, `xLocalidadeIncid` | par |
-| `DPS/infDPS/IBSCBS/valores` (`vBC`, `vCalcReeRepRes`, alíquotas de `uf`, `mun` e `fed`) | `IBSCBS/valores` (`vCalcReeRepRes` vai para `vCalcAjusteBCIBSCBS`) | grupo |
-| `DPS/infDPS/IBSCBS/totCIBS` (`vTotNF`, `vIBSTot`, `vIBSUF`, `vIBSMun`, `vCBS`) | `IBSCBS/totCIBS` | grupo |
+| `DPS/infDPS/IBSCBS`: `valores` (`vBC`, `vCalcReeRepRes`, alíquotas de `uf`, `mun` e `fed`) e `totCIBS` (`vTotNF`, `vIBSTot`, `vIBSUF`, `vIBSMun`, `vCBS`) | `IBSCBS`: `valores` (`vCalcReeRepRes` vai para `vCalcAjusteBCIBSCBS`) e `totCIBS` | grupo (`valores` e `totCIBS` juntos) |
 
 | Situação | Resultado |
 |---|---|
