@@ -1,0 +1,55 @@
+package danfse
+
+// PageChange is what RenderChanged makes different from Render: pages and values
+// that no accepted invoice gets to.
+type PageChange struct {
+	MinComplementaryLines int    // of the sheet, when not 0
+	AccessKey             string // printed instead of the one in the invoice
+	NoRows                bool   // no row of any block nor the receipt is printed
+}
+
+// RenderChanged draws the invoice with the same functions as Render, in the same
+// order.
+func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
+	nfse, err := ParseXML(xmlData)
+	if err != nil {
+		return nil, err
+	}
+	key, err := parseAccessKey(nfse.InfNFSe.ID)
+	if err != nil {
+		return nil, err
+	}
+	if change.AccessKey != "" {
+		key = change.AccessKey
+	}
+	if err := normalizeInvoice(nfse); err != nil {
+		return nil, err
+	}
+
+	pdf := newPageWriter()
+	pdf.AddTTFFont("LiberationSans", embeddedFontReg)
+	pdf.AddTTFFont("LiberationSans-Bold", embeddedFontBold)
+	sheet := standardSheet()
+	if change.MinComplementaryLines != 0 {
+		sheet.minComplementaryLines = change.MinComplementaryLines
+	}
+	page := sheet.arrange(contentOf(pdf, nfse))
+	if change.NoRows {
+		page.rows, page.receipt = nil, false
+	}
+
+	pdf.SetLineWidth(1.0)
+	pdf.RectFromUpperLeftWithStyle(cmToPt(pageEdge), cmToPt(pageEdge), cmToPt(pageWidth), cmToPt(pageHeight), "D")
+	pdf.SetLineWidth(0.5)
+	b := blockContext{pdf: pdf, nfse: nfse, page: page}
+	drawHeaderBlock(b, embeddedLogo)
+	drawAccessKeyBlock(b, key)
+	for _, draw := range []func(blockContext){
+		drawIdentificationBlock, drawProviderBlock, drawTakerBlock, drawRecipientBlock,
+		drawIntermediaryBlock, drawServiceBlock, drawISSQNBlock, drawFederalBlock,
+		drawIBSCBSBlock, drawTotalsBlock, drawComplementaryBlock, drawReceiptBlock,
+	} {
+		draw(b)
+	}
+	return pdf.Bytes()
+}

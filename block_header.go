@@ -15,7 +15,7 @@ func drawHeaderBlock(b blockContext, logo []byte) {
 
 	// Header Cinza (5%)
 	pdf.SetFillColor(242, 242, 242)
-	pdf.RectFromUpperLeftWithStyle(cmToPt(colX1), cmToPt(headerTop), cmToPt(headerWidth), cmToPt(headerHeight), "F")
+	pdf.RectFromUpperLeftWithStyle(cmToPt(colX1), cmToPt(headerTop), cmToPt(fullWidth), cmToPt(headerHeight), "F")
 	pdf.SetFillColor(0, 0, 0)
 
 	// Logo (aspect ratio fix)

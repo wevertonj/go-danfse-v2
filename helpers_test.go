@@ -69,9 +69,15 @@ type palavra struct {
 // invasor sai igual no modo layout, mas com xMax fora da coluna.
 func pdfWords(t *testing.T, xmlData []byte, eventos ...[]byte) []palavra {
 	t.Helper()
-	requirePdftotext(t)
 	pdf, err := danfse.NewDanfseRenderer().Render(xmlData, eventos...)
 	require.NoError(t, err)
+	return wordsOf(t, pdf)
+}
+
+// wordsOf does it for a document already rendered.
+func wordsOf(t *testing.T, pdf []byte) []palavra {
+	t.Helper()
+	requirePdftotext(t)
 	f, err := os.CreateTemp(t.TempDir(), "danfse-*.pdf")
 	require.NoError(t, err)
 	_, err = f.Write(pdf)
@@ -80,7 +86,7 @@ func pdfWords(t *testing.T, xmlData []byte, eventos ...[]byte) []palavra {
 	out, err := exec.Command("pdftotext", "-bbox", f.Name(), "-").Output()
 	require.NoError(t, err)
 
-	re := regexp.MustCompile(`<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>`)
+	re := regexp.MustCompile(`<word xMin="(-?[\d.]+)" yMin="(-?[\d.]+)" xMax="(-?[\d.]+)" yMax="(-?[\d.]+)">([^<]*)</word>`)
 	const ptPorCm = 28.34645669
 	var palavras []palavra
 	for _, m := range re.FindAllStringSubmatch(string(out), -1) {

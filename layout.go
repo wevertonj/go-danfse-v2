@@ -15,6 +15,7 @@ const (
 	colXEnd = 20.60 // limit of the text in the last column
 
 	columnWidth = 5.09
+	fullWidth   = 20.40 // the four columns
 	rightEdge   = 20.70 // where the lines and the shading end
 
 	// textInset keeps the text off the frame at its left: the page border in the
@@ -51,7 +52,6 @@ const (
 
 	headerTop          = 0.30
 	headerHeight       = 1.16
-	headerWidth        = 20.40
 	logoX              = 0.49
 	logoTop            = 0.44
 	logoWidth          = 4.00
@@ -83,13 +83,11 @@ const (
 	singleLineHeight = 0.32
 
 	// lineStep is how far MultiCell goes down for each line of 7 pt, rounded up
-	// so that many lines do not reach the receipt.
+	// so that many lines do not reach the receipt nor pass the height they are
+	// given, which would make MultiCell drop the last one.
 	lineStep = 0.2318
 
 	maxDescriptionLines = 8
-
-	// lineTolerance absorbs the rounding of the sums when counting whole lines.
-	lineTolerance = 1e-9
 )
 
 type blockID int
@@ -323,7 +321,7 @@ func (s sheet) place(content pageContent) pageLayout {
 				height += float64(content.descriptionLines-1) * lineStep
 			case rowKey{blockComplementary, rowText}:
 				height = bottom - y
-				page.complementaryLines = max(int(height/lineStep+lineTolerance), 0)
+				page.complementaryLines = int(height / lineStep)
 			}
 			put(key, height)
 		}

@@ -207,6 +207,19 @@ func TestLineStep(t *testing.T) {
 		assert.GreaterOrEqual(t, cmToPt(lineStep), height)
 		assert.InDelta(t, height, cmToPt(lineStep), cmToPt(0.0001))
 	})
+
+	t.Run("should leave room for the last line of a paragraph (C17)", func(t *testing.T) {
+		pdf := newMeasurePdf(t, 7)
+		height, err := pdf.gp.MeasureCellHeightByText("A")
+		require.NoError(t, err)
+		line := strings.Repeat("W", 40)
+		width := measure(t, pdf, line) / cmToPt(1) * 1.001
+		for lines := 1; lines <= 60; lines++ {
+			blockContext{pdf: pdf}.paragraph(0, width, lines, strings.Repeat(line, lines))
+			require.NoError(t, pdf.err)
+			assert.InDelta(t, float64(lines)*height, pdf.gp.GetY(), 0.01, "%d lines", lines)
+		}
+	})
 }
 
 // drawnLines draws text with MultiCell at the given width, with height to spare,

@@ -155,6 +155,28 @@ func TestPageWriter_PartNames(t *testing.T) {
 	}
 }
 
+func TestPageWriter_CollapsedPartNames(t *testing.T) {
+	t.Parallel()
+	page := standardSheet().arrange(pageContent{absentBlocks: map[blockID]bool{
+		blockTaker: true, blockRecipient: true, blockIntermediary: true,
+	}})
+	for part, draw := range map[string]func(blockContext){
+		"TOMADOR / ADQUIRENTE":      drawTakerBlock,
+		"DESTINATÁRIO DA OPERAÇÃO":  drawRecipientBlock,
+		"INTERMEDIÁRIO DA OPERAÇÃO": drawIntermediaryBlock,
+	} {
+		t.Run("should name "+part+" when the font of its sentence is not loaded (C30)", func(t *testing.T) {
+			pdf := newPageWriter()
+
+			draw(blockContext{pdf: pdf, nfse: &NFSe{}, page: page})
+			data, err := pdf.Bytes()
+
+			assert.Nil(t, data)
+			require.EqualError(t, err, drawingError(part, gopdf.ErrMissingFontFamily.Error()))
+		})
+	}
+}
+
 func TestRender_DrawingError(t *testing.T) {
 	t.Parallel()
 	broken := []byte("neither font nor image")

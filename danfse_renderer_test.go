@@ -793,13 +793,11 @@ func TestRenderer_RowPositions(t *testing.T) {
 		{24.25, map[float64]string{0.40: "INFORMAÇÕES"}},
 	}
 	titles := []string{"PRESTADOR", "TOMADOR", "DESTINATÁRIO", "INTERMEDIÁRIO", "SERVIÇO", "TRIBUTAÇÃO", "VALOR", "INFORMAÇÕES"}
-	// textAt returns the words whose capitals start at top. pdftotext gives the
-	// box of the font, which starts higher by a fixed share of its height.
+	// textAt returns the words that start at x with their capitals at top.
 	textAt := func(words []palavra, x, top float64) []string {
 		var found []string
 		for _, word := range words {
-			capitals := word.yMin + 0.158*(word.yMax-word.yMin)
-			if math.Abs(capitals-top) <= tolerance && math.Abs(word.xMin-x) <= tolerance {
+			if math.Abs(capitalsTop(word)-top) <= tolerance && math.Abs(word.xMin-x) <= tolerance {
 				found = append(found, word.texto)
 			}
 		}
@@ -837,17 +835,17 @@ func TestRenderer_RowPositions(t *testing.T) {
 				if row.top > 14.46 {
 					top += float64(tc.descriptionLines-1) * 0.2318
 				}
+				if collapsed {
+					sentence := row.labels[0.40] + map[bool]string{true: "/ADQUIRENTE"}[row.top == 6.93] + " DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e"
+					assertCentered(t, sentence, wordsBetween(words, top, top+0.32))
+					assert.Empty(t, textAt(words, 0.40, top+labelOffset), "the title of an absent block")
+					continue
+				}
 				for x, label := range row.labels {
-					if collapsed && x != 0.40 {
-						continue
-					}
 					assert.Contains(t, textAt(words, x, top+labelOffset), label, "row %.2f, column %.2f", row.top, x)
-					if !collapsed && !slices.Contains(titles, label) {
+					if !slices.Contains(titles, label) {
 						assert.NotEmpty(t, textAt(words, x, top+valueOffset), "value of %q, row %.2f", label, row.top)
 					}
-				}
-				if collapsed {
-					assert.Contains(t, textAt(words, 5.41, top+labelOffset), row.labels[0.40]+map[bool]string{true: "/ADQUIRENTE"}[row.top == 6.93])
 				}
 			}
 			assert.Contains(t, textAt(words, 0.40, 28.14+labelOffset), "DATA", "the receipt does not move")
@@ -865,6 +863,11 @@ func pageDrawing(t *testing.T, xmlData []byte) string {
 	t.Helper()
 	pdf, err := danfse.NewDanfseRenderer().Render(xmlData)
 	require.NoError(t, err)
+	return drawingOf(t, pdf)
+}
+
+func drawingOf(t *testing.T, pdf []byte) string {
+	t.Helper()
 	for _, part := range bytes.Split(pdf, []byte("stream\n"))[1:] {
 		reader, err := zlib.NewReader(bytes.NewReader(part))
 		if err != nil {
@@ -879,92 +882,49 @@ func pageDrawing(t *testing.T, xmlData []byte) string {
 	return ""
 }
 
-// TestRenderer_LinesAndShading reads the lines and the grey areas from the
-// drawing of the page, since no text tells where they are.
-func TestRenderer_LinesAndShading(t *testing.T) {
+const pdfPageHeight, ptPerCm = 842.0, 28.34645669
+
+// drawnNumbers returns the four numbers of each match of pattern in cm, the
+// second one from the top of the page.
+func drawnNumbers(t *testing.T, drawing, pattern string) [][4]float64 {
+	t.Helper()
+	var all [][4]float64
+	for _, match := range regexp.MustCompile(pattern).FindAllStringSubmatch(drawing, -1) {
+		var got [4]float64
+		for i := range got {
+			value, err := strconv.ParseFloat(match[i+1], 64)
+			require.NoError(t, err)
+			got[i] = value / ptPerCm
+		}
+		got[1] = pdfPageHeight/ptPerCm - got[1]
+		all = append(all, got)
+	}
+	return all
+}
+
+// TestRenderer_BorderAndImages reads the drawing of the page, since no text tells
+// where they are.
+func TestRenderer_BorderAndImages(t *testing.T) {
 	t.Parallel()
-	const pageHeight, ptPerCm = 842.0, 28.34645669
 	drawing := pageDrawing(t, []byte(fixture(t, "nfse_v102_padrao.xml")))
-	// numbers returns the numbers of each match in cm, from the top of the page.
-	numbers := func(pattern string) [][4]float64 {
-		var all [][4]float64
-		for _, match := range regexp.MustCompile(pattern).FindAllStringSubmatch(drawing, -1) {
-			var got [4]float64
-			for i := range got {
-				value, err := strconv.ParseFloat(match[i+1], 64)
-				require.NoError(t, err)
-				got[i] = value / ptPerCm
-			}
-			got[1] = pageHeight/ptPerCm - got[1]
-			all = append(all, got)
-		}
-		return all
-	}
-	assertAll := func(t *testing.T, want, got [][4]float64) {
-		t.Helper()
-		require.Len(t, got, len(want))
-		for i := range want {
-			for j := range want[i] {
-				assert.InDelta(t, want[i][j], got[i][j], 0.002, "item %d: want %v, got %v", i, want[i], got[i])
-			}
-		}
-	}
-	const number = `([\d.]+)`
 
 	t.Run("should draw a border of 1 pt and every other line with 0.5 pt (C16)", func(t *testing.T) {
 		border := regexp.MustCompile(`(?s)^1\.00 w\nq\n[\d. ]+ re S\nQ\n0\.50 w\n`)
 		assert.Regexp(t, border, drawing)
 		assert.Equal(t, 2, strings.Count(drawing, " w\n"), "no other width")
-		assertAll(t, [][4]float64{{0.15, 29.55, 20.70, 29.40}}, numbers(number+" "+number+" "+number+" "+number+` re S`))
-	})
-
-	t.Run("should shade in 5% the header, the titles, the issuer and the final amount (C16)", func(t *testing.T) {
-		// Left, bottom, width and height, in the order they are drawn.
-		assertAll(t, [][4]float64{
-			{0.30, 1.46, 20.40, 1.16},
-			{0.30, 4.34, 5.09, 0.69},
-			{0.30, 4.99, 5.09, 0.65},
-			{0.30, 7.57, 5.09, 0.64},
-			{0.30, 9.52, 5.09, 0.65},
-			{0.30, 11.46, 5.09, 0.64},
-			{0.30, 13.40, 5.09, 0.65},
-			{0.30, 15.08, 5.09, 0.64},
-			{0.30, 17.68, 5.09, 0.65},
-			{0.30, 18.97, 5.09, 0.64},
-			{0.30, 21.60, 5.09, 0.69},
-			{15.62, 22.29, 5.08, 0.69},
-			{0.30, 22.69, 5.09, 0.40},
-		}, numbers(number+" "+number+" "+number+" "+number+` re f`))
-		assert.Equal(t, 13, strings.Count(drawing, "0.949 0.949 0.949 rg"))
-	})
-
-	t.Run("should draw a line on top of each block and the box of the receipt (C16)", func(t *testing.T) {
-		var tops []float64
-		for _, line := range numbers(number + " " + number + " m " + number + " " + number + " l S") {
-			fromX, y, toX, toY := line[0], line[1], line[2], pageHeight/ptPerCm-line[3]
-			if y == toY {
-				assert.InDelta(t, 0.30, fromX, 0.002)
-				assert.InDelta(t, 20.70, toX, 0.002)
-				tops = append(tops, y)
-				continue
-			}
-			assert.InDelta(t, 28.14, y, 0.002)
-			assert.InDelta(t, 28.81, toY, 0.002)
-		}
-		assert.InDeltaSlice(t, []float64{
-			1.48, 4.34, 6.93, 8.87, 10.82, 12.75, 14.44, 17.03, 18.33, 20.91, 22.29, 28.14, 28.81,
-		}, tops, 0.002)
+		assertAreas(t, [][4]float64{{0.15, 29.55, 20.70, 29.40}},
+			drawnNumbers(t, drawing, drawnNumber+" "+drawnNumber+" "+drawnNumber+" "+drawnNumber+` re S`))
 	})
 
 	t.Run("should put the logo and the QR code in their boxes (C16)", func(t *testing.T) {
-		images := numbers(`\s` + number + ` 0 0\s+` + number + ` ` + number + ` ` + number + ` cm /I`)
+		images := drawnNumbers(t, drawing, `\s`+drawnNumber+` 0 0\s+`+drawnNumber+` `+drawnNumber+` `+drawnNumber+` cm /I`)
 		require.Len(t, images, 2)
 		logo, code := images[0], images[1]
 		assert.InDelta(t, 4.00, logo[0], 0.002)
 		assert.InDelta(t, 0.49, logo[2], 0.002)
 		assert.InDelta(t, 1.52, code[0], 0.002)
-		assert.InDelta(t, 1.52, pageHeight/ptPerCm-code[1], 0.002)
+		assert.InDelta(t, 1.52, pdfPageHeight/ptPerCm-code[1], 0.002)
 		assert.InDelta(t, 17.48, code[2], 0.002)
-		assert.InDelta(t, 1.67+1.52, pageHeight/ptPerCm-code[3], 0.002)
+		assert.InDelta(t, 1.67+1.52, pdfPageHeight/ptPerCm-code[3], 0.002)
 	})
 }

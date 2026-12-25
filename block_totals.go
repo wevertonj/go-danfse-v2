@@ -13,7 +13,7 @@ func drawTotalsBlock(b blockContext) {
 		field{4, 1, "Desconto Condicionado", formatCurrency(discounts.VDescCond)},
 	)
 
-	b.shade(rowSecond, 4)
+	b.shade(rowSecond, 4, columnWidth)
 	b.fields(rowSecond,
 		field{1, 1, "Total das Retenções (ISSQN / Federais)", formatCurrency(calculated.VTotalRet)},
 		field{2, 1, "Valor Líquido da NFS-e", formatCurrency(calculated.VLiq)},

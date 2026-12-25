@@ -20,7 +20,7 @@ func drawIdentificationBlock(b blockContext) {
 	)
 
 	// The descriptions of the options come from domains.go.
-	b.shade(rowStatus, 1)
+	b.shade(rowStatus, 1, columnWidth)
 	b.fields(rowStatus,
 		field{1, 1, "EMITENTE DA NFS-e", formatTpEmit(dps.TpEmit)},
 		field{2, 1, "SITUAÇÃO DA NFS-e", formatCStat(inf.CStat)},

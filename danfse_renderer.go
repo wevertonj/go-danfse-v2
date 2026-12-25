@@ -126,11 +126,19 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 }
 
 // open names the block being drawn and draws its title cell: the shading, the
-// line above it and the title. It returns the context the block draws with.
+// line above it and the title. A collapsed block has none of them: sentence draws
+// all of it. open returns the context the block draws with.
 func (b blockContext) open(block blockID, title string) blockContext {
 	b.pdf.begin(title)
 	b.block = block
-	b.shade(rowTitle, 1)
+	if b.collapsed() {
+		return b
+	}
+	width := columnWidth
+	if block == blockComplementary {
+		width = fullWidth
+	}
+	b.shade(rowTitle, 1, width)
 	b.divider(rowTitle)
 	if row, printed := b.row(rowTitle); printed {
 		b.pdf.SetFont("LiberationSans-Bold", "", 7)
@@ -151,21 +159,22 @@ func (b blockContext) collapsed() bool {
 	return b.page.collapsed[b.block]
 }
 
-// sentence writes what stands for the fields of a collapsed block.
+// sentence draws a collapsed block: the line on top and text across the page.
 func (b blockContext) sentence(text string) {
+	b.divider(rowTitle)
 	if row, printed := b.row(rowTitle); printed {
 		b.pdf.SetFont("LiberationSans", "", 7)
-		b.pdf.SetXY(cmToPt(textX(2)), cmToPt(row.top+labelOffset))
-		b.pdf.Cell(text)
+		b.pdf.SetXY(cmToPt(colX1), cmToPt(row.top+labelOffset))
+		b.pdf.CenteredCell(cmToPt(fullWidth), cmToPt(row.height-labelOffset), text)
 	}
 }
 
-// shade fills one column of a row with the 5% grey.
-func (b blockContext) shade(row rowID, column int) {
+// shade fills a row with the 5% grey, from a column on, for width cm at most.
+func (b blockContext) shade(row rowID, column int, width float64) {
 	if placed, printed := b.row(row); printed {
 		x := columnX(column)
 		b.pdf.SetFillColor(242, 242, 242)
-		b.pdf.RectFromUpperLeftWithStyle(cmToPt(x), cmToPt(placed.top), cmToPt(min(columnWidth, rightEdge-x)), cmToPt(placed.height), "F")
+		b.pdf.RectFromUpperLeftWithStyle(cmToPt(x), cmToPt(placed.top), cmToPt(min(width, rightEdge-x)), cmToPt(placed.height), "F")
 		b.pdf.SetFillColor(0, 0, 0)
 	}
 }
@@ -210,8 +219,6 @@ func (b blockContext) fields(row rowID, fields ...field) {
 func (b blockContext) paragraph(top, width float64, lines int, text string) {
 	b.pdf.SetFont("LiberationSans", "", 7)
 	b.pdf.SetXY(cmToPt(textX(1)), cmToPt(top))
-	// MultiCell drops what passes the height; half a line more keeps the
-	// rounding from taking the last one.
-	height := cmToPt((float64(lines) + 0.5) * lineStep)
+	height := cmToPt(float64(lines) * lineStep)
 	b.pdf.MultiCell(cmToPt(width), height, limitLines(b.pdf, ouTraco(text), cmToPt(width), lines))
 }
