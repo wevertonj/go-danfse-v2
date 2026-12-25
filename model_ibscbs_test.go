@@ -241,6 +241,10 @@ func TestInvoiceDecimals_States(t *testing.T) {
 		} else if !strings.HasPrefix(path, taxGroup+"/") {
 			continue
 		}
+		// The current invoice does not bring the older names.
+		if strings.HasSuffix(path, "/vCalcReeRepRes") || strings.HasSuffix(path, "/vCalcDedRedIBSCBS") {
+			continue
+		}
 		covered++
 		name := path[strings.LastIndex(path, "/")+1:]
 

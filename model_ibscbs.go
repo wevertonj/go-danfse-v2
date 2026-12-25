@@ -3,6 +3,7 @@ package danfse
 // IBSCBSNode is the group the issuer declares in the DPS. It also keeps the
 // amounts and totals that older documents bring there.
 type IBSCBSNode struct {
+	IndDest          string          `xml:"http://www.sped.fazenda.gov.br/nfse indDest"`
 	Dest             DestNode        `xml:"http://www.sped.fazenda.gov.br/nfse dest"`
 	FinNFSe          string          `xml:"http://www.sped.fazenda.gov.br/nfse finNFSe"`
 	CIndOp           string          `xml:"http://www.sped.fazenda.gov.br/nfse cIndOp"`
@@ -34,6 +35,7 @@ type IBSCBSNode struct {
 			CST        string `xml:"http://www.sped.fazenda.gov.br/nfse CST"`
 			CClassTrib string `xml:"http://www.sped.fazenda.gov.br/nfse cClassTrib"`
 			GIBSCBS    struct {
+				CST        string `xml:"http://www.sped.fazenda.gov.br/nfse CST"`
 				CClassTrib string `xml:"http://www.sped.fazenda.gov.br/nfse cClassTrib"`
 			} `xml:"http://www.sped.fazenda.gov.br/nfse gIBSCBS"`
 		} `xml:"http://www.sped.fazenda.gov.br/nfse trib"`
@@ -65,6 +67,8 @@ type NFSeIBSCBSNode struct {
 		VCalcAjusteBCLocImoveis string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcAjusteBCLocImoveis"`
 		VCalcAjusteBCIBSCBS     string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcAjusteBCIBSCBS"`
 		VReceitaBrutaSN         string `xml:"http://www.sped.fazenda.gov.br/nfse vReceitaBrutaSN"`
+		VCalcReeRepRes          string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcReeRepRes"`
+		VCalcDedRedIBSCBS       string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcDedRedIBSCBS"`
 		UF                      struct {
 			PIBSUF      string `xml:"http://www.sped.fazenda.gov.br/nfse pIBSUF"`
 			PRedAliqUF  string `xml:"http://www.sped.fazenda.gov.br/nfse pRedAliqUF"`

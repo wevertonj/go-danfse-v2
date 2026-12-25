@@ -29,6 +29,8 @@ var decimalPaths = strings.Fields(`
 	infNFSe/IBSCBS/valores/vCalcAjusteBCLocImoveis
 	infNFSe/IBSCBS/valores/vCalcAjusteBCIBSCBS
 	infNFSe/IBSCBS/valores/vReceitaBrutaSN
+	infNFSe/IBSCBS/valores/vCalcReeRepRes
+	infNFSe/IBSCBS/valores/vCalcDedRedIBSCBS
 	infNFSe/IBSCBS/valores/uf/pIBSUF
 	infNFSe/IBSCBS/valores/uf/pRedAliqUF
 	infNFSe/IBSCBS/valores/uf/pAliqEfetUF
@@ -87,6 +89,7 @@ var decimalPaths = strings.Fields(`
 	infNFSe/DPS/infDPS/valores/vAjusteBC/pAjusteBCISSQN
 	infNFSe/DPS/infDPS/valores/vAjusteBC/vAjusteBCISSQN
 	infNFSe/DPS/infDPS/valores/vAjusteBC/vAjusteBCIBSCBSComExt
+	infNFSe/DPS/infDPS/valores/vDedRed/pDR
 	infNFSe/DPS/infDPS/valores/vDedRed/vDR
 	infNFSe/DPS/infDPS/valores/vDescCondIncond/vDescIncond
 	infNFSe/DPS/infDPS/valores/vDescCondIncond/vDescCond

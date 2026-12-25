@@ -152,6 +152,8 @@ type ServNode struct {
 	ComExt struct {
 		NDUIMP string `xml:"http://www.sped.fazenda.gov.br/nfse nDUIMP"`
 		NDUE   string `xml:"http://www.sped.fazenda.gov.br/nfse nDUE"`
+		NDI    string `xml:"http://www.sped.fazenda.gov.br/nfse nDI"`
+		NRE    string `xml:"http://www.sped.fazenda.gov.br/nfse nRE"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse comExt"`
 	AtvEvento struct {
 		IDAtvEvt string `xml:"http://www.sped.fazenda.gov.br/nfse idAtvEvt"`
@@ -224,7 +226,11 @@ type ValoresDPS struct {
 		VAjusteBCIBSCBSComExt string `xml:"http://www.sped.fazenda.gov.br/nfse vAjusteBCIBSCBSComExt"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse vAjusteBC"`
 	VDedRed struct {
-		VDR string `xml:"http://www.sped.fazenda.gov.br/nfse vDR"`
+		PDR        string `xml:"http://www.sped.fazenda.gov.br/nfse pDR"`
+		VDR        string `xml:"http://www.sped.fazenda.gov.br/nfse vDR"`
+		Documentos struct {
+			DocDedRed []DocDedRedNode `xml:"http://www.sped.fazenda.gov.br/nfse docDedRed"`
+		} `xml:"http://www.sped.fazenda.gov.br/nfse documentos"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse vDedRed"`
 	VDescCondIncond struct {
 		VDescIncond string `xml:"http://www.sped.fazenda.gov.br/nfse vDescIncond"`
@@ -237,4 +243,10 @@ type ValoresDPS struct {
 // the invoice for a value nobody sees.
 type DocAjusteBCNode struct {
 	TpAjusteBC string `xml:"http://www.sped.fazenda.gov.br/nfse tpAjusteBC"`
+}
+
+// DocDedRedNode is what the older layouts bring instead of DocAjusteBCNode, with
+// its amounts left out for the same reason.
+type DocDedRedNode struct {
+	TpDedRed string `xml:"http://www.sped.fazenda.gov.br/nfse tpDedRed"`
 }

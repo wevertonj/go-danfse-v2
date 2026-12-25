@@ -75,10 +75,8 @@ func takerOf(nfse *NFSe) party {
 	}
 }
 
-// recipientOf reads the recipient of the IBSCBS group, where the older layouts
-// have it, only when the DPS brings none in its own place.
 func recipientOf(nfse *NFSe) party {
-	dest := cmp.Or(nfse.InfNFSe.DPS.InfDPS.Dest, nfse.InfNFSe.DPS.InfDPS.IBSCBS.Dest)
+	dest := nfse.InfNFSe.DPS.InfDPS.Dest
 	return party{
 		documents: partyDocuments{dest.CNPJ, dest.CPF, dest.NIF, dest.CNaoNIF},
 		name:      dest.XNome,
