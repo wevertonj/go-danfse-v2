@@ -55,11 +55,12 @@ func sanitizeText(text string) string {
 }
 
 // isInvisible reports control (Cc) and format (Cf) characters, among them the
-// zero-width space and the bidirectional marks. The white space of category Cc
-// (tab, line breaks, U+0085) is also reported: test unicode.IsSpace first where
-// the difference matters.
+// zero-width space and the bidirectional marks, and the variation selectors,
+// which only choose the look of the character before them. The white space of
+// category Cc (tab, line breaks, U+0085) is also reported: test unicode.IsSpace
+// first where the difference matters.
 func isInvisible(r rune) bool {
-	return unicode.In(r, unicode.Cc, unicode.Cf)
+	return unicode.In(r, unicode.Cc, unicode.Cf, unicode.Variation_Selector)
 }
 
 // isBlank reports the characters that leave no mark on the page.

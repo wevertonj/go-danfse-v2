@@ -27,6 +27,9 @@ func TestSanitizeText(t *testing.T) {
 		{"should drop control characters (C4)", "a\x00b\x1bc\x7fd\u009fe", "abcde"},
 		{"should replace each invalid UTF-8 byte with U+FFFD (C4)", "a\xff\xfeb\xc3", "a\ufffd\ufffdb\ufffd"},
 		{"should keep combining marks (C4)", "cafe\u0301", "cafe\u0301"},
+		{"should drop the variation selector of an emoji (C4)", "a \u263a\ufe0f b", "a \u263a b"},
+		{"should drop the supplementary variation selectors (C4)", "\u845b\U000e0100", "\u845b"},
+		{"should leave nothing of a text made only of variation selectors (C4)", "\ufe0f \U000e0100", ""},
 		{"should trim the ends (C4)", " \n\u00a0abc\t\u200b ", "abc"},
 		{"should leave nothing of a text made only of blanks (C4)", " \t\n\u00a0\u200b\u202e\x00 ", ""},
 	}

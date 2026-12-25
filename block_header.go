@@ -5,14 +5,13 @@ import (
 	"fmt"
 	"image/png"
 
-	"github.com/signintech/gopdf"
 	"github.com/skip2/go-qrcode"
 )
 
 // drawHeaderBlock draws the grey strip at the top: logo, titles, issuing
 // municipality and environment.
-func drawHeaderBlock(b blockContext, logo []byte) error {
-	pdf, nfse := b.pdf, b.nfse
+func drawHeaderBlock(b blockContext, logo []byte) {
+	pdf, nfse := b.pdf.begin("cabeçalho"), b.nfse
 
 	// Header Cinza (5%)
 	pdf.SetFillColor(242, 242, 242)
@@ -29,24 +28,17 @@ func drawHeaderBlock(b blockContext, logo []byte) error {
 	if logoH < cmToPt(1.16) {
 		logoY += (cmToPt(1.16) - logoH) / 2
 	}
-	logoHolder, err := gopdf.ImageHolderByBytes(logo)
-	if err != nil {
-		return err
-	}
-	err = pdf.ImageByHolder(logoHolder, cmToPt(0.49), logoY, &gopdf.Rect{W: logoW, H: logoH})
-	if err != nil {
-		return err
-	}
+	pdf.Image(logo, cmToPt(0.49), logoY, logoW, logoH)
 
 	// Textos Centrais
 	pdf.SetFont("LiberationSans-Bold", "", 9)
 	pdf.SetX(cmToPt(5.41))
 	pdf.SetY(cmToPt(0.35))
-	pdf.CellWithOption(&gopdf.Rect{W: cmToPt(10.19), H: cmToPt(0.35)}, "DANFSe v2.0", gopdf.CellOption{Align: gopdf.Center | gopdf.Top})
+	pdf.CenteredCell(cmToPt(10.19), cmToPt(0.35), "DANFSe v2.0")
 
 	pdf.SetY(cmToPt(0.65))
 	pdf.SetX(cmToPt(5.41))
-	pdf.CellWithOption(&gopdf.Rect{W: cmToPt(10.19), H: cmToPt(0.35)}, "Documento Auxiliar da NFS-e", gopdf.CellOption{Align: gopdf.Center | gopdf.Top})
+	pdf.CenteredCell(cmToPt(10.19), cmToPt(0.35), "Documento Auxiliar da NFS-e")
 
 	// Homologação: o aviso "SEM VALIDADE JURÍDICA" depende do TIPO DE AMBIENTE
 	// (tpAmb: 1=produção, 2=homologação), NÃO do AmbGer (1=Prefeitura, 2=SEFIN
@@ -55,7 +47,7 @@ func drawHeaderBlock(b blockContext, logo []byte) error {
 		pdf.SetTextColor(255, 0, 0)
 		pdf.SetY(cmToPt(0.95))
 		pdf.SetX(cmToPt(5.41))
-		pdf.CellWithOption(&gopdf.Rect{W: cmToPt(10.19), H: cmToPt(0.35)}, "NFS-e SEM VALIDADE JURÍDICA", gopdf.CellOption{Align: gopdf.Center | gopdf.Top})
+		pdf.CenteredCell(cmToPt(10.19), cmToPt(0.35), "NFS-e SEM VALIDADE JURÍDICA")
 		pdf.SetTextColor(0, 0, 0)
 	}
 
@@ -68,7 +60,8 @@ func drawHeaderBlock(b blockContext, logo []byte) error {
 		uf = ufFromIBGE(nfse.InfNFSe.Emit.EnderNac.CMun)
 	}
 	if uf == "" {
-		return fmt.Errorf("pdf: UF do emitente ausente e não derivável do cMun %q", nfse.InfNFSe.Emit.EnderNac.CMun)
+		pdf.fail(fmt.Errorf("pdf: UF do emitente ausente e não derivável do cMun %q", nfse.InfNFSe.Emit.EnderNac.CMun))
+		return
 	}
 	// Separador " / " conforme NT 008/2026 v1.02, tabela 2.4.5 ("Município: CCCC / CC").
 	// As três células do cabeçalho juntam rótulo e valor no mesmo texto, então o
@@ -87,17 +80,16 @@ func drawHeaderBlock(b blockContext, logo []byte) error {
 
 	// LINHA SEPARADORA DO HEADER
 	pdf.Line(cmToPt(0.30), cmToPt(1.47), cmToPt(20.70), cmToPt(1.47))
-	return nil
 }
 
 // drawAccessKeyBlock draws the access key and the QR code that verifies it.
-func drawAccessKeyBlock(b blockContext, chaveAcesso string) error {
-	pdf := b.pdf
+func drawAccessKeyBlock(b blockContext, chaveAcesso string) {
+	pdf := b.pdf.begin("CHAVE DE ACESSO DA NFS-E")
 
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(cmToPt(1.55))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "CHAVE DE ACESSO DA NFS-E")
+	pdf.Cell("CHAVE DE ACESSO DA NFS-E")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(1.90))
@@ -109,36 +101,30 @@ func drawAccessKeyBlock(b blockContext, chaveAcesso string) error {
 	// cadeia aborta a geração em vez de emitir um DANFSe incompleto.
 	q, err := qrcode.New(verificationURL(chaveAcesso), qrcode.Medium)
 	if err != nil {
-		return fmt.Errorf("pdf: qrcode: %w", err)
+		pdf.fail(fmt.Errorf("pdf: qrcode: %w", err))
+		return
 	}
 	q.DisableBorder = true
 	qrBytes, err := q.PNG(256)
 	if err != nil {
-		return fmt.Errorf("pdf: qrcode: %w", err)
-	}
-	imgH, err := gopdf.ImageHolderByBytes(qrBytes)
-	if err != nil {
-		return fmt.Errorf("pdf: qrcode: %w", err)
+		pdf.fail(fmt.Errorf("pdf: qrcode: %w", err))
+		return
 	}
 	// Y ajustado para 1.50 (encosta levemente mais no topo para dar respiro embaixo)
-	err = pdf.ImageByHolder(imgH, cmToPt(17.48), cmToPt(1.60), &gopdf.Rect{W: cmToPt(1.90), H: cmToPt(1.90)})
-	if err != nil {
-		return fmt.Errorf("pdf: qrcode: %w", err)
-	}
+	pdf.Image(qrBytes, cmToPt(17.48), cmToPt(1.60), cmToPt(1.90), cmToPt(1.90))
 
 	// A autenticidade...
 	pdf.SetFont("LiberationSans", "", 6)
 	// Textos descem mais 0.10cm para afastar do QR Code (ficam em 3.65, 3.85 e 4.05)
 	pdf.SetY(cmToPt(3.65))
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "A autenticidade desta NFS-e pode ser verificada")
+	pdf.Cell("A autenticidade desta NFS-e pode ser verificada")
 
 	pdf.SetY(cmToPt(3.85))
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "pela leitura deste código QR ou pela consulta da")
+	pdf.Cell("pela leitura deste código QR ou pela consulta da")
 
 	pdf.SetY(cmToPt(4.05)) // Base fica em ~4.26, mantendo margem da linha 4.34
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "chave de acesso no portal nacional da NFS-e")
-	return nil
+	pdf.Cell("chave de acesso no portal nacional da NFS-e")
 }

@@ -3,19 +3,19 @@ package danfse
 // drawIdentificationBlock draws the NFS-e and DPS numbers and dates, then the
 // issuer, status and purpose row.
 func drawIdentificationBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("NÚMERO DA NFS-E / EMITENTE DA NFS-e"), b.nfse
 
 	// DADOS DA NOTA (NÚMERO, COMPETÊNCIA, EMISSÃO)
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(cmToPt(2.35))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "NÚMERO DA NFS-E")
+	pdf.Cell("NÚMERO DA NFS-E")
 
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "COMPETÊNCIA DA NFS-E")
+	pdf.Cell("COMPETÊNCIA DA NFS-E")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "DATA E HORA DA EMISSÃO DA NFS-E")
+	pdf.Cell("DATA E HORA DA EMISSÃO DA NFS-E")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(2.65))
@@ -32,13 +32,13 @@ func drawIdentificationBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(cmToPt(3.05))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "NÚMERO DA DPS")
+	pdf.Cell("NÚMERO DA DPS")
 
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "SÉRIE DA DPS")
+	pdf.Cell("SÉRIE DA DPS")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "DATA E HORA DA EMISSÃO DA DPS")
+	pdf.Cell("DATA E HORA DA EMISSÃO DA DPS")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(3.35))
@@ -60,13 +60,13 @@ func drawIdentificationBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(cmToPt(3.72))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "EMITENTE DA NFS-e")
+	pdf.Cell("EMITENTE DA NFS-e")
 
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "SITUAÇÃO DA NFS-e")
+	pdf.Cell("SITUAÇÃO DA NFS-e")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "FINALIDADE")
+	pdf.Cell("FINALIDADE")
 
 	// Valores das três células (NT 2.4.5): tpEmit, cStat e finNFSe, pela
 	// descrição da opção prevista no leiaute — ver situacao.go.

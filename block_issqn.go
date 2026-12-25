@@ -2,7 +2,7 @@ package danfse
 
 // drawISSQNBlock draws the municipal taxation (ISSQN).
 func drawISSQNBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("TRIBUTAÇÃO MUNICIPAL (ISSQN)"), b.nfse
 
 	tribMunNode := nfse.InfNFSe.DPS.InfDPS.Valores.Trib.TribMun
 	issqnApurado := nfse.InfNFSe.Valores.VISSQN
@@ -19,15 +19,15 @@ func drawISSQNBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(b.dy(14.50))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "TRIBUTAÇÃO MUNICIPAL (ISSQN)")
+	pdf.Cell("TRIBUTAÇÃO MUNICIPAL (ISSQN)")
 
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(b.dy(14.50))
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Tipo de Tributação do ISSQN")
+	pdf.Cell("Tipo de Tributação do ISSQN")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Município / Sigla UF / País da Incidência do ISSQN")
+	pdf.Cell("Município / Sigla UF / País da Incidência do ISSQN")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(14.80))
@@ -50,13 +50,13 @@ func drawISSQNBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(b.dy(15.15))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Regime Especial de Tributação do ISSQN")
+	pdf.Cell("Regime Especial de Tributação do ISSQN")
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Tipo de Imunidade do ISSQN")
+	pdf.Cell("Tipo de Imunidade do ISSQN")
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Suspensão da Exigibilidade do ISSQN")
+	pdf.Cell("Suspensão da Exigibilidade do ISSQN")
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Número Processo Suspensão")
+	pdf.Cell("Número Processo Suspensão")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(15.45))
@@ -86,13 +86,13 @@ func drawISSQNBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(b.dy(15.80))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Benefício Municipal")
+	pdf.Cell("Benefício Municipal")
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Cálculo do BM")
+	pdf.Cell("Cálculo do BM")
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Total Deduções/Reduções")
+	pdf.Cell("Total Deduções/Reduções")
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Desconto Incondicionado")
+	pdf.Cell("Desconto Incondicionado")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(16.10))
@@ -134,13 +134,13 @@ func drawISSQNBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(b.dy(16.44))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "BC ISSQN")
+	pdf.Cell("BC ISSQN")
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Alíquota Aplicada")
+	pdf.Cell("Alíquota Aplicada")
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Retenção do ISSQN")
+	pdf.Cell("Retenção do ISSQN")
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "ISSQN Apurado")
+	pdf.Cell("ISSQN Apurado")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(16.74))

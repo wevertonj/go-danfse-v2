@@ -2,7 +2,7 @@ package danfse
 
 // drawIBSCBSBlock draws the IBS and CBS taxation.
 func drawIBSCBSBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("TRIBUTAÇÃO IBS / CBS"), b.nfse
 
 	ibscbs := nfse.InfNFSe.DPS.InfDPS.IBSCBS
 
@@ -17,14 +17,14 @@ func drawIBSCBSBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(b.dy(18.39))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "TRIBUTAÇÃO IBS / CBS")
+	pdf.Cell("TRIBUTAÇÃO IBS / CBS")
 
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "CST / CCLASS TRIB")
+	pdf.Cell("CST / CCLASS TRIB")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Indicador Op. / IBGE Incidência / Município Incidência / UF")
+	pdf.Cell("Indicador Op. / IBGE Incidência / Município Incidência / UF")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(18.69))
@@ -53,16 +53,16 @@ func drawIBSCBSBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(b.dy(19.03))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Exclusões e Reduções da Base de Cálculo")
+	pdf.Cell("Exclusões e Reduções da Base de Cálculo")
 
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Base de Cálculo Após Exclusões e Reduções")
+	pdf.Cell("Base de Cálculo Após Exclusões e Reduções")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Red. Alíquota IBS / Red. Alíquota CBS")
+	pdf.Cell("Red. Alíquota IBS / Red. Alíquota CBS")
 
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Alíquota - IBS UF / IBS MUN")
+	pdf.Cell("Alíquota - IBS UF / IBS MUN")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(19.33))
@@ -105,16 +105,16 @@ func drawIBSCBSBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(b.dy(19.68))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Alíq. Efetiva Municipal - IBS")
+	pdf.Cell("Alíq. Efetiva Municipal - IBS")
 
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Valor Apurado Municipal - IBS")
+	pdf.Cell("Valor Apurado Municipal - IBS")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Alíq. Efetiva Estadual - IBS")
+	pdf.Cell("Alíq. Efetiva Estadual - IBS")
 
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Valor Apurado Estadual - IBS")
+	pdf.Cell("Valor Apurado Estadual - IBS")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(19.98))
@@ -151,16 +151,16 @@ func drawIBSCBSBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(b.dy(20.33))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Valor Total Apurado - IBS")
+	pdf.Cell("Valor Total Apurado - IBS")
 
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Alíquota - CBS")
+	pdf.Cell("Alíquota - CBS")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Alíquota Efetiva - CBS")
+	pdf.Cell("Alíquota Efetiva - CBS")
 
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Valor Total Apurado - CBS")
+	pdf.Cell("Valor Total Apurado - CBS")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(20.63))

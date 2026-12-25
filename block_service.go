@@ -1,13 +1,9 @@
 package danfse
 
-import (
-	"github.com/signintech/gopdf"
-)
-
 // drawServiceBlock draws the service and returns how far (cm) its description
 // grew past one line, which is how much every block below has to move down.
 func drawServiceBlock(b blockContext) float64 {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("SERVIÇO PRESTADO"), b.nfse
 
 	serv := nfse.InfNFSe.DPS.InfDPS.Serv
 
@@ -21,18 +17,18 @@ func drawServiceBlock(b blockContext) float64 {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(cmToPt(12.81))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "SERVIÇO PRESTADO")
+	pdf.Cell("SERVIÇO PRESTADO")
 
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(cmToPt(12.81))
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Código de Tributação Nacional / Municipal")
+	pdf.Cell("Código de Tributação Nacional / Municipal")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Código da NBS")
+	pdf.Cell("Código da NBS")
 
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Local da Prestação / Sigla UF / País")
+	pdf.Cell("Local da Prestação / Sigla UF / País")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(13.11))
@@ -106,7 +102,7 @@ func drawServiceBlock(b blockContext) float64 {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(cmToPt(13.86)) // 13.79 + 0.07
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Descrição do Serviço")
+	pdf.Cell("Descrição do Serviço")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	descServ := serv.CServ.XDescServ
@@ -117,7 +113,7 @@ func drawServiceBlock(b blockContext) float64 {
 	// que é fixo (yCanhoto): o saldo volta às informações complementares.
 	descW := cmToPt(colXEnd - colGutter - 0.40)
 	linhasDesc := 1
-	if linhas, err := pdf.SplitText(descServ, descW); err == nil && len(linhas) > 1 {
+	if linhas := pdf.SplitText(descServ, descW); len(linhas) > 1 {
 		linhasDesc = len(linhas)
 		if linhasDesc > maxLinhasDescServ {
 			linhasDesc = maxLinhasDescServ
@@ -131,7 +127,7 @@ func drawServiceBlock(b blockContext) float64 {
 	if linhasDesc == 1 {
 		fitCell(pdf, colXEnd, descServ)
 	} else {
-		pdf.MultiCell(&gopdf.Rect{W: descW, H: cmToPt(14.43+desloc) - cmToPt(14.16)}, descServ)
+		pdf.MultiCell(descW, cmToPt(14.43+desloc)-cmToPt(14.16), descServ)
 	}
 
 	return desloc

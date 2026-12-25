@@ -1,34 +1,31 @@
 package danfse
 
 import (
-	"bytes"
 	"math"
 	"strings"
 	"testing"
 	"time"
 	"unicode/utf8"
 
-	"github.com/signintech/gopdf"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // newMeasurePdf devolve um PDF com a fonte de conteúdo carregada no tamanho
 // pedido, para medir larguras de texto como o renderer faz.
-func newMeasurePdf(t *testing.T, size int) *gopdf.GoPdf {
+func newMeasurePdf(t *testing.T, size int) *pageWriter {
 	t.Helper()
-	pdf := &gopdf.GoPdf{}
-	pdf.Start(gopdf.Config{PageSize: *gopdf.PageSizeA4})
-	pdf.AddPage()
-	require.NoError(t, pdf.AddTTFFontByReader("LiberationSans", bytes.NewReader(embeddedFontReg)))
-	require.NoError(t, pdf.SetFont("LiberationSans", "", size))
+	pdf := newPageWriter()
+	pdf.AddTTFFont("LiberationSans", embeddedFontReg)
+	pdf.SetFont("LiberationSans", "", float64(size))
+	require.NoError(t, pdf.err)
 	return pdf
 }
 
-func measure(t *testing.T, pdf *gopdf.GoPdf, s string) float64 {
+func measure(t *testing.T, pdf *pageWriter, s string) float64 {
 	t.Helper()
-	w, err := pdf.MeasureTextWidth(s)
-	require.NoError(t, err)
+	w := pdf.MeasureTextWidth(s)
+	require.NoError(t, pdf.err)
 	return w
 }
 
@@ -107,8 +104,8 @@ func TestTruncText(t *testing.T) {
 		assert.True(t, strings.HasSuffix(got, "..."))
 		assert.True(t, strings.HasPrefix(longo, strings.TrimSuffix(got, "...")),
 			"should keep the original text, without re-joining the split lines")
-		linhas, err := pdf.SplitText(got, cmToPt(20.00))
-		require.NoError(t, err)
+		linhas := pdf.SplitText(got, cmToPt(20.00))
+		require.NoError(t, pdf.err)
 		assert.LessOrEqual(t, len(linhas), linhasInfoCompl(0))
 	})
 
@@ -202,13 +199,14 @@ func TestLinhasInfoCompl(t *testing.T) {
 
 // drawnLines draws text with MultiCell at the given width, with height to spare,
 // and returns how many lines reached the page.
-func drawnLines(t *testing.T, pdf *gopdf.GoPdf, text string, width float64) int {
+func drawnLines(t *testing.T, pdf *pageWriter, text string, width float64) int {
 	t.Helper()
-	height, err := pdf.MeasureCellHeightByText("A")
+	height, err := pdf.gp.MeasureCellHeightByText("A")
 	require.NoError(t, err)
 	pdf.SetXY(0, 0)
-	require.NoError(t, pdf.MultiCell(&gopdf.Rect{W: width, H: 1e6}, text))
-	return int(math.Round(pdf.GetY() / height))
+	pdf.MultiCell(width, 1e6, text)
+	require.NoError(t, pdf.err)
+	return int(math.Round(pdf.gp.GetY() / height))
 }
 
 func TestTruncText_Edges(t *testing.T) {
@@ -276,8 +274,8 @@ func TestLimitLines(t *testing.T) {
 			"narrow": "i", "wide": "W", "mixed": "servico, WiW lll ", "accented": "cafe\u0301 ação ",
 		} {
 			t.Run(name, func(t *testing.T) {
-				lines, err := pdf.SplitText(strings.Repeat(unit, 500), width)
-				require.NoError(t, err)
+				lines := pdf.SplitText(strings.Repeat(unit, 500), width)
+				require.NoError(t, pdf.err)
 				full := strings.TrimSpace(strings.Join(lines[:maxLines], ""))
 				require.Equal(t, maxLines, drawnLines(t, pdf, full, width))
 

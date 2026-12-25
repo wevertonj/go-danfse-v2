@@ -2,7 +2,7 @@ package danfse
 
 // drawProviderBlock draws the service provider (prestador).
 func drawProviderBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("PRESTADOR / FORNECEDOR"), b.nfse
 
 	// Fundo cinza para a célula de título (Y=4.34, alt=0.63)
 	pdf.SetFillColor(242, 242, 242)
@@ -15,17 +15,17 @@ func drawProviderBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(cmToPt(4.41))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "PRESTADOR / FORNECEDOR")
+	pdf.Cell("PRESTADOR / FORNECEDOR")
 
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "CNPJ / CPF / NIF")
+	pdf.Cell("CNPJ / CPF / NIF")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Indicador Municipal (Inscrição)")
+	pdf.Cell("Indicador Municipal (Inscrição)")
 
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Telefone")
+	pdf.Cell("Telefone")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(4.71))
@@ -46,13 +46,13 @@ func drawProviderBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(cmToPt(5.05))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Nome / Nome Empresarial")
+	pdf.Cell("Nome / Nome Empresarial")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Município / Sigla UF")
+	pdf.Cell("Município / Sigla UF")
 
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Código IBGE / CEP")
+	pdf.Cell("Código IBGE / CEP")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(5.35))
@@ -71,10 +71,10 @@ func drawProviderBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(cmToPt(5.69))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Endereço")
+	pdf.Cell("Endereço")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "E-mail")
+	pdf.Cell("E-mail")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(5.99))
@@ -93,10 +93,10 @@ func drawProviderBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(cmToPt(6.35))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Simples Nacional na Data de Competência")
+	pdf.Cell("Simples Nacional na Data de Competência")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Regime de Apuração Tributária pelo SN")
+	pdf.Cell("Regime de Apuração Tributária pelo SN")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(6.65))
@@ -111,7 +111,7 @@ func drawProviderBlock(b blockContext) {
 
 // drawTakerBlock draws the service taker (tomador).
 func drawTakerBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("TOMADOR / ADQUIRENTE"), b.nfse
 
 	pdf.SetFillColor(242, 242, 242)
 	pdf.RectFromUpperLeftWithStyle(cmToPt(0.30), cmToPt(6.92), cmToPt(4.90), cmToPt(0.64), "F")
@@ -123,7 +123,7 @@ func drawTakerBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(cmToPt(6.99))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "TOMADOR / ADQUIRENTE")
+	pdf.Cell("TOMADOR / ADQUIRENTE")
 
 	toma := nfse.InfNFSe.DPS.InfDPS.Toma
 	if toma.XNome == "" && toma.CNPJ == "" {
@@ -131,17 +131,17 @@ func drawTakerBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(7.29))
 		pdf.SetX(cmToPt(5.41))
-		pdf.Cell(nil, "TOMADOR/ADQUIRENTE DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e")
+		pdf.Cell("TOMADOR/ADQUIRENTE DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e")
 	} else {
 		pdf.SetFont("LiberationSans-Bold", "", 6)
 		pdf.SetX(cmToPt(5.41))
-		pdf.Cell(nil, "CNPJ / CPF / NIF")
+		pdf.Cell("CNPJ / CPF / NIF")
 
 		pdf.SetX(cmToPt(10.51))
-		pdf.Cell(nil, "Indicador Municipal (Inscrição)")
+		pdf.Cell("Indicador Municipal (Inscrição)")
 
 		pdf.SetX(cmToPt(15.62))
-		pdf.Cell(nil, "Telefone")
+		pdf.Cell("Telefone")
 
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(7.29))
@@ -158,13 +158,13 @@ func drawTakerBlock(b blockContext) {
 		pdf.SetFont("LiberationSans-Bold", "", 6)
 		pdf.SetY(cmToPt(7.63))
 		pdf.SetX(cmToPt(0.40))
-		pdf.Cell(nil, "Nome / Nome Empresarial")
+		pdf.Cell("Nome / Nome Empresarial")
 
 		pdf.SetX(cmToPt(10.51))
-		pdf.Cell(nil, "Município / Sigla UF")
+		pdf.Cell("Município / Sigla UF")
 
 		pdf.SetX(cmToPt(15.62))
-		pdf.Cell(nil, "Código IBGE / CEP")
+		pdf.Cell("Código IBGE / CEP")
 
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(7.93))
@@ -183,10 +183,10 @@ func drawTakerBlock(b blockContext) {
 		pdf.SetFont("LiberationSans-Bold", "", 6)
 		pdf.SetY(cmToPt(8.29))
 		pdf.SetX(cmToPt(0.40))
-		pdf.Cell(nil, "Endereço")
+		pdf.Cell("Endereço")
 
 		pdf.SetX(cmToPt(10.51))
-		pdf.Cell(nil, "E-mail")
+		pdf.Cell("E-mail")
 
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(8.59))
@@ -201,7 +201,7 @@ func drawTakerBlock(b blockContext) {
 
 // drawRecipientBlock draws the recipient of the operation (destinatário).
 func drawRecipientBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("DESTINATÁRIO DA OPERAÇÃO"), b.nfse
 
 	dest := nfse.InfNFSe.DPS.InfDPS.IBSCBS.Dest
 
@@ -215,19 +215,19 @@ func drawRecipientBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(cmToPt(8.93))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "DESTINATÁRIO DA OPERAÇÃO")
+	pdf.Cell("DESTINATÁRIO DA OPERAÇÃO")
 
 	if dest.XNome == "" && dest.CNPJ == "" {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(9.23))
 		pdf.SetX(cmToPt(5.41))
-		pdf.Cell(nil, "DESTINATÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e")
+		pdf.Cell("DESTINATÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e")
 	} else {
 		pdf.SetFont("LiberationSans-Bold", "", 6)
 		pdf.SetX(cmToPt(5.41))
-		pdf.Cell(nil, "CNPJ / CPF / NIF")
+		pdf.Cell("CNPJ / CPF / NIF")
 		pdf.SetX(cmToPt(15.62))
-		pdf.Cell(nil, "Telefone")
+		pdf.Cell("Telefone")
 
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(9.23))
@@ -241,13 +241,13 @@ func drawRecipientBlock(b blockContext) {
 		pdf.SetFont("LiberationSans-Bold", "", 6)
 		pdf.SetY(cmToPt(9.57))
 		pdf.SetX(cmToPt(0.40))
-		pdf.Cell(nil, "Nome / Nome Empresarial")
+		pdf.Cell("Nome / Nome Empresarial")
 
 		pdf.SetX(cmToPt(10.51))
-		pdf.Cell(nil, "Município / Sigla UF")
+		pdf.Cell("Município / Sigla UF")
 
 		pdf.SetX(cmToPt(15.62))
-		pdf.Cell(nil, "Código IBGE / CEP")
+		pdf.Cell("Código IBGE / CEP")
 
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(9.87))
@@ -266,10 +266,10 @@ func drawRecipientBlock(b blockContext) {
 		pdf.SetFont("LiberationSans-Bold", "", 6)
 		pdf.SetY(cmToPt(10.23))
 		pdf.SetX(cmToPt(0.40))
-		pdf.Cell(nil, "Endereço")
+		pdf.Cell("Endereço")
 
 		pdf.SetX(cmToPt(10.51))
-		pdf.Cell(nil, "E-mail")
+		pdf.Cell("E-mail")
 
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(10.53))
@@ -284,7 +284,7 @@ func drawRecipientBlock(b blockContext) {
 
 // drawIntermediaryBlock draws the intermediary of the operation (intermediário).
 func drawIntermediaryBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("INTERMEDIÁRIO DA OPERAÇÃO"), b.nfse
 
 	interm := nfse.InfNFSe.DPS.InfDPS.Interm
 
@@ -298,21 +298,21 @@ func drawIntermediaryBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(cmToPt(10.87))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "INTERMEDIÁRIO DA OPERAÇÃO")
+	pdf.Cell("INTERMEDIÁRIO DA OPERAÇÃO")
 
 	if interm.XNome == "" && interm.CNPJ == "" {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(11.17))
 		pdf.SetX(cmToPt(5.41))
-		pdf.Cell(nil, "INTERMEDIÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e")
+		pdf.Cell("INTERMEDIÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e")
 	} else {
 		pdf.SetFont("LiberationSans-Bold", "", 6)
 		pdf.SetX(cmToPt(5.41))
-		pdf.Cell(nil, "CNPJ / CPF / NIF")
+		pdf.Cell("CNPJ / CPF / NIF")
 		pdf.SetX(cmToPt(10.51))
-		pdf.Cell(nil, "Indicador Municipal (Inscrição)")
+		pdf.Cell("Indicador Municipal (Inscrição)")
 		pdf.SetX(cmToPt(15.62))
-		pdf.Cell(nil, "Telefone")
+		pdf.Cell("Telefone")
 
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(11.17))
@@ -329,13 +329,13 @@ func drawIntermediaryBlock(b blockContext) {
 		pdf.SetFont("LiberationSans-Bold", "", 6)
 		pdf.SetY(cmToPt(11.51))
 		pdf.SetX(cmToPt(0.40))
-		pdf.Cell(nil, "Nome / Nome Empresarial")
+		pdf.Cell("Nome / Nome Empresarial")
 
 		pdf.SetX(cmToPt(10.51))
-		pdf.Cell(nil, "Município / Sigla UF")
+		pdf.Cell("Município / Sigla UF")
 
 		pdf.SetX(cmToPt(15.62))
-		pdf.Cell(nil, "Código IBGE / CEP")
+		pdf.Cell("Código IBGE / CEP")
 
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(11.81))
@@ -354,10 +354,10 @@ func drawIntermediaryBlock(b blockContext) {
 		pdf.SetFont("LiberationSans-Bold", "", 6)
 		pdf.SetY(cmToPt(12.16))
 		pdf.SetX(cmToPt(0.40))
-		pdf.Cell(nil, "Endereço")
+		pdf.Cell("Endereço")
 
 		pdf.SetX(cmToPt(10.51))
-		pdf.Cell(nil, "E-mail")
+		pdf.Cell("E-mail")
 
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(12.46))

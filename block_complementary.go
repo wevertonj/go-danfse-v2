@@ -1,19 +1,15 @@
 package danfse
 
-import (
-	"strings"
-
-	"github.com/signintech/gopdf"
-)
+import "strings"
 
 // drawComplementaryBlock draws the complementary information.
 func drawComplementaryBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("INFORMAÇÕES COMPLEMENTARES"), b.nfse
 
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(b.dy(22.34))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "INFORMAÇÕES COMPLEMENTARES")
+	pdf.Cell("INFORMAÇÕES COMPLEMENTARES")
 
 	// Conteúdo Y=22.68 no grid base; o bloco desce com a descrição do serviço e
 	// fica com todo o espaço restante até o canhoto, que não desloca.
@@ -28,14 +24,14 @@ func drawComplementaryBlock(b blockContext) {
 		// O MultiCell descarta em silêncio o que não couber na altura do Rect;
 		// o corte prévio marca a supressão com reticências (NT 008/2026, item 2.1).
 		altura := cmToPt(yCanhoto-0.05) - b.dy(yInfoCompl)
-		pdf.MultiCell(&gopdf.Rect{W: cmToPt(20.00), H: altura},
+		pdf.MultiCell(cmToPt(20.00), altura,
 			limitLines(pdf, xOutInf, cmToPt(20.00), linhasInfoCompl(b.desloc)))
 	}
 }
 
 // drawReceiptBlock draws the acknowledgement strip (canhoto) at the page foot.
 func drawReceiptBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("canhoto"), b.nfse
 
 	// O canhoto não usa dy(): fica fixo em yCanhoto (28,10) — o DANFSe é de
 	// página única e o pool de linhas dos campos elásticos termina aqui.
@@ -51,13 +47,13 @@ func drawReceiptBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(cmToPt(28.17))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "DATA CIENTIFICAÇÃO:")
+	pdf.Cell("DATA CIENTIFICAÇÃO:")
 
 	pdf.SetX(cmToPt(5.51))
-	pdf.Cell(nil, "IDENTIFICAÇÃO E ASSINATURA")
+	pdf.Cell("IDENTIFICAÇÃO E ASSINATURA")
 
 	pdf.SetX(cmToPt(10.61))
-	pdf.Cell(nil, "Nº NFS-e / CHAVE NFS-e")
+	pdf.Cell("Nº NFS-e / CHAVE NFS-e")
 
 	pdf.SetFont("LiberationSans", "", 6)
 	pdf.SetY(cmToPt(28.47))

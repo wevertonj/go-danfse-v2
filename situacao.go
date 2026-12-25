@@ -9,8 +9,6 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/signintech/gopdf"
 )
 
 // Situação da NFS-e: marca d'água do item 2.5 da NT 008/2026 v1.02 e os três
@@ -304,22 +302,18 @@ const (
 // drawMarcaDagua carimba texto na diagonal da página. Chamada antes de qualquer
 // conteúdo: no modelo da NT os campos e os fundos cinza são impressos POR CIMA
 // do carimbo, que assim identifica a nota sem esconder dado nenhum.
-func drawMarcaDagua(pdf *gopdf.GoPdf, texto string) error {
+func drawMarcaDagua(pdf *pageWriter, texto string) {
 	if texto == "" {
-		return nil
+		return
 	}
+	pdf.begin("marca d'água")
 
 	// Corda de 45° que cabe na área útil: a largura (20,70 cm) é o lado curto,
 	// então é ela que limita o comprimento do carimbo.
 	diagonal := cmToPt(20.70) * math.Sqrt2
 
-	if err := pdf.SetFont("LiberationSans", "", marcaDaguaMinPt); err != nil {
-		return fmt.Errorf("pdf: marca d'água: %w", err)
-	}
-	base, err := pdf.MeasureTextWidth(texto)
-	if err != nil {
-		return fmt.Errorf("pdf: marca d'água: %w", err)
-	}
+	pdf.SetFont("LiberationSans", "", marcaDaguaMinPt)
+	base := pdf.MeasureTextWidth(texto)
 	corpo := float64(marcaDaguaMinPt)
 	if base > 0 {
 		// Escala pela largura medida para que "CANCELADA" e "SUBSTITUÍDA"
@@ -328,22 +322,16 @@ func drawMarcaDagua(pdf *gopdf.GoPdf, texto string) error {
 			corpo = escalado
 		}
 	}
-	if err := pdf.SetFont("LiberationSans", "", corpo); err != nil {
-		return fmt.Errorf("pdf: marca d'água: %w", err)
-	}
-	largura, err := pdf.MeasureTextWidth(texto)
-	if err != nil {
-		return fmt.Errorf("pdf: marca d'água: %w", err)
-	}
+	pdf.SetFont("LiberationSans", "", corpo)
+	largura := pdf.MeasureTextWidth(texto)
 
 	cx, cy := cmToPt(0.15+20.70/2), cmToPt(0.15+29.40/2)
 	pdf.SetTextColorCMYK(0, 0, 0, marcaDaguaK)
 	pdf.Rotate(marcaDaguaAngulo, cx, cy)
 	pdf.SetXY(cx-largura/2, cy-corpo*marcaDaguaCentroFonte)
-	pdf.Cell(nil, texto)
+	pdf.Cell(texto)
 	pdf.RotateReset()
 	pdf.SetTextColor(0, 0, 0)
-	return nil
 }
 
 // formatTpEmit descreve o emitente da DPS (NFSe/infNFSe/DPS/infDPS/tpEmit).

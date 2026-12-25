@@ -1,11 +1,8 @@
 package danfse
 
 import (
-	"bytes"
 	_ "embed"
 	"fmt"
-
-	"github.com/signintech/gopdf"
 )
 
 //go:embed fonts/LiberationSans-Regular.ttf
@@ -46,7 +43,7 @@ func cmToPt(cm float64) float64 {
 // blockContext is what a block needs to draw itself. Each Render builds its own
 // and hands it over by value, so simultaneous renderings share nothing.
 type blockContext struct {
-	pdf  *gopdf.GoPdf
+	pdf  *pageWriter
 	nfse *NFSe
 	// desloc is the growth (cm) of the service description, which pushes down
 	// the blocks below it.
@@ -76,39 +73,25 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 		return nil, fmt.Errorf("pdf: %w", err)
 	}
 
-	pdf := gopdf.GoPdf{}
-	pdf.Start(gopdf.Config{PageSize: *gopdf.PageSizeA4})
-	pdf.AddPage()
-
-	err = pdf.AddTTFFontByReader("LiberationSans", bytes.NewReader(r.fontRegData))
-	if err != nil {
-		return nil, fmt.Errorf("pdf: erro fonte regular: %w", err)
-	}
-	err = pdf.AddTTFFontByReader("LiberationSans-Bold", bytes.NewReader(r.fontBoldData))
-	if err != nil {
-		return nil, fmt.Errorf("pdf: erro fonte bold: %w", err)
-	}
+	pdf := newPageWriter()
+	pdf.AddTTFFont("LiberationSans", r.fontRegData)
+	pdf.AddTTFFont("LiberationSans-Bold", r.fontBoldData)
 
 	// Marca d'água da nota cancelada/substituída antes de todo o resto: o
 	// conteúdo do DANFSe é impresso por cima dela (NT, item 2.5).
-	if err := drawMarcaDagua(&pdf, sit.marcaDagua()); err != nil {
-		return nil, err
-	}
+	drawMarcaDagua(pdf, sit.marcaDagua())
 
 	// Borda da Página (1 pt)
+	pdf.begin("borda da página")
 	pdf.SetLineWidth(1.0)
 	pdf.RectFromUpperLeftWithStyle(cmToPt(0.15), cmToPt(0.15), cmToPt(20.70), cmToPt(29.40), "D")
 
 	// Linhas internas (0.5 pt)
 	pdf.SetLineWidth(0.5)
 
-	b := blockContext{pdf: &pdf, nfse: nfse}
-	if err := drawHeaderBlock(b, r.logoData); err != nil {
-		return nil, err
-	}
-	if err := drawAccessKeyBlock(b, chaveAcesso); err != nil {
-		return nil, err
-	}
+	b := blockContext{pdf: pdf, nfse: nfse}
+	drawHeaderBlock(b, r.logoData)
+	drawAccessKeyBlock(b, chaveAcesso)
 	drawIdentificationBlock(b)
 	drawProviderBlock(b)
 	drawTakerBlock(b)
@@ -122,10 +105,5 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	drawComplementaryBlock(b)
 	drawReceiptBlock(b)
 
-	var buf bytes.Buffer
-	_, err = pdf.WriteTo(&buf)
-	if err != nil {
-		return nil, fmt.Errorf("pdf: erro ao renderizar: %w", err)
-	}
-	return buf.Bytes(), nil
+	return pdf.Bytes()
 }

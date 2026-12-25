@@ -2,7 +2,7 @@ package danfse
 
 // drawFederalBlock draws the federal taxation, except CBS.
 func drawFederalBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("TRIBUTAÇÃO FEDERAL (EXCETO CBS)"), b.nfse
 
 	tribFed := nfse.InfNFSe.DPS.InfDPS.Valores.Trib.TribFed
 
@@ -17,17 +17,17 @@ func drawFederalBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(b.dy(17.09))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "TRIBUTAÇÃO FEDERAL (EXCETO CBS)")
+	pdf.Cell("TRIBUTAÇÃO FEDERAL (EXCETO CBS)")
 
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "IRRF")
+	pdf.Cell("IRRF")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Contribuição Previdenciária - Retida")
+	pdf.Cell("Contribuição Previdenciária - Retida")
 
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Contribuições Sociais - Retidas")
+	pdf.Cell("Contribuições Sociais - Retidas")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(17.39))
@@ -58,13 +58,13 @@ func drawFederalBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(b.dy(17.74))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "PIS - Débito Apuração Própria")
+	pdf.Cell("PIS - Débito Apuração Própria")
 
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "COFINS - Débito Apuração Própria")
+	pdf.Cell("COFINS - Débito Apuração Própria")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Descrição Contrib. Sociais - Retidas")
+	pdf.Cell("Descrição Contrib. Sociais - Retidas")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(18.04))

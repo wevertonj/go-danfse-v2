@@ -2,7 +2,7 @@ package danfse
 
 // drawTotalsBlock draws the total amounts of the NFS-e.
 func drawTotalsBlock(b blockContext) {
-	pdf, nfse := b.pdf, b.nfse
+	pdf, nfse := b.pdf.begin("VALOR TOTAL DA NFS-E"), b.nfse
 	ibscbs := nfse.InfNFSe.DPS.InfDPS.IBSCBS
 
 	pdf.SetFillColor(242, 242, 242)
@@ -16,17 +16,17 @@ func drawTotalsBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 7)
 	pdf.SetY(b.dy(20.97))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "VALOR TOTAL DA NFS-E")
+	pdf.Cell("VALOR TOTAL DA NFS-E")
 
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Valor da Operação / Serviço")
+	pdf.Cell("Valor da Operação / Serviço")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Desconto Incondicionado")
+	pdf.Cell("Desconto Incondicionado")
 
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Desconto Condicionado")
+	pdf.Cell("Desconto Condicionado")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(21.27))
@@ -60,16 +60,16 @@ func drawTotalsBlock(b blockContext) {
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetY(b.dy(21.66))
 	pdf.SetX(cmToPt(0.40))
-	pdf.Cell(nil, "Total das Retenções (ISSQN / Federais)")
+	pdf.Cell("Total das Retenções (ISSQN / Federais)")
 
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "Valor Líquido da NFS-e")
+	pdf.Cell("Valor Líquido da NFS-e")
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "Total do IBS/CBS")
+	pdf.Cell("Total do IBS/CBS")
 
 	pdf.SetX(cmToPt(15.62))
-	pdf.Cell(nil, "Valor Líquido da NFS-e + IBS/CBS")
+	pdf.Cell("Valor Líquido da NFS-e + IBS/CBS")
 
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(b.dy(21.96))

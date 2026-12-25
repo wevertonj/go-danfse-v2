@@ -4,8 +4,6 @@ import (
 	"math"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/signintech/gopdf"
 )
 
 // Ajuste de texto às colunas do DANFSe conforme a NT 008/2026 v1.02:
@@ -105,7 +103,7 @@ const widthTolerance = 1e-6
 // accumulated glyph by glyph (the fonts are loaded without kerning), so the cost
 // follows what the line holds and never the size of the whole text.
 type textLine struct {
-	pdf   *gopdf.GoPdf
+	pdf   *pageWriter
 	text  string
 	start int       // byte offset where the line begins
 	ends  []int     // byte offset where each character ends
@@ -126,15 +124,11 @@ func (l *textLine) add(end int, glyph float64) {
 // overflows reports whether one more glyph passes maxW, by the very comparison
 // gopdf makes. The line is measured again only when the sum is too close to the
 // limit to decide, and once per width, so zero-width characters do not repeat it.
-func (l *textLine) overflows(glyph, maxW float64) (bool, error) {
+func (l *textLine) overflows(glyph, maxW float64) bool {
 	if !l.exact && math.Abs(l.width+glyph-maxW) <= widthTolerance {
-		w, err := l.pdf.MeasureTextWidth(l.text[l.start:l.end()])
-		if err != nil {
-			return false, err
-		}
-		l.width, l.exact = w, true
+		l.width, l.exact = l.pdf.MeasureTextWidth(l.text[l.start:l.end()]), true
 	}
-	return l.width+glyph > maxW, nil
+	return l.width+glyph > maxW
 }
 
 func (l *textLine) end() int {
@@ -151,11 +145,8 @@ func (l *textLine) breakAt(start int) {
 
 // cut returns the text up to the last character of the line that leaves room for
 // the ellipsis, giving up at least drop characters.
-func (l *textLine) cut(maxW float64, drop int) (string, error) {
-	dots, err := l.pdf.MeasureTextWidth(ellipsis)
-	if err != nil {
-		return "", err
-	}
+func (l *textLine) cut(maxW float64, drop int) string {
+	dots := l.pdf.MeasureTextWidth(ellipsis)
 	keep := max(len(l.ends)-drop, 0)
 	for keep > 0 && l.sums[keep-1]+dots > maxW-widthTolerance {
 		keep--
@@ -164,34 +155,30 @@ func (l *textLine) cut(maxW float64, drop int) (string, error) {
 	if keep > 0 {
 		end = l.ends[keep-1]
 	}
-	return strings.TrimRightFunc(l.text[:end], isBlank) + ellipsis, nil
+	return strings.TrimRightFunc(l.text[:end], isBlank) + ellipsis
 }
 
 // layout walks text as gopdf breaks it (by width, mid-word included) for at most
 // maxLines lines of maxW points. It returns the last line reached and whether
-// the text ended there. Zero-width characters take no room, so the width alone
-// would not stop a text made of them: they count against maxTextChars, which no
-// sanitized text exceeds.
-func layout(pdf *gopdf.GoPdf, text string, maxW float64, maxLines int) (*textLine, bool, error) {
+// the text ended there, always false when the measuring fails. Zero-width
+// characters take no room, so the width alone would not stop a text made of
+// them: they count against maxTextChars, which no sanitized text exceeds.
+func layout(pdf *pageWriter, text string, maxW float64, maxLines int) (*textLine, bool) {
 	line := &textLine{pdf: pdf, text: text}
 	lines, zeroWidth := 1, 0
 	for i, r := range text {
-		glyph, err := pdf.MeasureTextWidth(string(r))
-		if err != nil {
-			return nil, false, err
+		glyph := pdf.MeasureTextWidth(string(r))
+		if pdf.err != nil {
+			break
 		}
 		if glyph == 0 {
 			if zeroWidth++; zeroWidth > maxTextChars {
-				return line, false, nil
+				return line, false
 			}
 		}
-		over, err := line.overflows(glyph, maxW)
-		if err != nil {
-			return nil, false, err
-		}
-		if over {
+		if line.overflows(glyph, maxW) {
 			if lines >= maxLines {
-				return line, false, nil
+				return line, false
 			}
 			lines++
 			line.breakAt(i)
@@ -199,24 +186,21 @@ func layout(pdf *gopdf.GoPdf, text string, maxW float64, maxLines int) (*textLin
 		_, size := utf8.DecodeRuneInString(text[i:])
 		line.add(i+size, glyph)
 	}
-	return line, true, nil
+	return line, pdf.err == nil
 }
 
 // truncText returns text, without the blanks at its ends, shortened with an
 // ellipsis until it fits maxW points in the current font of pdf. When no
 // character fits beside the ellipsis it returns "": there is no room to show the
 // value.
-func truncText(pdf *gopdf.GoPdf, text string, maxW float64) string {
+func truncText(pdf *pageWriter, text string, maxW float64) string {
 	text = strings.TrimFunc(text, isBlank)
 	// The tolerance keeps whole a text exactly as wide as the cell.
-	line, whole, err := layout(pdf, text, maxW+widthTolerance, 1)
-	if err != nil || whole {
+	line, whole := layout(pdf, text, maxW+widthTolerance, 1)
+	if whole {
 		return text
 	}
-	short, err := line.cut(maxW, 0)
-	if err != nil {
-		return text
-	}
+	short := line.cut(maxW, 0)
 	if short == ellipsis {
 		return ""
 	}
@@ -228,23 +212,18 @@ func truncText(pdf *gopdf.GoPdf, text string, maxW float64) string {
 // fields drawn by MultiCell, which drops whatever passes the height without a
 // sign.
 //
-// Lines are counted as MultiCell draws them: a line break in the text takes the
-// width of a space there, while SplitText starts a new line at it and would count
-// lines that never reach the page.
-func limitLines(pdf *gopdf.GoPdf, text string, width float64, maxLines int) string {
+// Lines are counted as MultiCell draws them: by width alone, a line break being
+// one more character.
+func limitLines(pdf *pageWriter, text string, width float64, maxLines int) string {
 	text = strings.TrimFunc(text, isBlank)
-	line, whole, err := layout(pdf, text, width, maxLines)
-	if err != nil || whole {
+	line, whole := layout(pdf, text, width, maxLines)
+	if whole {
 		return text
 	}
 	// The ellipsis replaces at least as many characters as it has, and more when
 	// they are narrow: without room for it the last line would break again and
 	// MultiCell would drop the end.
-	short, err := line.cut(width, len(ellipsis))
-	if err != nil {
-		return text
-	}
-	return short
+	return line.cut(width, len(ellipsis))
 }
 
 // fitCell escreve text na posição corrente do cursor, truncado para não passar
@@ -255,7 +234,7 @@ func limitLines(pdf *gopdf.GoPdf, text string, width float64, maxLines int) stri
 // Campo ausente sai com o traço da nota 12; o traço vem antes do truncamento
 // porque a regra é sobre o dado que faltou no XML, não sobre o que não coube
 // (nesse caso a NT manda reticências).
-func fitCell(pdf *gopdf.GoPdf, limitX float64, text string) {
+func fitCell(pdf *pageWriter, limitX float64, text string) {
 	maxW := cmToPt(limitX-colGutter) - pdf.GetX()
-	pdf.Cell(nil, truncText(pdf, ouTraco(text), maxW))
+	pdf.Cell(truncText(pdf, ouTraco(text), maxW))
 }

@@ -272,10 +272,10 @@ func samePixels(a, b image.Image) bool {
 func TestDrawAccessKeyBlock(t *testing.T) {
 	t.Run("should fail when the address overflows the QR code capacity", func(t *testing.T) {
 		pdf := newMeasurePdf(t, 7)
-		require.NoError(t, pdf.AddTTFFontByReader("LiberationSans-Bold", bytes.NewReader(embeddedFontBold)))
+		pdf.AddTTFFont("LiberationSans-Bold", embeddedFontBold)
 
-		err := drawAccessKeyBlock(blockContext{pdf: pdf, nfse: &NFSe{}}, strings.Repeat("1", 6000))
+		drawAccessKeyBlock(blockContext{pdf: pdf, nfse: &NFSe{}}, strings.Repeat("1", 6000))
 
-		require.ErrorContains(t, err, "pdf: qrcode: ")
+		require.ErrorContains(t, pdf.err, "pdf: qrcode: ")
 	})
 }
