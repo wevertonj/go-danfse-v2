@@ -174,8 +174,8 @@ Descrições de domínio, em `domains.go`. Código fora do domínio volta como v
 
 | Funções | Uso no PDF hoje |
 |---|---|
-| `formatTpEmit`, `formatCStat`, `formatFinNFSe`, `formatOpSimpNac`, `formatRegApTribSN`, `formatRegApIBSCBSSN`, `formatCAtvSN`, `formatTribISSQN`, `formatRegEspTrib`, `formatTpSusp`, `formatTpRetISSQN`, `formatTpRetPisCofins`, `formatAmbGer`, `formatTpAmb`, `formatCNaoNIF` | chamadas pelo desenho |
-| `formatTpNFSeDebito`, `formatTpNFSeCredito`, `formatTpImunidade`, `formatTpBM`, `formatTpCobranca`, `formatTpDesconto` | ainda não chamadas |
+| `formatTpEmit`, `formatCStat`, `formatFinNFSe`, `formatOpSimpNac`, `formatRegApTribSN`, `formatRegApIBSCBSSN`, `formatCAtvSN`, `formatTribISSQN`, `formatRegEspTrib`, `formatTpImunidade`, `formatTpSusp`, `formatTpBM`, `formatTpRetISSQN`, `formatTpRetPisCofins`, `formatAmbGer`, `formatTpAmb`, `formatCNaoNIF` | chamadas pelo desenho |
+| `formatTpNFSeDebito`, `formatTpNFSeCredito`, `formatTpCobranca`, `formatTpDesconto` | ainda não chamadas |
 
 ### 4. Tabela IBGE (`ibge.go`)
 
@@ -274,7 +274,7 @@ As decisões de design relevantes estão registradas em `docs/adr/`:
 |---|---|---|
 | Desenho fora do `pageWriter` | erro do `gopdf` se perde e o documento sai incompleto | bloco novo usa só `pageWriter` e chama `begin` com o nome dele |
 | Campo lido não é campo impresso: imóvel, bens móveis, condomínios, `GTribSN` e outros grupos novos | o PDF sai sem eles | campo novo no modelo não implica bloco no desenho |
-| O desenho ainda lê posições anteriores: `block_ibscbs.go` e `block_totals.go` (todo o `IBSCBS` de `infDPS`, inclusive valores e `totCIBS`), `block_issqn.go` (`vCalcDR` e `vDedRed/vDR`) | documento que traz só a posição ou o nome atual sai sem esses valores; a normalização copia só do anterior para o atual | ao mexer nesses blocos, ler o campo atual |
+| O desenho ainda lê posições anteriores: `block_ibscbs.go` e `block_totals.go` (todo o `IBSCBS` de `infDPS`, inclusive valores e `totCIBS`) | documento que traz só a posição ou o nome atual sai sem esses valores; a normalização copia só do anterior para o atual | ao mexer nesses blocos, ler o campo atual |
 | `normalizeInvoice` (`validate.go`) não é a normalização de `normalize.go` | a primeira confere e saneia; a segunda só copia nomes anteriores | manter `adoptOlderNames` dentro de `ParseXML`, depois do `xml.Unmarshal` |
 | `normalizeInvoice` decide o que é valor pelo nome da tag (`v` ou `p` seguido de maiúscula) | campo novo com esse padrão já nasce conferido como decimal | usar na tag o nome exato do leiaute |
 | `parseAccessKey` roda antes de `normalizeInvoice` | invertida a ordem, chave com caractere invisível seria limpa e aceita | manter a ordem em `Render` |
