@@ -29,17 +29,12 @@ type PrestNode struct {
 	IM      string `xml:"http://www.sped.fazenda.gov.br/nfse IM"`
 	XNome   string `xml:"http://www.sped.fazenda.gov.br/nfse xNome"`
 	End     struct {
-		EndNac EnderNacNode `xml:"http://www.sped.fazenda.gov.br/nfse endNac"`
-		EndExt struct {
-			CPais       string `xml:"http://www.sped.fazenda.gov.br/nfse cPais"`
-			CEndPost    string `xml:"http://www.sped.fazenda.gov.br/nfse cEndPost"`
-			XCidade     string `xml:"http://www.sped.fazenda.gov.br/nfse xCidade"`
-			XEstProvReg string `xml:"http://www.sped.fazenda.gov.br/nfse xEstProvReg"`
-		} `xml:"http://www.sped.fazenda.gov.br/nfse endExt"`
-		XLgr    string `xml:"http://www.sped.fazenda.gov.br/nfse xLgr"`
-		Nro     string `xml:"http://www.sped.fazenda.gov.br/nfse nro"`
-		XCpl    string `xml:"http://www.sped.fazenda.gov.br/nfse xCpl"`
-		XBairro string `xml:"http://www.sped.fazenda.gov.br/nfse xBairro"`
+		EndNac  EnderNacNode `xml:"http://www.sped.fazenda.gov.br/nfse endNac"`
+		EndExt  EnderExtNode `xml:"http://www.sped.fazenda.gov.br/nfse endExt"`
+		XLgr    string       `xml:"http://www.sped.fazenda.gov.br/nfse xLgr"`
+		Nro     string       `xml:"http://www.sped.fazenda.gov.br/nfse nro"`
+		XCpl    string       `xml:"http://www.sped.fazenda.gov.br/nfse xCpl"`
+		XBairro string       `xml:"http://www.sped.fazenda.gov.br/nfse xBairro"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse end"`
 	Fone    string `xml:"http://www.sped.fazenda.gov.br/nfse fone"`
 	Email   string `xml:"http://www.sped.fazenda.gov.br/nfse email"`
@@ -62,17 +57,12 @@ type TomaNode struct {
 	Fone    string `xml:"http://www.sped.fazenda.gov.br/nfse fone"`
 	Email   string `xml:"http://www.sped.fazenda.gov.br/nfse email"`
 	End     struct {
-		EndNac EnderNacNode `xml:"http://www.sped.fazenda.gov.br/nfse endNac"`
-		EndExt struct {
-			CPais       string `xml:"http://www.sped.fazenda.gov.br/nfse cPais"`
-			CEndPost    string `xml:"http://www.sped.fazenda.gov.br/nfse cEndPost"`
-			XCidade     string `xml:"http://www.sped.fazenda.gov.br/nfse xCidade"`
-			XEstProvReg string `xml:"http://www.sped.fazenda.gov.br/nfse xEstProvReg"`
-		} `xml:"http://www.sped.fazenda.gov.br/nfse endExt"`
-		XLgr    string `xml:"http://www.sped.fazenda.gov.br/nfse xLgr"`
-		Nro     string `xml:"http://www.sped.fazenda.gov.br/nfse nro"`
-		XCpl    string `xml:"http://www.sped.fazenda.gov.br/nfse xCpl"`
-		XBairro string `xml:"http://www.sped.fazenda.gov.br/nfse xBairro"`
+		EndNac  EnderNacNode `xml:"http://www.sped.fazenda.gov.br/nfse endNac"`
+		EndExt  EnderExtNode `xml:"http://www.sped.fazenda.gov.br/nfse endExt"`
+		XLgr    string       `xml:"http://www.sped.fazenda.gov.br/nfse xLgr"`
+		Nro     string       `xml:"http://www.sped.fazenda.gov.br/nfse nro"`
+		XCpl    string       `xml:"http://www.sped.fazenda.gov.br/nfse xCpl"`
+		XBairro string       `xml:"http://www.sped.fazenda.gov.br/nfse xBairro"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse end"`
 }
 
@@ -91,17 +81,12 @@ type IntermNode struct {
 	CEP     string `xml:"http://www.sped.fazenda.gov.br/nfse CEP"`
 	UF      string `xml:"http://www.sped.fazenda.gov.br/nfse UF"`
 	End     struct {
-		EndNac EnderNacNode `xml:"http://www.sped.fazenda.gov.br/nfse endNac"`
-		EndExt struct {
-			CPais       string `xml:"http://www.sped.fazenda.gov.br/nfse cPais"`
-			CEndPost    string `xml:"http://www.sped.fazenda.gov.br/nfse cEndPost"`
-			XCidade     string `xml:"http://www.sped.fazenda.gov.br/nfse xCidade"`
-			XEstProvReg string `xml:"http://www.sped.fazenda.gov.br/nfse xEstProvReg"`
-		} `xml:"http://www.sped.fazenda.gov.br/nfse endExt"`
-		XLgr    string `xml:"http://www.sped.fazenda.gov.br/nfse xLgr"`
-		Nro     string `xml:"http://www.sped.fazenda.gov.br/nfse nro"`
-		XCpl    string `xml:"http://www.sped.fazenda.gov.br/nfse xCpl"`
-		XBairro string `xml:"http://www.sped.fazenda.gov.br/nfse xBairro"`
+		EndNac  EnderNacNode `xml:"http://www.sped.fazenda.gov.br/nfse endNac"`
+		EndExt  EnderExtNode `xml:"http://www.sped.fazenda.gov.br/nfse endExt"`
+		XLgr    string       `xml:"http://www.sped.fazenda.gov.br/nfse xLgr"`
+		Nro     string       `xml:"http://www.sped.fazenda.gov.br/nfse nro"`
+		XCpl    string       `xml:"http://www.sped.fazenda.gov.br/nfse xCpl"`
+		XBairro string       `xml:"http://www.sped.fazenda.gov.br/nfse xBairro"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse end"`
 }
 
@@ -118,17 +103,12 @@ type DestNode struct {
 	CEP     string `xml:"http://www.sped.fazenda.gov.br/nfse CEP"`
 	UF      string `xml:"http://www.sped.fazenda.gov.br/nfse UF"`
 	End     struct {
-		EndNac EnderNacNode `xml:"http://www.sped.fazenda.gov.br/nfse endNac"`
-		EndExt struct {
-			CPais       string `xml:"http://www.sped.fazenda.gov.br/nfse cPais"`
-			CEndPost    string `xml:"http://www.sped.fazenda.gov.br/nfse cEndPost"`
-			XCidade     string `xml:"http://www.sped.fazenda.gov.br/nfse xCidade"`
-			XEstProvReg string `xml:"http://www.sped.fazenda.gov.br/nfse xEstProvReg"`
-		} `xml:"http://www.sped.fazenda.gov.br/nfse endExt"`
-		XLgr    string `xml:"http://www.sped.fazenda.gov.br/nfse xLgr"`
-		Nro     string `xml:"http://www.sped.fazenda.gov.br/nfse nro"`
-		XCpl    string `xml:"http://www.sped.fazenda.gov.br/nfse xCpl"`
-		XBairro string `xml:"http://www.sped.fazenda.gov.br/nfse xBairro"`
+		EndNac  EnderNacNode `xml:"http://www.sped.fazenda.gov.br/nfse endNac"`
+		EndExt  EnderExtNode `xml:"http://www.sped.fazenda.gov.br/nfse endExt"`
+		XLgr    string       `xml:"http://www.sped.fazenda.gov.br/nfse xLgr"`
+		Nro     string       `xml:"http://www.sped.fazenda.gov.br/nfse nro"`
+		XCpl    string       `xml:"http://www.sped.fazenda.gov.br/nfse xCpl"`
+		XBairro string       `xml:"http://www.sped.fazenda.gov.br/nfse xBairro"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse end"`
 }
 

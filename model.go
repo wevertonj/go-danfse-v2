@@ -48,6 +48,13 @@ type EnderNacNode struct {
 	CEP     string `xml:"http://www.sped.fazenda.gov.br/nfse CEP"`
 }
 
+type EnderExtNode struct {
+	CPais       string `xml:"http://www.sped.fazenda.gov.br/nfse cPais"`
+	CEndPost    string `xml:"http://www.sped.fazenda.gov.br/nfse cEndPost"`
+	XCidade     string `xml:"http://www.sped.fazenda.gov.br/nfse xCidade"`
+	XEstProvReg string `xml:"http://www.sped.fazenda.gov.br/nfse xEstProvReg"`
+}
+
 type Valores struct {
 	VLiq               string `xml:"http://www.sped.fazenda.gov.br/nfse vLiq"`
 	VTotalRet          string `xml:"http://www.sped.fazenda.gov.br/nfse vTotalRet"`

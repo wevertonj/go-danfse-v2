@@ -24,13 +24,8 @@ type partyDocuments struct {
 // partyAddress has the shape of the end group of every party, so that each of
 // them converts to it.
 type partyAddress struct {
-	EndNac EnderNacNode
-	EndExt struct {
-		CPais       string
-		CEndPost    string
-		XCidade     string
-		XEstProvReg string
-	}
+	EndNac  EnderNacNode
+	EndExt  EnderExtNode
 	XLgr    string
 	Nro     string
 	XCpl    string
@@ -110,6 +105,15 @@ func (p party) identified() bool {
 	return p.documents != partyDocuments{} || p.name != ""
 }
 
+// phoneText masks only the phone of a national address: a foreign number may
+// have as many digits as a Brazilian one.
+func (p party) phoneText() string {
+	if p.address.foreign() {
+		return p.phone
+	}
+	return formatPhone(p.phone)
+}
+
 // text returns the document to print. Each one is masked only in the format of
 // its own field: a foreign number of 14 digits is not a CNPJ.
 func (d partyDocuments) text() string {
@@ -169,8 +173,9 @@ func (a partyAddress) orOutsideEnd(national EnderNacNode) partyAddress {
 	return a
 }
 
+// foreign lets the national address win when a document brings both.
 func (a partyAddress) foreign() bool {
-	return a.EndNac == EnderNacNode{} && a.EndExt != partyAddress{}.EndExt
+	return a.EndNac == EnderNacNode{} && a.EndExt != EnderExtNode{}
 }
 
 // city returns the city with its state or, abroad, with its region and country.
@@ -178,8 +183,12 @@ func (a partyAddress) city() string {
 	if a.foreign() {
 		return joinFilled(" / ", a.EndExt.XCidade, a.EndExt.XEstProvReg, a.EndExt.CPais)
 	}
-	name := cmp.Or(ibgeCities[a.EndNac.CMun], a.EndNac.XMun)
-	return formatMunUF(name, a.EndNac.CMun, a.EndNac.UF)
+	// The city and the state come from the same source: the name of one with the
+	// state of the other would be a city that does not exist.
+	if name := ibgeCities[a.EndNac.CMun]; name != "" {
+		return formatMunUF(name, a.EndNac.CMun, "")
+	}
+	return formatMunUF(a.EndNac.XMun, a.EndNac.CMun, a.EndNac.UF)
 }
 
 // cityCode returns the "Código IBGE / CEP" cell, which only exists when the

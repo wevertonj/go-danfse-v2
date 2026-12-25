@@ -245,6 +245,22 @@ func TestParty_Address(t *testing.T) {
 			"<end><endNac><cMun>4106902</cMun><xMun>Other City</xMun><CEP>80010000</CEP></endNac></end>",
 			"Curitiba / PR", "4106902 / 80.010-000", "-",
 		},
+		{
+			"the state of the city code over the one received",
+			"<end><endNac><cMun>4106902</cMun><UF>SP</UF><CEP>80010000</CEP></endNac></end>",
+			"Curitiba / PR", "4106902 / 80.010-000", "-",
+		},
+		{
+			"the state received for a city code outside the table",
+			"<end><endNac><cMun>4199999</cMun><xMun>Other City</xMun><UF>SC</UF><CEP>80010000</CEP></endNac></end>",
+			"Other City / SC", "4199999 / 80.010-000", "-",
+		},
+		{
+			"the national address when a foreign one comes along",
+			"<end><endNac><cMun>4106902</cMun><CEP>80010000</CEP></endNac><endExt><cPais>UY</cPais><cEndPost>11000-A</cEndPost>" +
+				"<xCidade>Montevideo</xCidade><xEstProvReg>Centro Sur</xEstProvReg></endExt><xLgr>RUA NOVA</xLgr></end>",
+			"Curitiba / PR", "4106902 / 80.010-000", "RUA NOVA",
+		},
 		{"a postal code without city", "<end><endNac><CEP>80010000</CEP></endNac></end>", "-", "80.010-000", "-"},
 		{"an empty address", "<end></end>", "-", "-", "-"},
 		{"no address", "", "-", "-", "-"},
@@ -273,6 +289,58 @@ func TestParty_Address(t *testing.T) {
 			assert.Equal(t, "11000-A", cells.Code, party)
 		}
 	})
+}
+
+func TestParty_Phone(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, end, phone, want string }{
+		{"mask a phone of 10 digits of a national address", nationalEnd, "4130000009", "(41) 3000-0009"},
+		{"mask a phone of 11 digits of a national address", nationalEnd, "41930000009", "(41) 93000-0009"},
+		{"mask a phone without address", "", "4130000009", "(41) 3000-0009"},
+		{"print a phone of 10 digits of a foreign address as received", foreignEnd, "5982000000", "5982000000"},
+		{"print a phone of 11 digits of a foreign address as received", foreignEnd, "12175550104", "12175550104"},
+	} {
+		t.Run("should "+tc.name, func(t *testing.T) {
+			t.Parallel()
+			for party := range partyRows {
+				content := "<NIF>UY-1</NIF><xNome>PARTY NAME</xNome>" + tc.end + "<fone>" + tc.phone + "</fone>"
+				cells := cellsOf(pdfWords(t, []byte(withParty(t, party, content))), party)
+				assert.Equal(t, tc.want, cells.Phone, party)
+			}
+		})
+	}
+}
+
+func TestParty_Cells(t *testing.T) {
+	t.Parallel()
+	words := pdfWords(t, []byte(fixture(t, "nfse_v102_padrao.xml")))
+	for party, want := range map[string]partyCells{
+		"prest": {
+			Document: "98.765.432/0001-98", IM: "4412087", Phone: "(48) 3000-0002", Name: "CONSTRUTORA FICTICIA DO SUL LTDA",
+			City: "Florianópolis / SC", Code: "4205407 / 88.010-000",
+			Address: "RUA DAS FIGUEIRAS INVENTADAS, 250, SALA 1204, CENTRO", Email: "contato@prestador.example",
+		},
+		"toma": {
+			Document: "12.ABC.345/01DE-35", IM: "778899", Phone: "(41) 3000-0003", Name: "TOMADORA FICTICIA DE EVENTOS SA",
+			City: "Curitiba / PR", Code: "4106902 / 80.010-000",
+			Address: "AVENIDA DOS PINHEIROS IMAGINARIOS, 1800, ANDAR 7, BATEL", Email: "compras@tomadora.example",
+		},
+		"dest": { // the page has no IM there
+			Document: "US-FICT-000417", Phone: "12175550104", Name: "FICTITIOUS EVENTS INC",
+			City: "Springfield / Illinois / US", Code: "62704",
+			Address: "IMAGINARY STREET, 742, SUITE 5, DOWNTOWN", Email: "billing@recipient.example",
+		},
+		"interm": {
+			Document: "529.982.247-25", IM: "556677", Phone: "(11) 3000-0004", Name: "INTERMEDIARIO FICTICIO DA SILVA",
+			City: "São Paulo / SP", Code: "3550308 / 01.001-000",
+			Address: "PRACA DOS CORRETORES INVENTADOS, 33, CONJUNTO 41, SE", Email: "contato@intermediario.example",
+		},
+	} {
+		t.Run("should print every cell of "+party+" of the v1.02 invoice", func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, want, cellsOf(words, party))
+		})
+	}
 }
 
 func TestParty_Recipient(t *testing.T) {

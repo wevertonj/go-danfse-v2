@@ -36,7 +36,7 @@ func drawProviderBlock(b blockContext) {
 	fitCell(pdf, colX4, prest.im)
 
 	pdf.SetX(cmToPt(15.62))
-	fitCell(pdf, colXEnd, formatPhone(prest.phone))
+	fitCell(pdf, colXEnd, prest.phoneText())
 
 	// Linha 2 do Prestador
 	pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -141,7 +141,7 @@ func drawTakerBlock(b blockContext) {
 		fitCell(pdf, colX4, toma.im)
 
 		pdf.SetX(cmToPt(15.62))
-		fitCell(pdf, colXEnd, formatPhone(toma.phone))
+		fitCell(pdf, colXEnd, toma.phoneText())
 
 		// Linha 2 do Tomador
 		pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -219,7 +219,7 @@ func drawRecipientBlock(b blockContext) {
 		fitCell(pdf, colX3, dest.documents.text())
 
 		pdf.SetX(cmToPt(15.62))
-		fitCell(pdf, colXEnd, formatPhone(dest.phone))
+		fitCell(pdf, colXEnd, dest.phoneText())
 
 		// Linha 2
 		pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -302,7 +302,7 @@ func drawIntermediaryBlock(b blockContext) {
 		fitCell(pdf, colX4, interm.im)
 
 		pdf.SetX(cmToPt(15.62))
-		fitCell(pdf, colXEnd, formatPhone(interm.phone))
+		fitCell(pdf, colXEnd, interm.phoneText())
 
 		// Linha 2
 		pdf.SetFont("LiberationSans-Bold", "", 6)
