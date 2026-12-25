@@ -174,8 +174,8 @@ Descrições de domínio, em `domains.go`. Código fora do domínio volta como v
 
 | Funções | Uso no PDF hoje |
 |---|---|
-| `formatTpEmit`, `formatCStat`, `formatFinNFSe`, `formatOpSimpNac`, `formatRegApTribSN`, `formatRegEspTrib`, `formatTribISSQN`, `formatTpSusp`, `formatTpRetISSQN`, `formatTpRetPisCofins`, `formatCNaoNIF` | chamadas pelo desenho |
-| `formatTpNFSeDebito`, `formatTpNFSeCredito`, `formatRegApIBSCBSSN`, `formatCAtvSN`, `formatTpImunidade`, `formatTpBM`, `formatAmbGer`, `formatTpAmb`, `formatTpCobranca`, `formatTpDesconto` | ainda não chamadas |
+| `formatTpEmit`, `formatCStat`, `formatFinNFSe`, `formatOpSimpNac`, `formatRegApTribSN`, `formatRegApIBSCBSSN`, `formatCAtvSN`, `formatTribISSQN`, `formatRegEspTrib`, `formatTpSusp`, `formatTpRetISSQN`, `formatTpRetPisCofins`, `formatAmbGer`, `formatTpAmb`, `formatCNaoNIF` | chamadas pelo desenho |
+| `formatTpNFSeDebito`, `formatTpNFSeCredito`, `formatTpImunidade`, `formatTpBM`, `formatTpCobranca`, `formatTpDesconto` | ainda não chamadas |
 
 ### 4. Tabela IBGE (`ibge.go`)
 
