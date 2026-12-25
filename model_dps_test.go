@@ -208,21 +208,35 @@ func TestDeclaration_Read(t *testing.T) {
 		})
 	}
 
-	for _, path := range []string{
-		"finNFSe", "subst", "serv/locPrest", "serv/cServ", "serv/cServ/cAtvSN", "serv/comExt", "serv/obra",
-		"serv/atvEvento", "serv/infoCompl", "serv/infoCompl/gItemPed", "valores/vDescCondIncond", "valores/vAjusteBC",
-		"valores/vAjusteBC/documentos", "valores/trib", "valores/trib/tribMun", "valores/trib/tribFed",
-		"valores/trib/tribFed/piscofins", "valores/trib/totTrib", "valores/trib/totTrib/vTotTrib", "serv", "valores",
+	for _, source := range []struct {
+		document string
+		paths    []string
+	}{
+		{complete, []string{
+			"finNFSe", "subst", "serv/locPrest", "serv/cServ", "serv/cServ/cAtvSN", "serv/comExt", "serv/obra",
+			"serv/atvEvento", "serv/infoCompl", "serv/infoCompl/gItemPed", "valores/vServPrest", "valores/vDescCondIncond",
+			"valores/vAjusteBC", "valores/vAjusteBC/documentos", "valores/trib", "valores/trib/tribMun",
+			"valores/trib/tribMun/exigSusp", "valores/trib/tribFed", "valores/trib/tribFed/piscofins",
+			"valores/trib/totTrib", "valores/trib/totTrib/vTotTrib", "serv", "valores",
+		}},
+		// The fixture has no value read from these groups.
+		{everyBranch(t), []string{
+			"serv/obra/end", "serv/obra/end/endExt", "valores/trib/tribMun/BM", "valores/trib/totTrib/pTotTrib",
+		}},
 	} {
-		t.Run("should keep the rest when "+path+" is absent or empty (C1, C11)", func(t *testing.T) {
-			t.Parallel()
-			want := declaredWith(readTexts(t, complete), path, nil)
-			for _, element := range []string{"", "<" + path[strings.LastIndex(path, "/")+1:] + "/>"} {
-				document := withDeclared(t, complete, path, element)
-				assert.Equal(t, want, readTexts(t, document))
-				assertAccepted(t, document)
-			}
-		})
+		for _, path := range source.paths {
+			t.Run("should keep the rest when "+path+" is absent or empty (C1, C11)", func(t *testing.T) {
+				t.Parallel()
+				original := readTexts(t, source.document)
+				want := declaredWith(original, path, nil)
+				require.NotEqual(t, original, want, "no value read from the group")
+				for _, element := range []string{"", "<" + path[strings.LastIndex(path, "/")+1:] + "/>"} {
+					document := withDeclared(t, source.document, path, element)
+					assert.Equal(t, want, readTexts(t, document))
+					assertAccepted(t, document)
+				}
+			})
+		}
 	}
 
 	t.Run("should keep the older position of finNFSe apart (C2)", func(t *testing.T) {
@@ -295,6 +309,7 @@ func everyBranch(t *testing.T) string {
 	for _, edit := range [][2]string{
 		{"</finNFSe>", "</finNFSe><tpNFSeDebito>04</tpNFSeDebito><tpNFSeCredito>01</tpNFSeCredito>"},
 		{"</cObra>", "</cObra><cCIB>FICT0042</cCIB><end><CEP>13010000</CEP><endExt><cEndPost>11000-A</cEndPost></endExt></end>"},
+		{"<pRedBCBM>", "<vRedBCBM>800.00</vRedBCBM><pRedBCBM>"},
 		{"<vAjusteBCISSQN>", "<pAjusteBCISSQN>12.50</pAjusteBCISSQN><vAjusteBCISSQN>"},
 		{"</vTotTrib>", "</vTotTrib><pTotTrib><pTotTribFed>13.45</pTotTribFed><pTotTribEst>0.05</pTotTribEst>" +
 			"<pTotTribMun>3.68</pTotTribMun></pTotTrib><indTotTrib>0</indTotTrib><pTotTribSN>6.00</pTotTribSN>"},
