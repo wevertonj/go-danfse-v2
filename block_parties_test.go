@@ -388,6 +388,33 @@ func TestParties_RecipientIndicator(t *testing.T) {
 		})
 	}
 
+	for taker, change := range map[string]func(document []byte) string{
+		"without a taker":           func(document []byte) string { return withoutGroup(t, string(document), "toma") },
+		"with a taker without data": func(document []byte) string { return withGroup(t, string(document), "toma", "") },
+		"with a taker of blanks": func(document []byte) string {
+			return withGroup(t, string(document), "toma", "<CNPJ> </CNPJ><xNome> </xNome>")
+		},
+		"with only a taker's e-mail": func(document []byte) string {
+			return withGroup(t, string(document), "toma", "<email>a@taker.example</email>")
+		},
+	} {
+		for name, recipient := range map[string]string{"print the recipient": dest, "tell that there is no recipient": ""} {
+			sentences := map[string]string{"toma": takerSentence}
+			if recipient == "" {
+				sentences["dest"] = recipientSentence
+			}
+			for position, document := range map[string]string{
+				"current": change(build(t, "<indDest>0</indDest>"+recipient, "")),
+				"older":   change(build(t, "", "<indDest>0</indDest>"+recipient)),
+			} {
+				t.Run("should "+name+" when the "+position+" indicator is 0 "+taker+" (C12, C17)", func(t *testing.T) {
+					t.Parallel()
+					assertParties(t, pdfWords(t, []byte(document)), sentences)
+				})
+			}
+		}
+	}
+
 	t.Run("should not print what the ignored recipient has", func(t *testing.T) {
 		t.Parallel()
 		text := pdfRawText(t, build(t, "<indDest>0</indDest>"+dest, ""))

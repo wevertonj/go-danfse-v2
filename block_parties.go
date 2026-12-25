@@ -39,8 +39,10 @@ func drawTakerBlock(b blockContext) {
 
 // recipientIsTaker tells whether the invoice declares the taker as the recipient,
 // which leaves nothing else to print about the recipient, even when it is informed.
+// Without an identified taker the declaration points to nobody, and the recipient
+// is printed like any other party.
 func recipientIsTaker(nfse *NFSe) bool {
-	return nfse.InfNFSe.DPS.InfDPS.IndDest == "0"
+	return nfse.InfNFSe.DPS.InfDPS.IndDest == "0" && takerOf(nfse).identified()
 }
 
 // drawRecipientBlock draws the recipient of the operation (destinatário).
