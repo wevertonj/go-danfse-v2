@@ -73,6 +73,7 @@ func lineOf(t *testing.T, document, text string) int {
 }
 
 func TestGuardXML_Repeated(t *testing.T) {
+	t.Parallel()
 	mock := readFixture(t, "mock_danfse.xml")
 	dps := between(t, mock, "<DPS ", "</DPS>")
 	emit := between(t, mock, "<emit>", "</emit>")
@@ -92,11 +93,13 @@ func TestGuardXML_Repeated(t *testing.T) {
 		{"infNFSe after the signature", changed(t, mock, "</NFSe>", `<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><a/></Signature><infNFSe/></NFSe>`), "infNFSe", "<infNFSe/>", "NFSe"},
 	} {
 		t.Run("should refuse repeated "+tc.name+" (C7, C10)", func(t *testing.T) {
+			t.Parallel()
 			assertRefused(t, tc.document, repeatedError(tc.element, lineOf(t, tc.document, tc.tag), tc.parent))
 		})
 	}
 
 	t.Run("should refuse a repeat among any number of siblings (C7)", func(t *testing.T) {
+		t.Parallel()
 		for _, siblings := range []int{1, 15, 16, 17, 18, 40} {
 			var names strings.Builder
 			for i := range siblings {
@@ -111,11 +114,13 @@ func TestGuardXML_Repeated(t *testing.T) {
 	})
 
 	t.Run("should tell the line and the parent of the repeated element (C10)", func(t *testing.T) {
+		t.Parallel()
 		document := guardOpen + "\n<a>\n<b/>\n</a>\n<c>\n<b/>\n<b\n x=''/></c>" + guardClose
 		assertRefused(t, document, "XML da NFS-e com o elemento 'b' repetido na linha 7, dentro de 'c'; o leiaute aceita só um: remova o excedente")
 	})
 
 	t.Run("should accept the same names under two wide parents in a row (C7)", func(t *testing.T) {
+		t.Parallel()
 		var children strings.Builder
 		for i := range 40 {
 			fmt.Fprintf(&children, "<e%d/>", i)
@@ -125,23 +130,30 @@ func TestGuardXML_Repeated(t *testing.T) {
 	})
 
 	t.Run("should accept the lists of the layout (C7)", func(t *testing.T) {
+		t.Parallel()
 		for _, name := range []string{"xItemPed", "refNFSe", "gUnidImob", "gCobranca", "gDetCobranca",
 			"gDesconto", "docAjusteBC", "docDedRed", "bensMoveis", "gAjusteBCLocImoveis"} {
-			assertAccepted(t, changed(t, mock, "</serv>", "<lista>"+strings.Repeat("<"+name+"/>", 3)+"</lista></serv>"))
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				assertAccepted(t, changed(t, mock, "</serv>", "<lista>"+strings.Repeat("<"+name+"/>", 3)+"</lista></serv>"))
+			})
 		}
 	})
 
 	t.Run("should accept the same name under different parents (C7)", func(t *testing.T) {
+		t.Parallel()
 		document := guardOpen + strings.Repeat("<bensMoveis><a/><b/></bensMoveis>", 3) + guardClose
 		assert.NoError(t, guardXML([]byte(document), invoiceDocument))
 	})
 
 	t.Run("should accept the same name in different namespaces (C7)", func(t *testing.T) {
+		t.Parallel()
 		document := guardOpen + `<a/><a xmlns="urn:x"/><a xmlns="urn:y"/>` + guardClose
 		assert.NoError(t, guardXML([]byte(document), invoiceDocument))
 	})
 
 	t.Run("should ignore repeated names inside the signatures (C7)", func(t *testing.T) {
+		t.Parallel()
 		signature := `<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:Reference/><ds:Reference/>` +
 			`<ds:KeyInfo><ds:X509Data><ds:X509Certificate/><ds:X509Certificate/></ds:X509Data></ds:KeyInfo></ds:Signature>`
 		document := changed(t, mock, "</DPS>", signature+"</DPS>")
@@ -150,6 +162,7 @@ func TestGuardXML_Repeated(t *testing.T) {
 }
 
 func TestGuardXML_Attributes(t *testing.T) {
+	t.Parallel()
 	mock := readFixture(t, "mock_danfse.xml")
 	const id = `<infNFSe Id="NFS355030826048BJSEBRKWX5Z541700000000000459123847291"`
 
@@ -162,33 +175,39 @@ func TestGuardXML_Attributes(t *testing.T) {
 		{"an attribute repeated under two prefixes", `xmlns:x="urn:x" xmlns:y="urn:x" xmlns:z="urn:z" x:a="1" z:a="" a="" y:a="2"`, "XML da NFS-e com o atributo 'a' repetido no elemento 'infNFSe', na linha 3; deixe só um"},
 	} {
 		t.Run("should refuse "+tc.name+" (C7, C10)", func(t *testing.T) {
+			t.Parallel()
 			assertRefused(t, changed(t, mock, id, id+" "+tc.attributes), tc.cause)
 		})
 	}
 
 	const emptyPrefix = "XML da NFS-e com o prefixo '%s' declarado com namespace vazio no elemento '%s', na linha %d; informe o namespace dele ou remova o prefixo"
 	t.Run("should refuse an Id under a prefix declared empty (C7, C10)", func(t *testing.T) {
+		t.Parallel()
 		prefixed := strings.Replace(id, "Id=", `xmlns:a="" a:Id=`, 1)
 		assertRefused(t, changed(t, mock, id, prefixed), fmt.Sprintf(emptyPrefix, "a", "infNFSe", 3))
 	})
 
 	t.Run("should refuse a prefix declared empty in an ancestor (C7, C10)", func(t *testing.T) {
+		t.Parallel()
 		document := changed(t, mock, id, strings.Replace(id, "Id=", "a:Id=", 1))
 		document = changed(t, document, "<NFSe ", `<NFSe xmlns:a="" `)
 		assertRefused(t, document, fmt.Sprintf(emptyPrefix, "a", "NFSe", 2))
 	})
 
 	t.Run("should accept an empty default namespace and an empty prefix inside the signatures (C7)", func(t *testing.T) {
+		t.Parallel()
 		document := guardOpen + `<a xmlns=""/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><b xmlns:c=""/></Signature>` + guardClose
 		assert.NoError(t, guardXML([]byte(document), invoiceDocument))
 	})
 
 	t.Run("should accept the same local name in different namespaces (C7)", func(t *testing.T) {
+		t.Parallel()
 		assertAccepted(t, changed(t, mock, id, id+` versao="1" xmlns:versao="urn:x" versao:versao="1"`))
 	})
 }
 
 func TestGuardXML_MixedContent(t *testing.T) {
+	t.Parallel()
 	mock := readFixture(t, "mock_danfse.xml")
 	const value = "<vLiq>14500.50</vLiq>"
 	mixed := func(line int, element string) string {
@@ -209,12 +228,14 @@ func TestGuardXML_MixedContent(t *testing.T) {
 		"beside a signature":                 `<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">a</Signature>14`,
 	} {
 		t.Run("should refuse text "+name+" (C7, C10)", func(t *testing.T) {
+			t.Parallel()
 			document := changed(t, mock, value, "<vLiq>"+content+"</vLiq>")
 			assertRefused(t, document, mixed(lineOf(t, mock, value), "vLiq"))
 		})
 	}
 
 	t.Run("should tell the line of the text and not of the child (C10)", func(t *testing.T) {
+		t.Parallel()
 		assertRefused(t, guardOpen+"\n<a>\n\n x\n<b/></a>"+guardClose, mixed(4, "a"))
 		assertRefused(t, guardOpen+"\n<a>\n<b/>\r\n\n x\n\n</a>"+guardClose, mixed(5, "a"))
 	})
@@ -226,11 +247,13 @@ func TestGuardXML_MixedContent(t *testing.T) {
 		"mixed content inside the signatures": `<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">a<b>c<d/>e</b>f</Signature><a/>`,
 	} {
 		t.Run("should accept "+name+" (C7)", func(t *testing.T) {
+			t.Parallel()
 			assert.NoError(t, guardXML([]byte(guardOpen+content+guardClose), invoiceDocument))
 		})
 	}
 
 	t.Run("should read a value split by a comment whole (C7)", func(t *testing.T) {
+		t.Parallel()
 		nfse, err := ParseXML([]byte(changed(t, mock, value, "<vLiq>14<!-- x -->500.50</vLiq>")))
 		require.NoError(t, err)
 		assert.Equal(t, "14500.50", nfse.InfNFSe.Valores.VLiq)
@@ -238,6 +261,7 @@ func TestGuardXML_MixedContent(t *testing.T) {
 }
 
 func TestGuardXML_Structure(t *testing.T) {
+	t.Parallel()
 	mock := readFixture(t, "mock_danfse.xml")
 	const declaration = `<?xml version="1.0" encoding="utf-8"?>`
 	const dtdError = "XML da NFS-e com declaração DTD (<!DOCTYPE> ou semelhante), que o leiaute não usa; remova-a"
@@ -281,6 +305,7 @@ func TestGuardXML_Structure(t *testing.T) {
 		{"any other markup error", guardOpen + "\n<a b/>" + guardClose, "XML da NFS-e malformado na linha 2; corrija a marcação e envie de novo"},
 	} {
 		t.Run("should refuse "+tc.name+" (C7, C10)", func(t *testing.T) {
+			t.Parallel()
 			assertRefused(t, tc.document, tc.cause)
 		})
 	}
@@ -293,12 +318,14 @@ func TestGuardXML_Structure(t *testing.T) {
 		"a prefixed document with the national namespace": `<n:NFSe xmlns:n="http://www.sped.fazenda.gov.br/nfse"/>`,
 	} {
 		t.Run("should accept "+name+" (C7)", func(t *testing.T) {
+			t.Parallel()
 			assert.NoError(t, guardXML([]byte(document), invoiceDocument))
 		})
 	}
 }
 
 func TestGuardXML_InvalidCharacterLine(t *testing.T) {
+	t.Parallel()
 	forbidden := func(code string, line int) string {
 		return fmt.Sprintf("XML da NFS-e com o caractere '%s', proibido em XML, na linha %d; remova-o", code, line)
 	}
@@ -318,22 +345,26 @@ func TestGuardXML_InvalidCharacterLine(t *testing.T) {
 		{"a byte outside UTF-8 in an attribute", "\n<a\n b='1\n\xe7\n\n'\n/>", fmt.Sprintf(notUTF8, 4)},
 	} {
 		t.Run("should tell the line of "+tc.name+" (C10)", func(t *testing.T) {
+			t.Parallel()
 			assertRefused(t, guardOpen+tc.content+guardClose, tc.cause)
 		})
 	}
 }
 
 func TestGuardXML_Limits(t *testing.T) {
+	t.Parallel()
 	mock := readFixture(t, "mock_danfse.xml")
 	padded := func(size int) string { return mock + strings.Repeat(" ", size-len(mock)) }
 
 	t.Run("should accept 4 MiB and refuse one byte more (C5)", func(t *testing.T) {
+		t.Parallel()
 		assertAccepted(t, padded(4<<20))
 		assertRefused(t, padded(4<<20+1),
 			"XML da NFS-e com 4194305 bytes, acima do limite de 4 MiB; confira se o arquivo enviado é o documento certo")
 	})
 
 	t.Run("should check the size before reading the document (C5)", func(t *testing.T) {
+		t.Parallel()
 		err := guardXML([]byte(strings.Repeat("<", 4<<20+1)), invoiceDocument)
 		assert.ErrorContains(t, err, "acima do limite de 4 MiB")
 	})
@@ -343,11 +374,13 @@ func TestGuardXML_Limits(t *testing.T) {
 		return strings.Repeat("<a>", levels) + strings.Repeat("</a>", levels)
 	}
 	t.Run("should accept 64 levels and refuse 65 (C5)", func(t *testing.T) {
+		t.Parallel()
 		assert.NoError(t, guardXML([]byte(guardOpen+nested(63)+guardClose), invoiceDocument))
 		assertRefused(t, guardOpen+nested(64)+guardClose, depthError)
 	})
 
 	t.Run("should count the levels inside the signature (C5)", func(t *testing.T) {
+		t.Parallel()
 		signed := func(levels int) string {
 			return guardOpen + `<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">` + nested(levels) + "</Signature>" + guardClose
 		}
@@ -356,6 +389,7 @@ func TestGuardXML_Limits(t *testing.T) {
 	})
 
 	t.Run("should apply the description of another document (C5, C10)", func(t *testing.T) {
+		t.Parallel()
 		event := xmlDocument{label: "XML do evento 3", roots: []string{"evento", "pedRegEvento"}, maxBytes: 256 << 10}
 
 		for _, root := range event.roots {

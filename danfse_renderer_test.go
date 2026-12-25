@@ -18,6 +18,7 @@ import (
 // "SEM VALIDADE JURÍDICA" aparece só em homologação (tpAmb=2), não em produção
 // (tpAmb=1) — independentemente do AmbGer (que é 2 = SEFIN Nacional em ambos).
 func TestRenderer_SemValidadeJuridica_DependeDoTpAmb(t *testing.T) {
+	t.Parallel()
 	prod, err := os.ReadFile("testdata/mock_danfse.xml") // mock é produção: tpAmb=1, ambGer=2
 	require.NoError(t, err)
 
@@ -29,6 +30,7 @@ func TestRenderer_SemValidadeJuridica_DependeDoTpAmb(t *testing.T) {
 		"homologação (tpAmb=2) deve exibir o aviso")
 
 	t.Run("should print the notice for a padded environment (C9)", func(t *testing.T) {
+		t.Parallel()
 		padded := strings.Replace(string(prod), "<tpAmb>1</tpAmb>", "<tpAmb> 2 </tpAmb>", 1)
 		require.NotEqual(t, string(prod), padded)
 		text := pdfText(t, []byte(padded))
@@ -42,20 +44,24 @@ func TestRenderer_SemValidadeJuridica_DependeDoTpAmb(t *testing.T) {
 // não é derivável — nunca um valor fixo inventado. O separador município–UF
 // segue a NT 008/2026 v1.02, tabela 2.4.5 ("Município: CCCC / CC").
 func TestRenderer_HeaderUF(t *testing.T) {
+	t.Parallel()
 	mock, err := os.ReadFile("testdata/mock_danfse.xml")
 	require.NoError(t, err)
 
 	t.Run("should print the emitter UF from the XML separated by a slash", func(t *testing.T) {
+		t.Parallel()
 		assert.Contains(t, pdfText(t, mock), "Município: São Paulo / SP")
 	})
 
 	t.Run("should derive the UF from the IBGE code when the XML omits it", func(t *testing.T) {
+		t.Parallel()
 		semUF := []byte(strings.Replace(string(mock), "<UF>SP</UF>", "", 1))
 		assert.Contains(t, pdfText(t, semUF), "Município: São Paulo / SP",
 			"should derive SP from cMun 3550308 instead of falling back to a hardcoded UF")
 	})
 
 	t.Run("should fail when the UF is absent and not derivable from cMun", func(t *testing.T) {
+		t.Parallel()
 		semUF := strings.Replace(string(mock), "<UF>SP</UF>", "", 1)
 		cMunInvalido := strings.Replace(semUF, "<cMun>3550308</cMun>", "<cMun>9999999</cMun>", 1)
 
@@ -72,10 +78,12 @@ func TestRenderer_HeaderUF(t *testing.T) {
 // nenhuma falha da cadeia (codificação, PNG, holder, desenho) pode ser engolida —
 // emitir um DANFSe sem QR tira do documento a verificação de autenticidade.
 func TestRenderer_QRCode(t *testing.T) {
+	t.Parallel()
 	mock, err := os.ReadFile("testdata/mock_danfse.xml")
 	require.NoError(t, err)
 
 	t.Run("should refuse an access key that would overflow the QR code before drawing (C6)", func(t *testing.T) {
+		t.Parallel()
 		// A chave é conferida antes do desenho, então a de 6.000 dígitos é recusada
 		// pelo tamanho e não chega ao encoder.
 		chaveGigante := "NFS" + strings.Repeat("1", 6000)
@@ -91,6 +99,7 @@ func TestRenderer_QRCode(t *testing.T) {
 	})
 
 	t.Run("should render a valid PDF when the QR code succeeds", func(t *testing.T) {
+		t.Parallel()
 		pdfBytes, err := danfse.NewDanfseRenderer().Render(mock)
 
 		require.NoError(t, err)
@@ -104,6 +113,7 @@ func TestRenderer_QRCode(t *testing.T) {
 // a borda da página. A NT 008/2026 v1.02 (item 2.1) manda truncar com
 // reticências mantendo a fonte, cujos tamanhos do item 2.4 são mínimos.
 func TestRenderer_TextosLongos(t *testing.T) {
+	t.Parallel()
 	longo, err := os.ReadFile("testdata/mock_danfse_textos_longos.xml")
 	require.NoError(t, err)
 	palavras := pdfWords(t, longo)
@@ -130,12 +140,14 @@ func TestRenderer_TextosLongos(t *testing.T) {
 	}
 
 	t.Run("should keep every word inside the page border", func(t *testing.T) {
+		t.Parallel()
 		for _, p := range palavras {
 			assert.LessOrEqual(t, p.xMax, 20.70, "palavra %q ultrapassa a borda direita", p.texto)
 		}
 	})
 
 	t.Run("should not let a left-hand field invade the right-hand columns", func(t *testing.T) {
+		t.Parallel()
 		// Nome, endereço e e-mail ocupam duas colunas (NT: 10,19 cm); nenhum
 		// campo que começa à esquerda pode cruzar a divisória de 10,51 cm.
 		// Fora da regra: o cabeçalho e a chave de acesso (y < 2,20), que têm
@@ -150,6 +162,7 @@ func TestRenderer_TextosLongos(t *testing.T) {
 	})
 
 	t.Run("should keep the access key clear of the QR code", func(t *testing.T) {
+		t.Parallel()
 		for _, p := range palavras {
 			if p.yMin < 1.70 || p.yMin > 2.20 {
 				continue
@@ -159,6 +172,7 @@ func TestRenderer_TextosLongos(t *testing.T) {
 	})
 
 	t.Run("should mark the truncated fields with the NT ellipsis", func(t *testing.T) {
+		t.Parallel()
 		var comReticencias int
 		for _, p := range palavras {
 			if strings.HasSuffix(p.texto, "...") {
@@ -170,6 +184,7 @@ func TestRenderer_TextosLongos(t *testing.T) {
 	})
 
 	t.Run("should flag the suppressed complementary information with an ellipsis", func(t *testing.T) {
+		t.Parallel()
 		// O MultiCell descarta as linhas que não cabem na altura do bloco sem
 		// deixar sinal: o texto terminaria no meio de uma frase como se fosse
 		// esse o conteúdo do XML. A NT (item 2.1) manda marcar com reticências.
@@ -190,6 +205,7 @@ func TestRenderer_TextosLongos(t *testing.T) {
 	})
 
 	t.Run("should keep the neighbouring columns readable", func(t *testing.T) {
+		t.Parallel()
 		texto := pdfText(t, longo)
 
 		assert.Contains(t, texto, "3550308 / 01.310-200", "código IBGE / CEP do prestador")
@@ -207,12 +223,14 @@ func TestRenderer_TextosLongos(t *testing.T) {
 // CIENTIFICAÇÃO e IDENTIFICAÇÃO E ASSINATURA), em branco de propósito para
 // preenchimento à mão.
 func TestRenderer_CamposSemInformacao(t *testing.T) {
+	t.Parallel()
 	minimo, err := os.ReadFile("testdata/mock_danfse_minimo.xml")
 	require.NoError(t, err)
 	mock, err := os.ReadFile("testdata/mock_danfse.xml")
 	require.NoError(t, err)
 
 	t.Run("should fill every field absent from the XML with the NT dash", func(t *testing.T) {
+		t.Parallel()
 		palavras := pdfWords(t, minimo)
 
 		campos := []struct {
@@ -245,6 +263,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 	})
 
 	t.Run("should fill the header cells that inline label and value", func(t *testing.T) {
+		t.Parallel()
 		palavras := pdfWords(t, minimo)
 
 		assert.Equal(t, "Município: - / SP", linhaEm(palavras, 0.40),
@@ -255,6 +274,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 	})
 
 	t.Run("should keep the informed values instead of dashing them out", func(t *testing.T) {
+		t.Parallel()
 		palavras := pdfWords(t, mock)
 
 		assert.Equal(t, "459123", valorAbaixo(t, palavras, "NÚMERO", 2.35))
@@ -269,6 +289,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 // corpo mínimo de 50 pt. A situação não está no XML da NFS-e — o cStat nunca
 // muda depois da emissão — e vem dos documentos de evento vinculados à nota.
 func TestRenderer_MarcaDagua(t *testing.T) {
+	t.Parallel()
 	mock, err := os.ReadFile("testdata/mock_danfse.xml")
 	require.NoError(t, err)
 	cancelamento, err := os.ReadFile("testdata/evento_cancelamento.xml")
@@ -277,14 +298,17 @@ func TestRenderer_MarcaDagua(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("should stamp CANCELADA when a cancellation event is attached", func(t *testing.T) {
+		t.Parallel()
 		assert.Contains(t, pdfRawText(t, mock, cancelamento), "CANCELADA")
 	})
 
 	t.Run("should stamp SUBSTITUÍDA when a replacement event is attached", func(t *testing.T) {
+		t.Parallel()
 		assert.Contains(t, pdfRawText(t, mock, substituicao), "SUBSTITUÍDA")
 	})
 
 	t.Run("should leave a note with no events unstamped", func(t *testing.T) {
+		t.Parallel()
 		texto := pdfRawText(t, mock)
 
 		assert.NotContains(t, texto, "CANCELADA")
@@ -292,6 +316,7 @@ func TestRenderer_MarcaDagua(t *testing.T) {
 	})
 
 	t.Run("should lay the watermark across the page diagonal", func(t *testing.T) {
+		t.Parallel()
 		// Nenhum texto do DANFSe passa de 0,50 cm de altura; o que sobra desse
 		// filtro só pode ser o carimbo (picotado pelo poppler, ver pdfRawText).
 		var xMin, yMin, xMax, yMax float64
@@ -319,6 +344,7 @@ func TestRenderer_MarcaDagua(t *testing.T) {
 	})
 
 	t.Run("should print the watermark under the content, not over it", func(t *testing.T) {
+		t.Parallel()
 		// No modelo da NT os campos e os fundos cinza aparecem por cima do
 		// carimbo. Como o -raw devolve o texto na ordem do fluxo de conteúdo, e
 		// essa é a ordem de desenho, a marca vir antes do primeiro texto do
@@ -335,6 +361,7 @@ func TestRenderer_MarcaDagua(t *testing.T) {
 	})
 
 	t.Run("should fail when the event belongs to another NFS-e", func(t *testing.T) {
+		t.Parallel()
 		outraNota := []byte(strings.Replace(string(cancelamento),
 			"<chNFSe>355030826048BJSEBRKWX5Z541700000000000459123847291</chNFSe>",
 			"<chNFSe>355030826048BJSEBRKWX5Z541700000000000459999847291</chNFSe>", 1))
@@ -352,10 +379,12 @@ func TestRenderer_MarcaDagua(t *testing.T) {
 // 008/2026 v1.02 (tabela 2.4.5) liga as três células a tpEmit, cStat e finNFSe
 // e manda imprimir a descrição da opção prevista no leiaute.
 func TestRenderer_CamposDeStatus(t *testing.T) {
+	t.Parallel()
 	mock, err := os.ReadFile("testdata/mock_danfse.xml")
 	require.NoError(t, err)
 
 	t.Run("should describe the issuer, the status and the purpose from the XML", func(t *testing.T) {
+		t.Parallel()
 		// O mock traz tpEmit=1 e cStat=100; finNFSe não existe nele, então cai na
 		// nota 12 (traço), coberta por TestRenderer_CamposSemInformacao.
 		palavras := pdfWords(t, mock)
@@ -367,6 +396,7 @@ func TestRenderer_CamposDeStatus(t *testing.T) {
 	})
 
 	t.Run("should follow the codes the XML declares", func(t *testing.T) {
+		t.Parallel()
 		outro := strings.Replace(string(mock), "<tpEmit>1</tpEmit>", "<tpEmit>2</tpEmit>", 1)
 		outro = strings.Replace(outro, "<cStat>100</cStat>", "<cStat>103</cStat>", 1)
 		outro = strings.Replace(outro, "<cLocEmi>3550308</cLocEmi>",
@@ -382,6 +412,7 @@ func TestRenderer_CamposDeStatus(t *testing.T) {
 }
 
 func TestRenderer_Render(t *testing.T) {
+	t.Parallel()
 	xmlData, err := os.ReadFile("testdata/mock_danfse.xml")
 	require.NoError(t, err)
 
@@ -400,9 +431,8 @@ func TestRenderer_Render(t *testing.T) {
 // (infNFSe/xTribNac) e o local da prestação (infNFSe/xLocPrestacao), que vêm do
 // nível infNFSe — não do <serv> da DPS.
 func TestRenderer_ServicoPrestado_DescricaoELocal(t *testing.T) {
-	if _, err := exec.LookPath("pdftotext"); err != nil {
-		t.Skip("pdftotext indisponível")
-	}
+	t.Parallel()
+	requirePdftotext(t)
 
 	xmlData, err := os.ReadFile("testdata/mock_danfse.xml")
 	require.NoError(t, err)
@@ -448,6 +478,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 	const descontoMaximo = 7 * 0.2313
 
 	t.Run("should render the full NT budget of 1297 characters", func(t *testing.T) {
+		t.Parallel()
 		desc := descricaoDe(1297)
 
 		texto := pdfText(t, comXDescServ(mock, desc))
@@ -467,6 +498,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 	}
 
 	t.Run("should never lose letters of a description with line breaks (C4)", func(t *testing.T) {
+		t.Parallel()
 		full := strings.Repeat("x", 162)
 		paragraphs := strings.Repeat("item contratado;\n", 60)
 		for name, desc := range map[string]string{
@@ -494,6 +526,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 	})
 
 	t.Run("should cap the description at eight lines with the NT ellipsis", func(t *testing.T) {
+		t.Parallel()
 		palavras := pdfWords(t, comXDescServ(mock, descricaoDe(2600)))
 
 		truncada := false
@@ -519,6 +552,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 	palavrasMax := pdfWords(t, xmlMax)
 
 	t.Run("should keep at least twelve complementary information lines", func(t *testing.T) {
+		t.Parallel()
 		yTitulo := 0.0
 		for _, p := range palavrasMax {
 			if p.texto == "COMPLEMENTARES" {
@@ -553,6 +587,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 	})
 
 	t.Run("should keep the signature strip fixed even with a maximal description", func(t *testing.T) {
+		t.Parallel()
 		y := 0.0
 		for _, p := range palavrasMax {
 			if p.texto == "CIENTIFICAÇÃO:" {
@@ -564,6 +599,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 	})
 
 	t.Run("should not overlap any pair of words", func(t *testing.T) {
+		t.Parallel()
 		// Detector par-a-par: um Y esquecido no deslocamento faz um bloco cair
 		// por cima do outro — o texto sai igual no -layout, mas os bboxes acusam.
 		// As tolerâncias ignoram o vazamento natural entre linhas vizinhas
@@ -583,6 +619,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 	})
 
 	t.Run("should keep the original grid when the description fits one line", func(t *testing.T) {
+		t.Parallel()
 		palavras := pdfWords(t, mock)
 
 		// Âncoras do grid sem deslocamento (Δ=0): topo do bloco ISSQN, das

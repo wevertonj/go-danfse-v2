@@ -450,6 +450,7 @@ func TestEvents_Limits(t *testing.T) {
 }
 
 func TestRender_Events(t *testing.T) {
+	t.Parallel()
 	invoice := eventoFixture(t, "mock_danfse.xml")
 	cancelled := eventoFixture(t, "evento_cancelamento.xml")
 
@@ -468,6 +469,7 @@ func TestRender_Events(t *testing.T) {
 		},
 	} {
 		t.Run("should return no PDF for "+tc.name+" (C8, C10)", func(t *testing.T) {
+			t.Parallel()
 			pdf, err := NewDanfseRenderer().Render(invoice, tc.events...)
 			require.EqualError(t, err, tc.cause)
 			assert.Nil(t, pdf)

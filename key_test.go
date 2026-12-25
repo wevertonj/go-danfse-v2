@@ -185,8 +185,10 @@ func withID(t *testing.T, id string) []byte {
 }
 
 func TestRender_AccessKey(t *testing.T) {
+	t.Parallel()
 	for _, tc := range invalidIDs {
 		t.Run("should refuse "+tc.name+" (C6, C10)", func(t *testing.T) {
+			t.Parallel()
 			pdf, err := NewDanfseRenderer().Render(withID(t, tc.id))
 
 			require.EqualError(t, err, "pdf: "+tc.want)
@@ -195,6 +197,7 @@ func TestRender_AccessKey(t *testing.T) {
 	}
 
 	t.Run("should refuse an invoice without the Id attribute (C6)", func(t *testing.T) {
+		t.Parallel()
 		without := strings.Replace(string(withID(t, "")), `<infNFSe Id=""`, `<infNFSe`, 1)
 		require.NotContains(t, without, `<infNFSe Id`)
 
@@ -205,6 +208,7 @@ func TestRender_AccessKey(t *testing.T) {
 	})
 
 	t.Run("should refuse the key before reading the events (C6)", func(t *testing.T) {
+		t.Parallel()
 		_, err := NewDanfseRenderer().Render(withID(t, ""), []byte("not xml"))
 
 		require.EqualError(t, err, "pdf: "+absentKeyError)
@@ -215,6 +219,7 @@ func TestRender_AccessKey(t *testing.T) {
 		"a key with an alphanumeric CNPJ": alphanumericKey,
 	} {
 		t.Run("should draw the QR code of the verification address for "+name+" (C6)", func(t *testing.T) {
+			t.Parallel()
 			pdf, err := NewDanfseRenderer().Render(withID(t, "NFS"+key))
 			require.NoError(t, err)
 

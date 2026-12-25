@@ -3,6 +3,7 @@ package danfse
 import (
 	"bytes"
 	"encoding/xml"
+	"fmt"
 	"reflect"
 	"strings"
 	"sync"
@@ -186,6 +187,7 @@ func TestNormalizeInvoice_Coverage(t *testing.T) {
 }
 
 func TestRender_Amounts(t *testing.T) {
+	t.Parallel()
 	mock := readFixture(t, "mock_danfse.xml")
 	const format = "não é um número decimal; use só algarismos de 0 a 9, com ponto antes das casas decimais (ex.: 1234.56)"
 	const blank = "tem espaço ou caractere invisível; remova-o"
@@ -210,6 +212,7 @@ func TestRender_Amounts(t *testing.T) {
 		{strings.Repeat("x", 400), strings.Repeat("x", 37) + "...", format},
 	} {
 		t.Run("should refuse the amount "+tc.quoted+" with "+tc.cause[:10]+" (C3, C10)", func(t *testing.T) {
+			t.Parallel()
 			pdf, err := NewDanfseRenderer().Render([]byte(changed(t, mock, "<vLiq>14500.50<", "<vLiq>"+tc.value+"<")))
 
 			require.EqualError(t, err, "pdf: infNFSe/valores/vLiq: o valor '"+tc.quoted+"' "+tc.cause)
@@ -218,18 +221,21 @@ func TestRender_Amounts(t *testing.T) {
 	}
 
 	t.Run("should refuse an invalid percentage (C3, C10)", func(t *testing.T) {
+		t.Parallel()
 		_, err := NewDanfseRenderer().Render([]byte(changed(t, mock, ">6.00<", ">6%<")))
 		require.EqualError(t, err, "pdf: infNFSe/DPS/infDPS/valores/trib/totTrib/pTotTribSN: o valor '6%' "+format)
 	})
 
 	for _, value := range []string{"", " \n ", "0", "0.00", "1.5", "999999999999999.99"} {
 		t.Run("should accept the amount '"+strings.TrimSpace(value)+"' (C3)", func(t *testing.T) {
+			t.Parallel()
 			assertAccepted(t, changed(t, mock, "<vLiq>14500.50<", "<vLiq>"+value+"<"))
 		})
 	}
 }
 
 func TestRender_Environment(t *testing.T) {
+	t.Parallel()
 	mock := readFixture(t, "mock_danfse.xml")
 	const absent = "pdf: infNFSe/DPS/infDPS/tpAmb: tipo de ambiente ausente ou vazio; informe 1 (produção) ou 2 (homologação)"
 	unknown := func(value string) string {
@@ -247,6 +253,7 @@ func TestRender_Environment(t *testing.T) {
 		{"absent", "", absent},
 	} {
 		t.Run("should refuse the environment: "+tc.name+" (C9, C10)", func(t *testing.T) {
+			t.Parallel()
 			pdf, err := NewDanfseRenderer().Render([]byte(changed(t, mock, "<tpAmb>1</tpAmb>", tc.element)))
 
 			require.EqualError(t, err, tc.want)
@@ -256,6 +263,7 @@ func TestRender_Environment(t *testing.T) {
 
 	for _, value := range []string{" 1 ", "2", " 2 "} {
 		t.Run("should accept the environment '"+value+"' (C9)", func(t *testing.T) {
+			t.Parallel()
 			assertAccepted(t, changed(t, mock, "<tpAmb>1</tpAmb>", "<tpAmb>"+value+"</tpAmb>"))
 		})
 	}
@@ -283,7 +291,9 @@ func TestRender_RefusalOrder(t *testing.T) {
 }
 
 func TestRender_Concurrent(t *testing.T) {
+	t.Parallel()
 	t.Run("should let one renderer draw the same bytes at the same time (C2)", func(t *testing.T) {
+		t.Parallel()
 		document := []byte(readFixture(t, "mock_danfse.xml"))
 		renderer := NewDanfseRenderer()
 		want, err := renderer.Render(document)
@@ -297,6 +307,51 @@ func TestRender_Concurrent(t *testing.T) {
 				assert.True(t, bytes.Equal(want, got))
 			})
 		}
+		group.Wait()
+	})
+
+	t.Run("should let one renderer draw 12 documents at the same time as if each were alone (C2)", func(t *testing.T) {
+		t.Parallel()
+		mock := readFixture(t, "mock_danfse.xml")
+		cancelled := []byte(readFixture(t, "evento_cancelamento.xml"))
+		replacement := []byte(readFixture(t, "evento_substituicao.xml"))
+		type job struct {
+			invoice []byte
+			events  [][]byte
+			want    []byte
+		}
+		jobs := []job{
+			{invoice: []byte(readFixture(t, "mock_danfse_minimo.xml"))},
+			{invoice: []byte(readFixture(t, "mock_danfse_textos_longos.xml"))},
+			{invoice: []byte(mock), events: [][]byte{cancelled}},
+			{invoice: []byte(mock), events: [][]byte{replacement}},
+		}
+		for i := len(jobs); i < 12; i++ {
+			invoice := changed(t, mock, "<nNFSe>459123<", fmt.Sprintf("<nNFSe>%d<", 1000+i))
+			invoice = changed(t, invoice, "<xDescServ>", "<xDescServ>"+strings.Repeat("servico ", 5*i))
+			jobs = append(jobs, job{invoice: []byte(invoice)})
+		}
+		distinct := map[string]bool{}
+		for i := range jobs {
+			alone, err := NewDanfseRenderer().Render(jobs[i].invoice, jobs[i].events...)
+			require.NoError(t, err)
+			jobs[i].want = alone
+			distinct[string(alone)] = true
+		}
+		require.Len(t, distinct, 12, "a document drawn in place of another has to show")
+
+		renderer := NewDanfseRenderer()
+		start := make(chan struct{})
+		var group sync.WaitGroup
+		for i, job := range jobs {
+			group.Go(func() {
+				<-start
+				got, err := renderer.Render(job.invoice, job.events...)
+				assert.NoError(t, err)
+				assert.True(t, bytes.Equal(job.want, got), "document %d differs from the one drawn alone", i)
+			})
+		}
+		close(start)
 		group.Wait()
 	})
 }

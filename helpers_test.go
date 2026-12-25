@@ -13,12 +13,18 @@ import (
 	"github.com/wevertonj/go-danfse-v2"
 )
 
-// pdfText renderiza o XML e extrai o texto via pdftotext (pula se ausente).
+// requirePdftotext fails the test when pdftotext is missing: skipping would let
+// the suite pass without looking at a single document.
+func requirePdftotext(t *testing.T) {
+	t.Helper()
+	_, err := exec.LookPath("pdftotext")
+	require.NoError(t, err, "pdftotext is required: install the poppler-utils package")
+}
+
+// pdfText renderiza o XML e extrai o texto via pdftotext.
 func pdfText(t *testing.T, xmlData []byte, eventos ...[]byte) string {
 	t.Helper()
-	if _, err := exec.LookPath("pdftotext"); err != nil {
-		t.Skip("pdftotext indisponível")
-	}
+	requirePdftotext(t)
 	pdf, err := danfse.NewDanfseRenderer().Render(xmlData, eventos...)
 	require.NoError(t, err)
 	f, err := os.CreateTemp(t.TempDir(), "danfse-*.pdf")
@@ -38,9 +44,7 @@ func pdfText(t *testing.T, xmlData []byte, eventos ...[]byte) string {
 // a busca enxergue a palavra inteira.
 func pdfRawText(t *testing.T, xmlData []byte, eventos ...[]byte) string {
 	t.Helper()
-	if _, err := exec.LookPath("pdftotext"); err != nil {
-		t.Skip("pdftotext indisponível")
-	}
+	requirePdftotext(t)
 	pdf, err := danfse.NewDanfseRenderer().Render(xmlData, eventos...)
 	require.NoError(t, err)
 	f, err := os.CreateTemp(t.TempDir(), "danfse-*.pdf")
@@ -65,9 +69,7 @@ type palavra struct {
 // invasor sai igual no modo layout, mas com xMax fora da coluna.
 func pdfWords(t *testing.T, xmlData []byte, eventos ...[]byte) []palavra {
 	t.Helper()
-	if _, err := exec.LookPath("pdftotext"); err != nil {
-		t.Skip("pdftotext indisponível")
-	}
+	requirePdftotext(t)
 	pdf, err := danfse.NewDanfseRenderer().Render(xmlData, eventos...)
 	require.NoError(t, err)
 	f, err := os.CreateTemp(t.TempDir(), "danfse-*.pdf")

@@ -70,6 +70,7 @@ func TestPageWriter_FirstError(t *testing.T) {
 }
 
 func TestPageWriter_NothingDrawnAfterError(t *testing.T) {
+	t.Parallel()
 	calls := map[string]func(*pageWriter){
 		"AddTTFFont":                 func(p *pageWriter) { p.AddTTFFont("other", embeddedFontBold) },
 		"Cell":                       func(p *pageWriter) { p.Cell("XYZ") },
@@ -121,6 +122,7 @@ func TestPageWriter_NothingDrawnAfterError(t *testing.T) {
 }
 
 func TestPageWriter_PartNames(t *testing.T) {
+	t.Parallel()
 	nfse, err := ParseXML(readMock(t))
 	require.NoError(t, err)
 	parts := map[string]func(blockContext){
@@ -154,6 +156,7 @@ func TestPageWriter_PartNames(t *testing.T) {
 }
 
 func TestRender_DrawingError(t *testing.T) {
+	t.Parallel()
 	broken := []byte("neither font nor image")
 	refuse := func(t *testing.T, change func(*renderer), xmlData []byte) error {
 		t.Helper()
@@ -176,6 +179,7 @@ func TestRender_DrawingError(t *testing.T) {
 		"no font":               {"fonte LiberationSans", func(r *renderer) { r.fontRegData, r.fontBoldData = nil, nil }},
 	} {
 		t.Run("should return the error and no document with "+name+" (C30)", func(t *testing.T) {
+			t.Parallel()
 			err := refuse(t, c.change, readMock(t))
 
 			cause := reflect.ValueOf(err).MethodByName("Unwrap").Call(nil)[0].Interface().(error)
@@ -187,12 +191,14 @@ func TestRender_DrawingError(t *testing.T) {
 	withoutUF = regexp.MustCompile(`<cMun>[^<]*</cMun>`).ReplaceAll(withoutUF, []byte("<cMun>9999999</cMun>"))
 
 	t.Run("should keep the text of the UF error (C30)", func(t *testing.T) {
+		t.Parallel()
 		err := refuse(t, func(*renderer) {}, withoutUF)
 
 		assert.EqualError(t, err, `pdf: UF do emitente ausente e não derivável do cMun "9999999"`)
 	})
 
 	t.Run("should return the first of two errors (C30)", func(t *testing.T) {
+		t.Parallel()
 		err := refuse(t, func(r *renderer) { r.logoData = broken }, withoutUF)
 
 		assert.ErrorContains(t, err, "(cabeçalho)")
@@ -231,9 +237,11 @@ func TestSplitText_Empty(t *testing.T) {
 // TestMissingGlyph covers the characters no font of the document has: U+203B is
 // listed by the fonts without a glyph, the others are not listed.
 func TestMissingGlyph(t *testing.T) {
+	t.Parallel()
 	const box = string(missingGlyph)
 
 	t.Run("should have the glyph of the substitute in both fonts (C31)", func(t *testing.T) {
+		t.Parallel()
 		for family, data := range map[string][]byte{"regular": embeddedFontReg, "bold": embeddedFontBold} {
 			pdf := newPageWriter()
 			pdf.AddTTFFont(family, data)
@@ -249,6 +257,7 @@ func TestMissingGlyph(t *testing.T) {
 	})
 
 	t.Run("should measure the width of the substitute (C31)", func(t *testing.T) {
+		t.Parallel()
 		pdf := newMeasurePdf(t, 7)
 		for _, char := range []string{"中", "\U0001F600", "\uFFFD", "※"} {
 			assert.InDelta(t, measure(t, pdf, box), measure(t, pdf, char), 1e-9, "%q", char)
@@ -256,6 +265,7 @@ func TestMissingGlyph(t *testing.T) {
 	})
 
 	t.Run("should keep a long Chinese name inside a narrow column (C31)", func(t *testing.T) {
+		t.Parallel()
 		pdf := newMeasurePdf(t, 7)
 		pdf.SetX(cmToPt(0.40))
 		name := strings.Repeat("上海服务有限公司", 30)
@@ -270,6 +280,7 @@ func TestMissingGlyph(t *testing.T) {
 	})
 
 	t.Run("should break lines by the width of the substitute (C31)", func(t *testing.T) {
+		t.Parallel()
 		pdf := newMeasurePdf(t, 7)
 		const width, maxLines = 150.0, 4
 
@@ -281,6 +292,7 @@ func TestMissingGlyph(t *testing.T) {
 	})
 
 	t.Run("should print the substitute in the document, inside the column (C31)", func(t *testing.T) {
+		t.Parallel()
 		out := issuerWords(t, strings.Repeat("上海※", 60))
 
 		word := regexp.MustCompile(`xMax="([\d.]+)"[^>]*>(□+)\.\.\.<`).FindSubmatch(out)
@@ -292,6 +304,7 @@ func TestMissingGlyph(t *testing.T) {
 	})
 
 	t.Run("should print an emoji and its variation selector as one substitute (C31)", func(t *testing.T) {
+		t.Parallel()
 		out := issuerWords(t, "A\U0001F6E0\uFE0FB C\u263A\uFE0FD")
 
 		assert.Contains(t, string(out), ">A□B<")
@@ -322,6 +335,7 @@ func issuerWords(t *testing.T, name string) []byte {
 // TestSource_GopdfOnlyInPageWriter also looks for the gopdf document inside the
 // writer: a block could draw on it, past the guard, without importing gopdf.
 func TestSource_GopdfOnlyInPageWriter(t *testing.T) {
+	t.Parallel()
 	var importers, bypasses []string
 	require.NoError(t, filepath.WalkDir(".", func(path string, _ fs.DirEntry, err error) error {
 		if err != nil || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
