@@ -69,7 +69,7 @@ func drawIdentificationBlock(b blockContext) {
 	pdf.Cell("FINALIDADE")
 
 	// Valores das três células (NT 2.4.5): tpEmit, cStat e finNFSe, pela
-	// descrição da opção prevista no leiaute — ver situacao.go.
+	// descrição da opção prevista no leiaute — ver domains.go.
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(4.02))
 	pdf.SetX(cmToPt(0.40))

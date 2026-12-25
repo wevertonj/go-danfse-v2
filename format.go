@@ -39,78 +39,6 @@ func formatCEP(cep string) string {
 	return cep
 }
 
-func formatTribISSQN(code string) string {
-	switch code {
-	case "1":
-		return "Operação Tributável"
-	case "2":
-		return "Exportação de Serviço"
-	case "3":
-		return "Não Incidência"
-	case "4":
-		return "Imunidade"
-	case "":
-		return "-"
-	default:
-		return code
-	}
-}
-
-func formatRegEspTrib(code string) string {
-	switch code {
-	case "0":
-		return "Nenhum"
-	case "1":
-		return "Microempresa Municipal"
-	case "2":
-		return "Estimativa"
-	case "3":
-		return "Sociedade de Profissionais"
-	case "4":
-		return "Cooperativa"
-	case "5":
-		return "MEI"
-	case "6":
-		return "ME/EPP"
-	case "9":
-		return "Outros"
-	case "":
-		return "-"
-	default:
-		return code
-	}
-}
-
-func formatTpRetISSQN(code string) string {
-	switch code {
-	case "1":
-		return "Não Retido"
-	case "2":
-		return "Retido pelo Tomador"
-	case "3":
-		return "Retido pelo Intermediário"
-	case "":
-		return "-"
-	default:
-		return code
-	}
-}
-
-func formatTpSusp(code string) string {
-	switch code {
-	case "0":
-		return "Não"
-	case "1":
-		return "Exigibilidade Suspensa por Decisão Judicial"
-	case "2":
-		return "Exigibilidade Suspensa por Processo Administrativo"
-	case "":
-		return "-"
-	default:
-		return code
-	}
-}
-
 // formatCurrency prints an amount in reais. A text that is not a valid amount
 // comes back as received, so that it is never shown as a different value.
 func formatCurrency(val string) string {
@@ -163,47 +91,6 @@ func formatMunUF(xMun, cMun, uf string) string {
 		return mun + " / " + uf
 	}
 	return mun
-}
-
-func formatOpSimpNac(code string) string {
-	switch code {
-	case "1":
-		return "1 - Não Optante"
-	case "2":
-		return "2 - Optante - MEI"
-	case "3":
-		return "3 - Optante - ME/EPP"
-	case "":
-		return "-"
-	default:
-		return code
-	}
-}
-
-func formatRegApTribSN(code string) string {
-	switch code {
-	case "1":
-		return "1 - ME/EPP"
-	case "2":
-		return "2 - MEI"
-	case "":
-		return "-"
-	default:
-		return code
-	}
-}
-
-func formatTpRetPisCofins(code string) string {
-	switch code {
-	case "1":
-		return "PIS/COFINS/CSLL Não Retido"
-	case "2":
-		return "Retido pelo Tomador"
-	case "":
-		return "-"
-	default:
-		return code
-	}
 }
 
 func formatTribNac(code string) string {

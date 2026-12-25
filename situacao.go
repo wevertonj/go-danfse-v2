@@ -11,8 +11,7 @@ import (
 	"unicode/utf8"
 )
 
-// Situação da NFS-e: marca d'água do item 2.5 da NT 008/2026 v1.02 e os três
-// campos do bloco EMITENTE / SITUAÇÃO / FINALIDADE (tabela 2.4.5).
+// Situação da NFS-e: marca d'água do item 2.5 da NT 008/2026 v1.02.
 //
 // A NT manda carimbar "CANCELADA" (item 2.5.1) ou "SUBSTITUÍDA" (item 2.5.2) no
 // DANFSe, mas o XML da NFS-e não carrega essa informação:
@@ -332,53 +331,4 @@ func drawMarcaDagua(pdf *pageWriter, texto string) {
 	pdf.Cell(texto)
 	pdf.RotateReset()
 	pdf.SetTextColor(0, 0, 0)
-}
-
-// formatTpEmit descreve o emitente da DPS (NFSe/infNFSe/DPS/infDPS/tpEmit).
-//
-// A tabela 2.4.5 da NT manda usar a descrição da opção do leiaute, e os exemplos
-// dela não trazem o código junto ("Ex.: Prestador."). Daí a diferença para
-// formatOpSimpNac e vizinhos, que prefixam o código. Código fora do leiaute sai
-// cru — melhor um número rastreável que uma descrição inventada.
-func formatTpEmit(code string) string {
-	switch code {
-	case "1":
-		return "Prestador"
-	case "2":
-		return "Tomador"
-	case "3":
-		return "Intermediário"
-	default:
-		return code
-	}
-}
-
-// formatCStat descreve a situação da NFS-e (NFSe/infNFSe/cStat) com as opções do
-// ANEXO_I-SEFIN_ADN-DPS_NFSe v1.01. O leiaute v1.00.02 ainda listava
-// "101 - NFS-e de Substituição Gerada"; a versão vigente removeu o código, então
-// ele não é descrito aqui.
-func formatCStat(code string) string {
-	switch code {
-	case "100":
-		return "NFS-e Gerada"
-	case "102":
-		return "NFS-e de Decisão Judicial ou Administrativa"
-	case "103":
-		return "NFS-e Avulsa"
-	case "107":
-		return "NFS-e MEI"
-	default:
-		return code
-	}
-}
-
-// formatFinNFSe descreve a finalidade da emissão
-// (NFSe/infNFSe/DPS/infDPS/IBSCBS/finNFSe). O leiaute vigente prevê uma opção só.
-func formatFinNFSe(code string) string {
-	switch code {
-	case "0":
-		return "NFS-e regular"
-	default:
-		return code
-	}
 }

@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -409,6 +410,94 @@ func TestRenderer_CamposDeStatus(t *testing.T) {
 		assert.Contains(t, texto, "NFS-e regular")
 		assert.NotContains(t, texto, "1 - Normal", "o valor fixo do exemplo deve ter sumido")
 	})
+}
+
+// A description that does not fit its column ends in an ellipsis before the next
+// one.
+func TestRenderer_DomainDescriptions(t *testing.T) {
+	t.Parallel()
+	mock, err := os.ReadFile("testdata/mock_danfse.xml")
+	require.NoError(t, err)
+	// Every coded field of the page with an empty value, to be filled by case.
+	template := string(mock)
+	for _, swap := range [][2]string{
+		{"<tpEmit>1</tpEmit>", "<tpEmit></tpEmit>"},
+		{"<cStat>100</cStat>", "<cStat></cStat>"},
+		{"<cLocEmi>3550308</cLocEmi>", "<cLocEmi>3550308</cLocEmi><IBSCBS><finNFSe></finNFSe></IBSCBS>"},
+		{"<opSimpNac>3</opSimpNac>", "<opSimpNac></opSimpNac>"},
+		{"<regApTribSN>1</regApTribSN>", "<regApTribSN></regApTribSN>"},
+		{"<regEspTrib>0</regEspTrib>", "<regEspTrib></regEspTrib>"},
+		{"<tribISSQN>1</tribISSQN>", "<tribISSQN></tribISSQN><exigSusp><tpSusp></tpSusp></exigSusp>"},
+		{"<tpRetISSQN>1</tpRetISSQN>", "<tpRetISSQN></tpRetISSQN>"},
+		{"<CST>00</CST>", "<CST>00</CST><tpRetPisCofins></tpRetPisCofins>"},
+	} {
+		changed := strings.Replace(template, swap[0], swap[1], 1)
+		require.NotEqual(t, template, changed, swap[0])
+		template = changed
+	}
+
+	for _, field := range []struct {
+		name        string
+		x, y, limit float64
+		printed     map[string]string
+	}{
+		{"tpEmit", 0.40, 4.02, 5.41, map[string]string{"3": "Intermediário", "4": "4", "": "-"}},
+		{"cStat", 5.41, 4.02, 10.51, map[string]string{"102": "NFS-e de Decisão Judicial ou Administrativa", "101": "101", "": "-"}},
+		{"finNFSe", 10.51, 4.02, 15.62, map[string]string{"1": "NFS-e de crédito", "2": "NFS-e de débito", "3": "3", "": "-"}},
+		{"opSimpNac", 0.40, 6.65, 10.51, map[string]string{
+			"1": "Não Optante",
+			"2": "Optante - Microempreendedor Individual (MEI)",
+			"3": "Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP)",
+			"4": "Optante Pendente",
+			"5": "5",
+			"":  "-",
+		}},
+		{"regApTribSN", 10.51, 6.65, 20.60, map[string]string{
+			"1": "Regime de apuração dos tributos federais e municipal pelo SN",
+			"2": "Regime de apuração dos tributos federais pelo SN e o ISSQN pela NFS-e conforme res...",
+			"3": "Regime de apuração dos tributos federais e municipal pela NFS-e conforme respectivas...",
+			"4": "4",
+			"":  "-",
+		}},
+		{"tribISSQN", 5.41, 14.80, 10.51, map[string]string{
+			"1": "Operação tributável", "2": "Imunidade", "3": "Exportação de serviço", "4": "Não Incidência", "5": "5", "": "-",
+		}},
+		{"regEspTrib", 0.40, 15.45, 5.41, map[string]string{
+			"1": "Ato Cooperado (Cooperativa)", "3": "Microempresa Municipal", "4": "Notário ou Registrador",
+			"5": "Profissional Autônomo", "6": "Sociedade de Profissionais", "7": "7", "": "-",
+		}},
+		{"tpSusp", 10.51, 15.45, 15.62, map[string]string{
+			"1": "Exigibilidade Suspensa por Decisão Judicial", "2": "Exigibilidade Suspensa por Processo Admi...", "0": "0", "": "-",
+		}},
+		{"tpRetISSQN", 10.51, 16.74, 15.62, map[string]string{
+			"2": "Retido pelo tomador", "3": "Retido pelo Intermediário", "4": "4", "": "-",
+		}},
+		{"tpRetPisCofins", 10.51, 18.04, 20.60, map[string]string{
+			"0": "PIS/COFINS/CSLL Não Retidos", "1": "PIS/COFINS Retido", "2": "PIS/COFINS Não Retido",
+			"4": "PIS/COFINS Retidos, CSLL Não Retido", "10": "10", "": "-",
+		}},
+	} {
+		for code, want := range field.printed {
+			t.Run("should print "+field.name+" "+strconv.Quote(code)+" inside its column (C14)", func(t *testing.T) {
+				t.Parallel()
+				open, closing := "<"+field.name+">", "</"+field.name+">"
+				require.Equal(t, 1, strings.Count(template, open+closing))
+				document := strings.Replace(template, open+closing, open+code+closing, 1)
+
+				var printed []string
+				end := 0.0
+				for _, word := range pdfWords(t, []byte(document)) {
+					if math.Abs(word.yMin-field.y) < 0.08 && word.xMin > field.x-0.05 && word.xMin < field.limit-0.05 {
+						printed = append(printed, word.texto)
+						end = max(end, word.xMax)
+					}
+				}
+
+				assert.Equal(t, want, strings.Join(printed, " "))
+				assert.Less(t, end, field.limit)
+			})
+		}
+	}
 }
 
 func TestRenderer_Render(t *testing.T) {
