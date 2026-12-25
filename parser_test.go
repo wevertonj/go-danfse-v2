@@ -254,6 +254,16 @@ func TestParseXMLFixtures(t *testing.T) {
 		for _, name := range []string{"cAtvSN", "regApIBSCBSSN", "gTribSN", "vReceitaBrutaSN"} {
 			require.Contains(t, string(xmlData), "<"+name+">")
 		}
+		// The model does not read this group yet, so the file itself is checked.
+		var property struct {
+			CMun         string `xml:"infNFSe>DPS>infDPS>IBSCBS>imovel>cMun"`
+			InscImobFisc string `xml:"infNFSe>DPS>infDPS>IBSCBS>imovel>gUnidImob>inscImobFisc"`
+			CCIB         string `xml:"infNFSe>DPS>infDPS>IBSCBS>imovel>gUnidImob>cCIB"`
+		}
+		require.NoError(t, xml.Unmarshal(xmlData, &property))
+		assert.Equal(t, "3509502", property.CMun)
+		assert.Equal(t, "IMOB-0058-3", property.InscImobFisc)
+		assert.Equal(t, "FICT0058", property.CCIB)
 		assertFields(t, map[string]string{
 			"InfNFSe.ID":                                                       "NFS42054072298765432000198000000000120726120001273510",
 			"InfNFSe.XLocEmi":                                                  "Florianópolis",
@@ -338,6 +348,46 @@ func TestParseXMLFixtures(t *testing.T) {
 			"InfNFSe.DPS.InfDPS.Valores.Trib.TribFed.PisCofins.TpRetPisCofins": "8",
 			"InfNFSe.DPS.InfDPS.Valores.VDescCondIncond.VDescIncond":           "500.00",
 			"InfNFSe.DPS.InfDPS.Valores.VDescCondIncond.VDescCond":             "200.00",
+		}, nfse)
+	})
+
+	t.Run("should keep reading the C2 exported fields that no other test holds", func(t *testing.T) {
+		nfse, err := danfse.ParseXML([]byte(`<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse">
+  <infNFSe>
+    <emit><enderNac><xMun>Emitter City</xMun></enderNac></emit>
+    <DPS><infDPS>
+      <interm><cMun>1000001</cMun><xMun>Intermediary City</xMun><CEP>10000001</CEP><UF>AA</UF></interm>
+      <serv>
+        <locPrest><cMun>1000002</cMun><xMun>Service City</xMun><CEP>10000002</CEP></locPrest>
+        <cServ><xTribNac>National service</xTribNac><xTribMun>Municipal service</xTribMun></cServ>
+        <obra><art>ART-0001</art></obra>
+      </serv>
+      <IBSCBS>
+        <dest><cMun>1000003</cMun><xMun>Recipient City</xMun><CEP>10000003</CEP><UF>BB</UF></dest>
+        <valores><trib><gIBSCBS><cClassTrib>000001</cClassTrib></gIBSCBS></trib></valores>
+      </IBSCBS>
+    </infDPS></DPS>
+  </infNFSe>
+</NFSe>`))
+		require.NoError(t, err)
+
+		assertFields(t, map[string]string{
+			"InfNFSe.Emit.EnderNac.XMun":                                "Emitter City",
+			"InfNFSe.DPS.InfDPS.Interm.CMun":                            "1000001",
+			"InfNFSe.DPS.InfDPS.Interm.XMun":                            "Intermediary City",
+			"InfNFSe.DPS.InfDPS.Interm.CEP":                             "10000001",
+			"InfNFSe.DPS.InfDPS.Interm.UF":                              "AA",
+			"InfNFSe.DPS.InfDPS.Serv.LocPrest.CMun":                     "1000002",
+			"InfNFSe.DPS.InfDPS.Serv.LocPrest.XMun":                     "Service City",
+			"InfNFSe.DPS.InfDPS.Serv.LocPrest.CEP":                      "10000002",
+			"InfNFSe.DPS.InfDPS.Serv.CServ.XTribNac":                    "National service",
+			"InfNFSe.DPS.InfDPS.Serv.CServ.XTribMun":                    "Municipal service",
+			"InfNFSe.DPS.InfDPS.Serv.Obra.Art":                          "ART-0001",
+			"InfNFSe.DPS.InfDPS.IBSCBS.Dest.CMun":                       "1000003",
+			"InfNFSe.DPS.InfDPS.IBSCBS.Dest.XMun":                       "Recipient City",
+			"InfNFSe.DPS.InfDPS.IBSCBS.Dest.CEP":                        "10000003",
+			"InfNFSe.DPS.InfDPS.IBSCBS.Dest.UF":                         "BB",
+			"InfNFSe.DPS.InfDPS.IBSCBS.Valores.Trib.GIBSCBS.CClassTrib": "000001",
 		}, nfse)
 	})
 }

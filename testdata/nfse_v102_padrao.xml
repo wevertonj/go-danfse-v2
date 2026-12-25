@@ -6,7 +6,7 @@
   Os valores fecham entre si pelas fórmulas do leiaute para competência de 2026,
   em que o total da nota é o valor líquido. Para que nenhum campo fique sem
   exercício, a nota reúne grupos que não andam juntos numa emissão real, como
-  imunidade, exigibilidade suspensa e benefício municipal.
+  imunidade, exigibilidade suspensa e benefício municipal, ou obra e imóvel.
 
   cAtvSN, regApIBSCBSSN, gTribSN e vReceitaBrutaSN são da NT 009 v1.02 e ainda não
   existem no XSD v1.02.
@@ -339,6 +339,13 @@
             <refNFSe>42054072298765432000198000000000110126110001222809</refNFSe>
             <refNFSe>42054072298765432000198000000000110226110001259145</refNFSe>
           </gRefNFSe>
+          <imovel>
+            <cMun>3509502</cMun>
+            <gUnidImob>
+              <inscImobFisc>IMOB-0058-3</inscImobFisc>
+              <cCIB>FICT0058</cCIB>
+            </gUnidImob>
+          </imovel>
           <valores>
             <trib>
               <CST>200</CST>
