@@ -51,7 +51,7 @@ func drawHeaderBlock(b blockContext, logo []byte) error {
 	// Homologação: o aviso "SEM VALIDADE JURÍDICA" depende do TIPO DE AMBIENTE
 	// (tpAmb: 1=produção, 2=homologação), NÃO do AmbGer (1=Prefeitura, 2=SEFIN
 	// Nacional, que é 2 também em produção).
-	if nfse.InfNFSe.DPS.InfDPS.TpAmb == "2" {
+	if nfse.InfNFSe.DPS.InfDPS.TpAmb == environmentTest {
 		pdf.SetTextColor(255, 0, 0)
 		pdf.SetY(cmToPt(0.95))
 		pdf.SetX(cmToPt(5.41))

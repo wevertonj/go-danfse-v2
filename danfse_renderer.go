@@ -61,11 +61,14 @@ func (b blockContext) dy(cm float64) float64 {
 func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	nfse, err := ParseXML(xmlData)
 	if err != nil {
-		return nil, fmt.Errorf("pdf: falha ao ler xml: %w", err)
+		return nil, fmt.Errorf("pdf: %w", err)
 	}
 
 	chaveAcesso, err := parseAccessKey(nfse.InfNFSe.ID)
 	if err != nil {
+		return nil, fmt.Errorf("pdf: %w", err)
+	}
+	if err := normalizeInvoice(nfse); err != nil {
 		return nil, fmt.Errorf("pdf: %w", err)
 	}
 	sit, err := situacaoDosEventos(chaveAcesso, eventos)

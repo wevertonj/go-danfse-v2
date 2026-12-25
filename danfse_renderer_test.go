@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,6 +27,14 @@ func TestRenderer_SemValidadeJuridica_DependeDoTpAmb(t *testing.T) {
 	homolog := []byte(strings.Replace(string(prod), "<tpAmb>1</tpAmb>", "<tpAmb>2</tpAmb>", 1))
 	assert.Contains(t, pdfText(t, homolog), "SEM VALIDADE JURÍDICA",
 		"homologação (tpAmb=2) deve exibir o aviso")
+
+	t.Run("should print the notice for a padded environment (C9)", func(t *testing.T) {
+		padded := strings.Replace(string(prod), "<tpAmb>1</tpAmb>", "<tpAmb> 2 </tpAmb>", 1)
+		require.NotEqual(t, string(prod), padded)
+		text := pdfText(t, []byte(padded))
+		assert.Contains(t, text, "SEM VALIDADE JURÍDICA")
+		assert.Contains(t, text, "Tipo de Ambiente: 2")
+	})
 }
 
 // TestRenderer_HeaderUF cobre a resolução da UF do cabeçalho (issue #1): vem do
@@ -242,8 +251,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 			"o município do emitente sem xLocEmi mantém o formato da NT 2.4.5")
 		assert.Equal(t, "Ambiente Gerador: -", linhaEm(palavras, 0.81))
 
-		semTpAmb := []byte(strings.Replace(string(minimo), "<tpAmb>1</tpAmb>", "", 1))
-		assert.Equal(t, "Tipo de Ambiente: -", linhaEm(pdfWords(t, semTpAmb), 1.11))
+		assert.Equal(t, "Tipo de Ambiente: 1", linhaEm(palavras, 1.11))
 	})
 
 	t.Run("should keep the informed values instead of dashing them out", func(t *testing.T) {
@@ -446,6 +454,43 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 
 		assert.Contains(t, compacta(texto), compacta(desc),
 			"a descrição dentro do orçamento da NT (1.297 chars) deve aparecer íntegra")
+	})
+
+	// drawnDescription returns the description as printed, without white space.
+	drawnDescription := func(t *testing.T, desc string) string {
+		text := compacta(pdfText(t, comXDescServ(mock, desc)))
+		_, text, found := strings.Cut(text, "DescriçãodoServiço")
+		require.True(t, found)
+		text, _, found = strings.Cut(text, "TRIBUTAÇÃOMUNICIPAL(ISSQN)")
+		require.True(t, found)
+		return text
+	}
+
+	t.Run("should never lose letters of a description with line breaks (C4)", func(t *testing.T) {
+		full := strings.Repeat("x", 162)
+		paragraphs := strings.Repeat("item contratado;\n", 60)
+		for name, desc := range map[string]string{
+			"full lines":            full + "&#10;" + full + "&#10;" + strings.Repeat("x", 159) + "yyy",
+			"breaks before text":    strings.Repeat("&#10;", 8) + "servico real",
+			"many short paragraphs": paragraphs,
+		} {
+			whole := compacta(strings.ReplaceAll(desc, "&#10;", "\n"))
+			assert.Equal(t, whole, drawnDescription(t, desc), name)
+		}
+
+		tooLong := strings.Repeat("item contratado numero;&#13;&#10;", 400)
+		drawn := drawnDescription(t, tooLong)
+		kept, cut := strings.CutSuffix(drawn, "...")
+		require.True(t, cut, "the cut has to be marked: %q", drawn)
+		assert.True(t, strings.HasPrefix(compacta(strings.ReplaceAll(tooLong, "&#13;&#10;", " ")), kept))
+		assert.Greater(t, len(kept), 1000)
+	})
+
+	t.Run("should draw a description of 1 MB in a short time (C4)", func(t *testing.T) {
+		start := time.Now()
+		drawn := drawnDescription(t, strings.Repeat("servico ", 1<<20/8))
+		assert.Less(t, time.Since(start), 15*time.Second)
+		assert.True(t, strings.HasSuffix(drawn, "..."), "%q", drawn)
 	})
 
 	t.Run("should cap the description at eight lines with the NT ellipsis", func(t *testing.T) {
