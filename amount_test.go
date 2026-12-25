@@ -208,3 +208,34 @@ func TestFormatCents(t *testing.T) {
 		})
 	}
 }
+
+func TestFormatPercent(t *testing.T) {
+	cases := []struct{ name, text, want string }{
+		{"zero", "0", "0,00%"},
+		{"an integer", "5", "5,00%"},
+		{"two decimals", "12.34", "12,34%"},
+		{"one decimal", "12.3", "12,30%"},
+		{"less than one", "0.05", "0,05%"},
+		{"the whole", "100.00", "100,00%"},
+		{"a thousand", "1234.56", "1.234,56%"},
+		{"a value that float64 rounds", "90071992547409.93", "90.071.992.547.409,93%"},
+		{"an absent value as received", "", ""},
+		{"a word as received", "NaN", "NaN"},
+		{"an exponent as received", "1e5", "1e5"},
+		{"a decimal comma as received", "12,34", "12,34"},
+		{"the symbol as received", "12%", "12%"},
+		{"three decimals as received", "1.234", "1.234"},
+		{"a negative value as received", "-5.00", "-5.00"},
+	}
+	for _, tc := range cases {
+		t.Run("should print "+tc.name+" (C3)", func(t *testing.T) {
+			assert.Equal(t, tc.want, formatPercent(tc.text))
+		})
+	}
+
+	t.Run("should treat an absent or invalid value as formatCurrency does (C3)", func(t *testing.T) {
+		for _, text := range []string{"", " ", "NaN", "1e5", "-5.00", "1.234", "1000000000000000"} {
+			assert.Equal(t, formatCurrency(text), formatPercent(text))
+		}
+	})
+}

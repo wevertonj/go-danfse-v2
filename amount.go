@@ -80,10 +80,24 @@ func formatCents(cents int64) string {
 		// Negating after the conversion also holds for math.MinInt64.
 		sign, magnitude = "-", -magnitude
 	}
-	integer := strconv.FormatUint(magnitude/100, 10)
+	return sign + "R$ " + formatHundredths(magnitude)
+}
+
+// formatPercent prints a percentage as "12,34%". A text that is absent or not
+// valid comes back as received, as in formatCurrency.
+func formatPercent(val string) string {
+	hundredths, present, err := parseCents(val)
+	if err != nil || !present {
+		return val
+	}
+	return formatHundredths(uint64(hundredths)) + "%"
+}
+
+// formatHundredths prints 123456 as "1.234,56".
+func formatHundredths(value uint64) string {
+	integer := strconv.FormatUint(value/100, 10)
 	for i := len(integer) - 3; i > 0; i -= 3 {
 		integer = integer[:i] + "." + integer[i:]
 	}
-	fraction := strconv.FormatUint(100+magnitude%100, 10)[1:]
-	return sign + "R$ " + integer + "," + fraction
+	return integer + "," + strconv.FormatUint(100+value%100, 10)[1:]
 }
