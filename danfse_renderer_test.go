@@ -756,6 +756,7 @@ var (
 	noActivity     = absentPart{13.80, 14.46, 0}
 	noRegime       = absentPart{15.74, 16.40, 0}
 	noAdjustment   = absentPart{16.40, 17.04, 0}
+	noISSQN        = absentPart{15.10, 17.69, 0.32}
 	noSimples      = absentPart{21.57, 22.87, 0}
 	noTaker        = absentPart{6.93, 8.87, 0.32}
 	noRecipient    = absentPart{8.87, 10.82, 0.32}
@@ -823,13 +824,22 @@ func TestRenderer_RowPositions(t *testing.T) {
 		absent           []absentPart
 	}{
 		{"nfse_v102_padrao.xml", 1, []absentPart{noSimples}},
+		{"nfse_v102_padrao.xml", 1, []absentPart{noISSQN, noSimples}},
 		{"mock_danfse_textos_longos.xml", 5, []absentPart{noActivity, noAdjustment, noSimples}},
 		{"mock_danfse.xml", 1, []absentPart{noRecipient, noIntermediary, noActivity, noAdjustment, noSimples}},
 		{"mock_danfse_minimo.xml", 1, []absentPart{noTaker, noRecipient, noIntermediary, noActivity, noRegime, noAdjustment, noSimples}},
 	} {
-		t.Run("should print each row of "+tc.fixture+" at its height (C16, C17)", func(t *testing.T) {
+		name, subject := tc.fixture, !slices.Contains(tc.absent, noISSQN)
+		if !subject {
+			name += " without ISSQN"
+		}
+		t.Run("should print each row of "+name+" at its height (C16, C17)", func(t *testing.T) {
 			t.Parallel()
-			words := pdfWords(t, []byte(fixture(t, tc.fixture)))
+			document := []byte(fixture(t, tc.fixture))
+			if !subject {
+				document = withoutISSQN(t, tc.fixture)
+			}
+			words := pdfWords(t, document)
 			for _, row := range rows {
 				top, printed, collapsed := row.top, true, false
 				for _, part := range tc.absent {
@@ -850,6 +860,9 @@ func TestRenderer_RowPositions(t *testing.T) {
 				}
 				if collapsed {
 					sentence := row.labels[0.40] + map[bool]string{true: "/ADQUIRENTE"}[row.top == 6.93] + " DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e"
+					if row.top == noISSQN.top {
+						sentence = issqnSentence
+					}
 					assertCentered(t, sentence, wordsBetween(words, top, top+0.32))
 					assert.Empty(t, textAt(words, 0.40, top+labelOffset), "the title of an absent block")
 					continue

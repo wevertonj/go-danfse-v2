@@ -94,9 +94,10 @@ const (
 	intermediarySentence = "INTERMEDIÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e"
 )
 
-// drawnPages are fixtures with fewer and fewer parties.
-var drawnPages = []struct {
+// drawnPage is what the drawing of a fixture has, against the full page.
+type drawnPage struct {
 	fixture string
+	noISSQN bool // the ISSQN does not fall on the operation
 	// partyAreas are the grey titles of the parties that are there.
 	partyAreas [][4]float64
 	partyLines []float64
@@ -104,11 +105,43 @@ var drawnPages = []struct {
 	movedUp    float64 // what is below the parties
 	noActivity float64 // height that the service leaves without its activity
 	noISSQNRow float64 // height of the rows that the ISSQN leaves
-}{
+}
+
+func (p drawnPage) name() string {
+	if p.noISSQN {
+		return p.fixture + " without ISSQN"
+	}
+	return p.fixture
+}
+
+func (p drawnPage) document(t *testing.T) []byte {
+	t.Helper()
+	if p.noISSQN {
+		return withoutISSQN(t, p.fixture)
+	}
+	return []byte(fixture(t, p.fixture))
+}
+
+// withoutISSQN is the fixture of an operation on which the ISSQN does not fall.
+func withoutISSQN(t *testing.T, name string) []byte {
+	t.Helper()
+	return []byte(replaced(t, fixture(t, name), "<tribISSQN>1</tribISSQN>", "<tribISSQN>4</tribISSQN>"))
+}
+
+// drawnPages are fixtures with fewer and fewer blocks.
+var drawnPages = []drawnPage{
 	{
 		fixture:    "nfse_v102_padrao.xml",
 		partyAreas: [][4]float64{{0.30, 7.57, 5.09, 0.64}, {0.30, 9.52, 5.09, 0.65}, {0.30, 11.46, 5.09, 0.64}},
 		partyLines: []float64{6.93, 8.87, 10.82},
+	},
+	{
+		fixture:    "nfse_v102_padrao.xml",
+		noISSQN:    true,
+		partyAreas: [][4]float64{{0.30, 7.57, 5.09, 0.64}, {0.30, 9.52, 5.09, 0.65}, {0.30, 11.46, 5.09, 0.64}},
+		partyLines: []float64{6.93, 8.87, 10.82},
+		collapsed:  []collapsedBlock{{15.10, issqnSentence}},
+		noISSQNRow: 2.27,
 	},
 	{
 		fixture:    "mock_danfse.xml",
@@ -132,9 +165,9 @@ var drawnPages = []struct {
 func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 	t.Parallel()
 	for _, page := range drawnPages {
-		drawing := pageDrawing(t, []byte(fixture(t, page.fixture)))
+		drawing := pageDrawing(t, page.document(t))
 
-		t.Run("should shade in 5% the header, the titles, the issuer and the final amount of "+page.fixture+" (C16)", func(t *testing.T) {
+		t.Run("should shade in 5% the header, the titles, the issuer and the final amount of "+page.name()+" (C16)", func(t *testing.T) {
 			want := [][4]float64{{0.30, 1.46, 20.40, 1.16}, {0.30, 4.34, 5.09, 0.69}, {0.30, 4.99, 5.09, 0.65}}
 			want = append(want, page.partyAreas...)
 			for _, area := range [][4]float64{
@@ -147,6 +180,9 @@ func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 				{0.30, 23.35, 20.40, 0.40},
 			} {
 				bottom := area[1]
+				if bottom == 15.74 && page.noISSQN {
+					continue
+				}
 				if bottom > 13.40 {
 					area[1] -= page.noActivity
 				}
@@ -161,7 +197,7 @@ func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 			assert.Equal(t, len(want), strings.Count(drawing, "0.949 0.949 0.949 rg"))
 		})
 
-		t.Run("should draw a line on top of each block of "+page.fixture+" and the box of the receipt (C16)", func(t *testing.T) {
+		t.Run("should draw a line on top of each block of "+page.name()+" and the box of the receipt (C16)", func(t *testing.T) {
 			want := append([]float64{1.48, 4.34}, page.partyLines...)
 			want = append(want, 12.75-page.movedUp)
 			want = append(want, 15.10-page.movedUp-page.noActivity)
@@ -182,17 +218,17 @@ func TestRenderer_CollapsedBlocks(t *testing.T) {
 	t.Parallel()
 	texts := regexp.MustCompile(drawnNumber + " " + drawnNumber + ` TD\n/(F\d) (\d+) Tf`)
 	for _, page := range drawnPages {
-		xmlData := []byte(fixture(t, page.fixture))
+		xmlData := page.document(t)
 		words, drawing := pdfWords(t, xmlData), pageDrawing(t, xmlData)
 		tops, _ := drawnLineTops(t, drawing)
 		for _, block := range page.collapsed {
 			end := block.top + 0.32
 
-			t.Run("should leave only the centered sentence "+block.sentence+" in "+page.fixture+" (C17)", func(t *testing.T) {
+			t.Run("should leave only the centered sentence "+block.sentence+" in "+page.name()+" (C17)", func(t *testing.T) {
 				assertCentered(t, block.sentence, wordsBetween(words, block.top, end))
 			})
 
-			t.Run("should write "+block.sentence+" in "+page.fixture+" with the regular 7 pt font, once (C16)", func(t *testing.T) {
+			t.Run("should write "+block.sentence+" in "+page.name()+" with the regular 7 pt font, once (C16)", func(t *testing.T) {
 				var fonts []string
 				for _, text := range texts.FindAllStringSubmatch(drawing, -1) {
 					y, err := strconv.ParseFloat(text[2], 64)
@@ -204,7 +240,7 @@ func TestRenderer_CollapsedBlocks(t *testing.T) {
 				assert.Equal(t, []string{"F1 7"}, fonts)
 			})
 
-			t.Run("should draw the line and no shading for "+block.sentence+" in "+page.fixture+" (C17)", func(t *testing.T) {
+			t.Run("should draw the line and no shading for "+block.sentence+" in "+page.name()+" (C17)", func(t *testing.T) {
 				assert.True(t, slices.ContainsFunc(tops, func(y float64) bool { return math.Abs(y-block.top) < 0.002 }))
 				for _, area := range drawnAreas(t, drawing) {
 					top := area[1] - area[3]
@@ -297,8 +333,8 @@ func TestRenderer_LackOfSpace(t *testing.T) {
 func TestRenderer_NoRows(t *testing.T) {
 	t.Parallel()
 	for _, page := range drawnPages {
-		t.Run("should draw nothing of the blocks of "+page.fixture+" without their rows", func(t *testing.T) {
-			pdf, err := danfse.RenderChanged([]byte(fixture(t, page.fixture)), danfse.PageChange{NoRows: true})
+		t.Run("should draw nothing of the blocks of "+page.name()+" without their rows", func(t *testing.T) {
+			pdf, err := danfse.RenderChanged(page.document(t), danfse.PageChange{NoRows: true})
 			require.NoError(t, err)
 
 			for _, word := range wordsOf(t, pdf) {

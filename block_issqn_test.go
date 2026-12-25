@@ -362,6 +362,12 @@ func TestISSQN_Place(t *testing.T) {
 			issqnBlock.assertBlock(t, pdfWords(t, []byte(invoice)), map[string]string{"place": tc.shown}, nil)
 		})
 	}
+
+	t.Run("should print the country of the result of an exported service (C14)", func(t *testing.T) {
+		t.Parallel()
+		words := pdfWords(t, taxInvoice(t, map[string]string{"tribISSQN": "3", "cPaisResult": "US"}))
+		issqnBlock.assertBlock(t, words, map[string]string{"tribISSQN": "Exportação de serviço", "place": "Campinas / SP / US"}, nil)
+	})
 }
 
 func TestISSQN_Amounts(t *testing.T) {
