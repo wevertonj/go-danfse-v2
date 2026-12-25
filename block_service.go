@@ -44,16 +44,8 @@ func formatNBS(code string) string {
 // of the city, or the country when the service was provided abroad.
 func servicePlace(nfse *NFSe) string {
 	locPrest := nfse.InfNFSe.DPS.InfDPS.Serv.LocPrest
-	name := nfse.InfNFSe.XLocPrestacao
-	if name == "" {
-		name = locPrest.XMun
-	}
-	if name == "" {
-		name = ibgeCities[locPrest.CMun]
-	}
-	if name == "" {
-		name = locPrest.CMun
-	}
+	name := cmp.Or(nfse.InfNFSe.XLocPrestacao, locPrest.XMun,
+		ibgeCities[locPrest.CLocPrestacao], ibgeCities[locPrest.CMun], locPrest.CMun)
 
 	uf, country := "", locPrest.CPaisPrestacao
 	if _, known := ibgeCities[locPrest.CLocPrestacao]; known && (country == "" || country == "BR") {

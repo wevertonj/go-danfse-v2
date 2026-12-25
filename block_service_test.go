@@ -141,6 +141,9 @@ func TestService_Codes(t *testing.T) {
 		{"an NBS with a letter", "NBS", nbsCode, "<cNBS>10102110A</cNBS>", "10102110A"},
 		{"an NBS that is already formatted", "NBS", nbsCode, "<cNBS>1.0102.11.00</cNBS>", "1.0102.11.00"},
 	}
+	for state, element := range absences("cTribNac") {
+		cases = append(cases, codes{state + " national code", "code", nationalCode, element, "015"})
+	}
 	for state, element := range absences("cTribMun") {
 		cases = append(cases, codes{state + " municipal code", "code", cityCode, element, "07.02.02"})
 	}
@@ -176,17 +179,18 @@ func TestService_Place(t *testing.T) {
 		"abroad": {map[string]string{
 			placeName: "<xLocPrestacao>Springfield</xLocPrestacao>", placeCode: abroad,
 		}, "Springfield / US"},
-		"with the country beside the code":          {map[string]string{placeCode: placeCode + "<cPaisPrestacao>BR</cPaisPrestacao>"}, "Campinas / SP / BR"},
-		"with another country beside the code":      {map[string]string{placeCode: placeCode + abroad}, "Campinas / US"},
-		"with a code of no state":                   {map[string]string{placeCode: "<cLocPrestacao>9999999</cLocPrestacao>"}, "Campinas"},
-		"with an unknown code of a state":           {map[string]string{placeCode: "<cLocPrestacao>3599999</cLocPrestacao>"}, "Campinas"},
-		"with a short code":                         {map[string]string{placeCode: "<cLocPrestacao>350950</cLocPrestacao>"}, "Campinas"},
-		"without a code":                            {map[string]string{placeCode: ""}, "Campinas"},
-		"with the name only in the DPS":             {map[string]string{placeName: "", placeCode: placeCode + "<cMun>3550308</cMun><xMun>Vila Fictícia</xMun>"}, "Vila Fictícia / SP / BR"},
-		"with the name only in the table":           {map[string]string{placeName: "", placeCode: placeCode + "<cMun>3509502</cMun>"}, "Campinas / SP / BR"},
-		"with an older code that is not in it":      {map[string]string{placeName: "", placeCode: "<cMun>9999999</cMun>"}, "9999999"},
-		"with a blank name and nothing else":        {map[string]string{placeName: "<xLocPrestacao> </xLocPrestacao>", placeCode: ""}, "-"},
-		"without a name, but with what the DPS has": {map[string]string{placeName: ""}, "SP / BR"},
+		"with the country beside the code":            {map[string]string{placeCode: placeCode + "<cPaisPrestacao>BR</cPaisPrestacao>"}, "Campinas / SP / BR"},
+		"with another country beside the code":        {map[string]string{placeCode: placeCode + abroad}, "Campinas / US"},
+		"with a code of no state":                     {map[string]string{placeCode: "<cLocPrestacao>9999999</cLocPrestacao>"}, "Campinas"},
+		"with an unknown code of a state":             {map[string]string{placeCode: "<cLocPrestacao>3599999</cLocPrestacao>"}, "Campinas"},
+		"with a short code":                           {map[string]string{placeCode: "<cLocPrestacao>350950</cLocPrestacao>"}, "Campinas"},
+		"without a code":                              {map[string]string{placeCode: ""}, "Campinas"},
+		"with the name only in the DPS":               {map[string]string{placeName: "", placeCode: placeCode + "<cMun>3550308</cMun><xMun>Vila Fictícia</xMun>"}, "Vila Fictícia / SP / BR"},
+		"with the name only in the table":             {map[string]string{placeName: "", placeCode: placeCode + "<cMun>3509502</cMun>"}, "Campinas / SP / BR"},
+		"with an older code that is not in it":        {map[string]string{placeName: "", placeCode: "<cMun>9999999</cMun>"}, "9999999"},
+		"with a blank name and nothing else":          {map[string]string{placeName: "<xLocPrestacao> </xLocPrestacao>", placeCode: ""}, "-"},
+		"with only the code of the place":             {map[string]string{placeName: ""}, "Campinas / SP / BR"},
+		"with the code of the place and an older one": {map[string]string{placeName: "", placeCode: placeCode + "<cMun>3550308</cMun>"}, "Campinas / SP / BR"},
 	} {
 		t.Run("should print "+tc.shown+" for a service "+name+" (C11)", func(t *testing.T) {
 			t.Parallel()
