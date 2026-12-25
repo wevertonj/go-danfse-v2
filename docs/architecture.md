@@ -141,10 +141,11 @@ Cada bloco do documento tem o seu arquivo:
 | `block_header.go` | cabeçalho, chave de acesso e QR code |
 | `block_identification.go` | número, competência, DPS, emitente, situação e finalidade |
 | `block_parties.go` | prestador, tomador, destinatário e intermediário |
-| `block_service.go` | serviço prestado; devolve o deslocamento dos blocos seguintes |
+| `block_service.go` | serviço prestado |
 | `block_issqn.go` | tributação municipal |
 | `block_federal.go` | tributação federal |
 | `block_ibscbs.go` | tributação IBS/CBS |
+| `block_simples.go` | IBS e CBS no Simples Nacional |
 | `block_totals.go` | valor total da NFS-e |
 | `block_complementary.go` | informações complementares e canhoto |
 
@@ -273,8 +274,8 @@ As decisões de design relevantes estão registradas em `docs/adr/`:
 | Gotcha | Impacto | Ação |
 |---|---|---|
 | Desenho fora do `pageWriter` | erro do `gopdf` se perde e o documento sai incompleto | bloco novo usa só `pageWriter` e chama `begin` com o nome dele |
-| Campo lido não é campo impresso: imóvel, bens móveis, condomínios, `GTribSN` e outros grupos novos | o PDF sai sem eles | campo novo no modelo não implica bloco no desenho |
-| O desenho ainda lê posições anteriores: `block_totals.go` (`totCIBS/vTotNF` do `IBSCBS` de `infDPS`) | documento que traz só a posição ou o nome atual sai sem esses valores; a normalização copia só do anterior para o atual | ao mexer nesses blocos, ler o campo atual |
+| Campo lido não é campo impresso: imóvel, bens móveis, condomínios e outros grupos novos | o PDF sai sem eles | campo novo no modelo não implica bloco no desenho |
+| O desenho ainda lê posição anterior: `block_complementary.go` (`serv/infoCompl/xOutInf`) | documento que traz só a posição ou o nome atual sai sem esses valores; a normalização copia só do anterior para o atual | ao mexer nesses blocos, ler o campo atual |
 | `normalizeInvoice` (`validate.go`) não é a normalização de `normalize.go` | a primeira confere e saneia; a segunda só copia nomes anteriores | manter `adoptOlderNames` dentro de `ParseXML`, depois do `xml.Unmarshal` |
 | `normalizeInvoice` decide o que é valor pelo nome da tag (`v` ou `p` seguido de maiúscula) | campo novo com esse padrão já nasce conferido como decimal | usar na tag o nome exato do leiaute |
 | `parseAccessKey` roda antes de `normalizeInvoice` | invertida a ordem, chave com caractere invisível seria limpa e aceita | manter a ordem em `Render` |
