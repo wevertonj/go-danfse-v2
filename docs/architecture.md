@@ -213,18 +213,26 @@ Versão mínima do Go: 1.26.0 (`go.mod`).
 2. Escrever o código até ele passar.
 3. Rodar `go test ./...` com `poppler-utils` instalado: sem ele, os testes que leem o PDF falham em vez de pular (ver [runbook.md](runbook.md#3-rodar-os-testes)).
 
-Os testes de `danfse_renderer_test.go`, `parser_test.go`, `party_test.go` e `abuse_test.go` usam só a API pública (pacote `danfse_test`); os demais da raiz testam funções internas (pacote `danfse`). As fixtures ficam em `testdata/` e são sempre fictícias.
+São do pacote `danfse_test` os testes `abuse_test.go`, `block_federal_test.go`, `block_header_test.go`, `block_ibscbs_test.go`, `block_identification_test.go`, `block_issqn_test.go`, `block_parties_test.go`, `block_service_test.go`, `block_simples_test.go`, `block_totals_test.go`, `complementary_test.go`, `danfse_renderer_test.go`, `helpers_test.go`, `layout_draw_test.go`, `parser_test.go`, `party_test.go`, `place_test.go` e `render_v21_test.go`; os demais da raiz são do pacote `danfse`. `export_test.go` expõe aos externos `RenderChanged` e `ComposeInfo`. As fixtures ficam em `testdata/` e são sempre fictícias.
 
 | Arquivo | Cobre |
 |---|---|
 | `danfse_renderer_test.go` | conteúdo e posição dos textos no PDF, marca d'água |
+| `render_v21_test.go` | página inteira: posição de cada rótulo, sem sobreposição nem palavra fora da borda |
+| `layout_test.go` | posições sem PDF: blocos e linhas ausentes, descrição elástica e falta de espaço |
+| `layout_draw_test.go` | sombreamento, linhas e textos desenhados por página |
+| `block_header_test.go` | cabeçalho, ambiente, município, estilos, chave e QR code |
+| `block_identification_test.go`, `block_parties_test.go`, `block_service_test.go`, `block_issqn_test.go`, `block_federal_test.go`, `block_ibscbs_test.go`, `block_simples_test.go`, `block_totals_test.go` | campos e posições de cada bloco |
+| `place_test.go` | corte do nome em campo de lugar |
+| `complementary_test.go` | itens, totais dos tributos e cortes das informações complementares |
+| `calc_test.go` | somas, ajustes, linha de PIS/COFINS e recusas do cálculo |
 | `abuse_test.go` | entrada hostil, limites, chamadas simultâneas e fuzz (`FuzzRender`) |
 | `parser_test.go` | leitura da nota em struct |
 | `model_dps_test.go`, `model_ibscbs_test.go`, `model_special_test.go` | grupos da DPS, do IBS/CBS calculado e de imóvel, bens móveis e condomínios: leitura, listas, campo ausente ou vazio, repetição e recusa |
 | `normalize_test.go` | nomes e posições anteriores |
 | `party_test.go` | documentos, endereço, telefone e identificação das quatro pessoas |
 | `domains_test.go` | descrições de domínio |
-| `helpers_test.go` | apoio: leitura das fixtures e do texto do PDF, sem casos de teste |
+| `helpers_test.go`, `export_test.go` | apoio, sem casos de teste: leitura das fixtures e do texto do PDF; acesso a funções internas |
 | `xmlguard_test.go`, `validate_test.go`, `key_test.go`, `situacao_test.go` | recusas e texto de cada erro |
 | `amount_test.go`, `text_test.go`, `format_test.go`, `uf_test.go` | valores, saneamento de texto e formatação |
 | `fit_test.go`, `pdfwriter_test.go` | corte de texto, erro de desenho e caractere ausente da fonte |
