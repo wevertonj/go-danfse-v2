@@ -3,6 +3,7 @@ package danfse
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 )
 
 //go:embed fonts/LiberationSans-Regular.ttf
@@ -40,17 +41,44 @@ func cmToPt(cm float64) float64 {
 	return cm * 28.34645669
 }
 
+// danfseModel is one of the documents of the technical note.
+type danfseModel int
+
+const (
+	modelStandard danfseModel = iota // DANFSe Padrão v2.1
+	modelSpecial                     // DANFSe Especial v1.0
+)
+
+// modelOf returns the model that prints the invoice: the special one is for the
+// national codes that start with 99, which are outside the ISSQN. The code has to
+// be normalized before, for a blank at its start would hide them.
+func modelOf(nfse *NFSe) danfseModel {
+	if strings.HasPrefix(nfse.InfNFSe.DPS.InfDPS.Serv.CServ.CTribNac, "99") {
+		return modelSpecial
+	}
+	return modelStandard
+}
+
+func (m danfseModel) sheet() sheet {
+	if m == modelSpecial {
+		return specialSheet()
+	}
+	return standardSheet()
+}
+
 // blockContext is what a block needs to draw itself. Each Render builds its own
 // and hands it over by value, so simultaneous renderings share nothing.
 type blockContext struct {
 	pdf   *pageWriter
 	nfse  *NFSe
+	model danfseModel
 	calc  calculation
 	page  pageLayout
 	block blockID // block being drawn, set by open
 }
 
-// contentOf measures what the layout needs to know about the invoice.
+// contentOf measures what the layout needs to know about the invoice. The sheet
+// of a model ignores the blocks and the rows that it does not have.
 func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 	serv := nfse.InfNFSe.DPS.InfDPS.Serv
 	pdf.begin("SERVIÇO PRESTADO").SetFont("LiberationSans", "", 7)
@@ -62,6 +90,9 @@ func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 			blockIntermediary: !intermediaryOf(nfse).identified(),
 			blockISSQN:        !subjectToISSQN(nfse),
 			blockSimples:      outsideSimples(nfse),
+			blockProperty:     true,
+			blockGoods:        true,
+			blockCondominium:  true,
 		},
 		absentRows: map[rowKey]bool{
 			{blockService, rowActivity}: serv.CServ.CAtvSN == "",
@@ -100,7 +131,8 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	pdf.AddTTFFont("LiberationSans", r.fontRegData)
 	pdf.AddTTFFont("LiberationSans-Bold", r.fontBoldData)
 
-	page := standardSheet().arrange(contentOf(pdf, nfse, calc))
+	model := modelOf(nfse)
+	page := model.sheet().arrange(contentOf(pdf, nfse, calc))
 
 	// Marca d'água da nota cancelada/substituída antes de todo o resto: o
 	// conteúdo do DANFSe é impresso por cima dela (NT, item 2.5).
@@ -114,7 +146,7 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	// Linhas internas (0.5 pt)
 	pdf.SetLineWidth(0.5)
 
-	b := blockContext{pdf: pdf, nfse: nfse, calc: calc, page: page}
+	b := blockContext{pdf: pdf, nfse: nfse, model: model, calc: calc, page: page}
 	drawHeaderBlock(b, r.logoData)
 	drawAccessKeyBlock(b, chaveAcesso)
 	drawIdentificationBlock(b)

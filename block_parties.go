@@ -2,14 +2,14 @@ package danfse
 
 // drawProviderBlock draws the service provider (prestador).
 func drawProviderBlock(b blockContext) {
-	b = b.open(blockProvider, "PRESTADOR / FORNECEDOR")
+	title := "PRESTADOR / FORNECEDOR"
+	if b.model == modelSpecial {
+		title = "FORNECEDOR"
+	}
+	b = b.open(blockProvider, title)
 	prest := providerOf(b.nfse)
 
-	b.fields(rowTitle,
-		field{2, 1, "CNPJ / CPF / NIF", prest.documents.text()},
-		field{3, 1, "Indicador Municipal (Inscrição)", prest.im},
-		field{4, 1, "Telefone", prest.phoneText()},
-	)
+	drawPartyDocuments(b, prest)
 	drawPartyAddress(b, prest)
 
 	regimes := b.nfse.InfNFSe.DPS.InfDPS.Prest.RegTrib
@@ -22,18 +22,18 @@ func drawProviderBlock(b blockContext) {
 
 // drawTakerBlock draws the service taker (tomador).
 func drawTakerBlock(b blockContext) {
-	b = b.open(blockTaker, "TOMADOR / ADQUIRENTE")
+	title := "TOMADOR / ADQUIRENTE"
+	if b.model == modelSpecial {
+		title = "ADQUIRENTE"
+	}
+	b = b.open(blockTaker, title)
 	if b.collapsed() {
 		b.sentence("TOMADOR/ADQUIRENTE DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e")
 		return
 	}
 	toma := takerOf(b.nfse)
 
-	b.fields(rowTitle,
-		field{2, 1, "CNPJ / CPF / NIF", toma.documents.text()},
-		field{3, 1, "Indicador Municipal (Inscrição)", toma.im},
-		field{4, 1, "Telefone", toma.phoneText()},
-	)
+	drawPartyDocuments(b, toma)
 	drawPartyAddress(b, toma)
 }
 
@@ -58,10 +58,7 @@ func drawRecipientBlock(b blockContext) {
 	}
 	dest := recipientOf(b.nfse)
 
-	b.fields(rowTitle,
-		field{2, 1, "CNPJ / CPF / NIF", dest.documents.text()},
-		field{4, 1, "Telefone", dest.phoneText()},
-	)
+	drawPartyDocuments(b, dest)
 	drawPartyAddress(b, dest)
 }
 
@@ -74,12 +71,18 @@ func drawIntermediaryBlock(b blockContext) {
 	}
 	interm := intermediaryOf(b.nfse)
 
-	b.fields(rowTitle,
-		field{2, 1, "CNPJ / CPF / NIF", interm.documents.text()},
-		field{3, 1, "Indicador Municipal (Inscrição)", interm.im},
-		field{4, 1, "Telefone", interm.phoneText()},
-	)
+	drawPartyDocuments(b, interm)
 	drawPartyAddress(b, interm)
+}
+
+// drawPartyDocuments draws the row of the title. The recipient has no municipal
+// registration in any model, and no party has it in the DANFSe Especial.
+func drawPartyDocuments(b blockContext, p party) {
+	fields := []field{{2, 1, "CNPJ / CPF / NIF", p.documents.text()}}
+	if b.model == modelStandard && b.block != blockRecipient {
+		fields = append(fields, field{3, 1, "Indicador Municipal (Inscrição)", p.im})
+	}
+	b.fields(rowTitle, append(fields, field{4, 1, "Telefone", p.phoneText()})...)
 }
 
 // drawPartyAddress draws the name and address rows, the same for every party.

@@ -308,8 +308,9 @@ func TestHeader_MunicipalityByNationalCode(t *testing.T) {
 			t.Run("should not print the municipality of the code '"+special+"' "+name+" a UF (C21, C25)", func(t *testing.T) {
 				t.Parallel()
 				words := pdfWords(t, []byte(replaced(t, invoice, code, "<cTribNac>"+special+"<")))
-				assertMunicipality(t, words, "", "")
-				assert.Equal(t, "Tipo de Ambiente: Produção", rightCell(words, environmentTop))
+				assert.Equal(t, "Operação Não Sujeita ao ISSQN", rightCell(words, municipalityTop))
+				assert.Empty(t, rightCell(words, municipalityTop2))
+				assert.Equal(t, "Tipo de Ambiente: Produção", rightCell(words, specialEnvironmentTop))
 			})
 		}
 	}

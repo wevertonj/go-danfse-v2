@@ -12,7 +12,9 @@ import (
 const municipalityLabel = "Município: "
 
 // drawHeaderBlock draws the grey strip at the top, as in items 2.4.3 and 2.4.5
-// of NT 008/2026 v1.03.01: logo, titles, issuing municipality and environment.
+// of NT 008/2026 v1.03.01: logo, titles, issuing municipality and environment. In
+// the DANFSe Especial, as in item 3.4, a sentence about the ISSQN takes the place
+// of the municipality and of the system that generated the invoice.
 func drawHeaderBlock(b blockContext, logo []byte) {
 	pdf, nfse := b.pdf.begin("cabeçalho"), b.nfse
 
@@ -32,9 +34,13 @@ func drawHeaderBlock(b blockContext, logo []byte) {
 	}
 	pdf.Image(logo, cmToPt(logoX), logoY, logoW, logoH)
 
+	title := "DANFSe v2.1"
+	if b.model == modelSpecial {
+		title = "DANFSe Especial v1.0"
+	}
 	pdf.SetFont("LiberationSans-Bold", "", 9)
 	pdf.SetXY(cmToPt(colX2), cmToPt(headerTitleTop))
-	pdf.CenteredCell(cmToPt(headerTitleWidth), cmToPt(headerTitleStep), "DANFSe v2.1")
+	pdf.CenteredCell(cmToPt(headerTitleWidth), cmToPt(headerTitleStep), title)
 
 	pdf.SetXY(cmToPt(colX2), cmToPt(headerTitleTop+headerTitleStep))
 	pdf.CenteredCell(cmToPt(headerTitleWidth), cmToPt(headerTitleStep), "Documento Auxiliar da NFS-e")
@@ -48,26 +54,29 @@ func drawHeaderBlock(b blockContext, logo []byte) {
 		pdf.SetTextColor(0, 0, 0)
 	}
 
-	drawIssuingMunicipality(b)
-
-	// Label and value are a single text here, so the dash of an absent value goes
-	// in before fitCell, which would only see the label.
-	pdf.SetFont("LiberationSans", "", 6)
-	pdf.SetXY(cmToPt(colX4), cmToPt(generatorTop))
-	fitCell(pdf, colXEnd, "Ambiente Gerador: "+ouTraco(formatAmbGer(nfse.InfNFSe.AmbGer)))
-
-	pdf.SetXY(cmToPt(colX4), cmToPt(environmentTypeTop))
+	environmentTop := environmentTypeTop
+	if b.model == modelSpecial {
+		environmentTop = specialEnvironmentTop
+		pdf.SetFont("LiberationSans", "", 8)
+		pdf.SetXY(cmToPt(colX4), cmToPt(headerTop))
+		pdf.Cell("Operação Não Sujeita ao ISSQN")
+		pdf.SetFont("LiberationSans", "", 6)
+	} else {
+		drawIssuingMunicipality(b)
+		// Label and value are a single text, so the dash of an absent value goes in
+		// before fitCell, which would only see the label.
+		pdf.SetFont("LiberationSans", "", 6)
+		pdf.SetXY(cmToPt(colX4), cmToPt(generatorTop))
+		fitCell(pdf, colXEnd, "Ambiente Gerador: "+ouTraco(formatAmbGer(nfse.InfNFSe.AmbGer)))
+	}
+	pdf.SetXY(cmToPt(colX4), cmToPt(environmentTop))
 	fitCell(pdf, colXEnd, "Tipo de Ambiente: "+ouTraco(formatTpAmb(nfse.InfNFSe.DPS.InfDPS.TpAmb)))
 }
 
-// drawIssuingMunicipality draws "Município: CCCC / CC" in one or two lines. The
-// invoices of the national codes that start with 99 do not show it, so what is
-// wrong with the UF of the issuer does not refuse them.
+// drawIssuingMunicipality draws "Município: CCCC / CC" in one or two lines, and
+// refuses the invoice whose issuer has no UF to print.
 func drawIssuingMunicipality(b blockContext) {
 	pdf, inf := b.pdf, b.nfse.InfNFSe
-	if strings.HasPrefix(inf.DPS.InfDPS.Serv.CServ.CTribNac, "99") {
-		return
-	}
 	address := inf.Emit.EnderNac
 	uf := address.UF
 	if uf == "" {

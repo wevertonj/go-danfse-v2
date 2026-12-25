@@ -3,8 +3,9 @@ package danfse
 import "maps"
 
 // Every position of the page is here, in cm, as in item 2.4.5 of NT 008/2026
-// v1.03.01. Nothing in this file touches the PDF: what depends on the font is
-// measured before and comes in as a number of lines.
+// v1.03.01, except what only the DANFSe Especial has, in layout_special.go.
+// Nothing in this file touches the PDF: what depends on the font is measured
+// before and comes in as a number of lines.
 
 // Horizontal grid.
 const (
@@ -109,6 +110,11 @@ const (
 	blockSimples
 	blockTotals
 	blockComplementary
+
+	// Only in the DANFSe Especial.
+	blockProperty
+	blockGoods
+	blockCondominium
 )
 
 type rowID int
@@ -135,6 +141,12 @@ const (
 	rowDescription
 
 	rowText
+
+	rowLease
+	rowUnits
+	rowGoods
+	rowCharges
+	rowDiscounts
 )
 
 type rowKey struct {
@@ -216,7 +228,10 @@ type pageContent struct {
 	absentRows   map[rowKey]bool
 	// descriptionLines is how many lines the description takes when nothing is cut.
 	descriptionLines int
-	withoutReceipt   bool
+	// listLines is how many lines each row that is a list has. A row that is not
+	// here has one.
+	listLines      map[rowKey]int
+	withoutReceipt bool
 }
 
 type placedRow struct {
@@ -316,7 +331,7 @@ func (s sheet) place(content pageContent) pageLayout {
 			if content.absentRows[key] {
 				continue
 			}
-			height := s.rowEnd(i, j) - row.top
+			height := s.rowEnd(i, j) - row.top + float64(max(content.listLines[key], 1)-1)*lineStep
 			switch key {
 			case rowKey{blockService, rowDescription}:
 				height += float64(content.descriptionLines-1) * lineStep
