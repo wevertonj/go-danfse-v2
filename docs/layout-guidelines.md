@@ -114,7 +114,6 @@ Fora do alcance da nota 12:
 | Campo | Motivo |
 |---|---|
 | `DATA CIENTIFICAÇÃO` / `IDENTIFICAÇÃO E ASSINATURA` (canhoto) | em branco de propósito, para preenchimento à mão |
-| `EMITENTE DA NFS-e` | a célula não tem valor ligado ao XML em `danfse_renderer.go` — campo não implementado, não campo vazio |
 | Linha inteira sem dados | notas 1 e 5 do item 2.4.5 permitem **suprimir a linha**; é regra distinta e não implementada |
 
 Fixture da regra: `testdata/mock_danfse_minimo.xml` (só chave de acesso, município/UF do emitente e `tpAmb`).
@@ -138,6 +137,37 @@ Base normativa: NT 008/2026 v1.02, item 2.1 — mais de uma linha é permitido (
 | `folgaInfoCompl` | 0,10 cm | respiro antes do canhoto no cálculo de `linhasInfoCompl` |
 
 Pool de 24 linhas (1 da descrição + 17 históricas + 6 ociosas do rodapé) contra 20 de orçamento da NT (8 + 12): os dois orçamentos cabem simultaneamente, por isso a alocação é gulosa — descrição primeiro, resto para as informações complementares.
+
+---
+
+## Situação da NFS-e (EMITENTE / SITUAÇÃO / FINALIDADE)
+
+Base normativa: NT 008/2026 v1.02, tabela 2.4.5 — as três células da faixa Y=3,65 vêm do XML e imprimem a **descrição** da opção do leiaute, sem o código junto (os exemplos da NT são `Prestador`, `NFS-e regular.`, `NFS-e de Decisão Judicial ou Administ...`). Código fora do leiaute sai cru — descrição inventada é dado fiscal fabricado.
+
+| Célula | Origem no XML | Limite | Opções (`situacao.go`) |
+|---|---|---|---|
+| `EMITENTE DA NFS-e` | `infDPS/tpEmit` | `colX2` | `1` Prestador · `2` Tomador · `3` Intermediário |
+| `SITUAÇÃO DA NFS-e` | `infNFSe/cStat` | `colX3` | `100` NFS-e Gerada · `102` NFS-e de Decisão Judicial ou Administrativa · `103` NFS-e Avulsa · `107` NFS-e MEI |
+| `FINALIDADE` | `infDPS/IBSCBS/finNFSe` | `colX4` | `0` NFS-e regular |
+
+> O leiaute v1.00.02 listava `101 - NFS-e de Substituição Gerada`; o ANEXO_I v1.01 vigente removeu o código, que por isso não é descrito. **Nenhum valor de `cStat` significa cancelada ou substituída** — ver a seção seguinte.
+
+---
+
+## Marca d'Água (Cancelamento e Substituição)
+
+Base normativa: NT 008/2026 v1.02, itens **2.5.1** e **2.5.2** — "marca d'água […] disposta na diagonal, impressa em formato normal, com tamanho mínimo de cinquenta (50) pontos, fonte Arial e em cinza (K35)".
+
+| Parâmetro | Valor (`danfse_renderer.go`) |
+|---|---|
+| Texto | `CANCELADA` ou `SUBSTITUÍDA` |
+| Ângulo | `marcaDaguaAngulo` = 45° (diagonal ascendente, como o modelo da NT) |
+| Corpo | escalado por `MeasureTextWidth` até `marcaDaguaOcupacao` = 0,75 da corda de 45° (20,70 cm × √2); piso `marcaDaguaMinPt` = 50 pt |
+| Cor | `SetTextColorCMYK(0, 0, 0, 35)` |
+| Centro | (10,50; 14,85) cm — centro da área útil; `marcaDaguaCentroFonte` = 0,54 do corpo desce o topo da célula até o meio das maiúsculas |
+| Ordem de desenho | **primeiro de tudo**, logo após as fontes: no modelo da NT os campos e os fundos cinza são impressos por cima do carimbo |
+
+A situação **não vem do XML da NFS-e** — ela chega pelos documentos de evento passados ao `Render` (ver `docs/api.md`). O `Render` falha se um evento for ilegível, não tiver `chNFSe` ou pertencer a outra nota.
 
 ---
 
@@ -173,6 +203,7 @@ Arquivos de fonte esperados (configuráveis via `NewDanfseRenderer`):
 | Texto padrão | `RGB(0, 0, 0)` — preto |
 | Fundo de títulos de seção | `RGB(242, 242, 242)` — cinza 5% |
 | Aviso de homologação | `RGB(255, 0, 0)` — vermelho |
+| Marca d'água de cancelamento/substituição | `CMYK(0, 0, 0, 35)` — cinza K35 do item 2.5 (`SetTextColorCMYK`, única cor não-RGB do documento) |
 
 ---
 
@@ -230,6 +261,8 @@ As células de título das seções principais recebem fundo cinza aplicado **an
 | Supressão indevida de dado fiscal | o truncamento **sempre** marca o corte com `...` (NT, item 2.1); nunca cortar em silêncio — o leitor precisa saber que o campo continua |
 | Chave de acesso não validada na URL do QR | a chave vai concatenada em `https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=<chave>` sem validação de formato — ver `T4.5` do plano |
 | Dados inventados no documento | UF ausente e não derivável **aborta** o `Render` (issue #1); é proibido preencher campo fiscal com valor padrão fabricado |
+| Nota cancelada impressa como válida | evento ilegível, sem `chNFSe` ou de outra NFS-e **aborta** o `Render` em vez de ser descartado em silêncio: um DANFSe sem o carimbo do item 2.5 circula como se a nota ainda valesse |
+| Carimbo de cancelamento aplicado à nota errada | o `chNFSe` de cada evento é comparado com a chave da NFS-e antes de qualquer marca d'água |
 | Menor privilégio | o renderer não lê disco nem rede: fontes e logo são embutidos via `go:embed`; a entrada é só o `[]byte` do XML |
 
 ---
@@ -249,4 +282,6 @@ As células de título das seções principais recebem fundo cinza aplicado **an
 | `pdftotext -layout` não revela sobreposição | teste de transbordo passa falsamente | usar `-bbox` e comparar `xMax`/`yMax` |
 | Repo usa Liberation Sans; a NT pede Arial e Microsoft Sans Serif | métricas diferentes das que calibram os limites de caracteres da NT | truncar por `MeasureTextWidth` |
 | Campo novo desenhado com `pdf.Cell` em vez de `fitCell` | escapa do truncamento **e** do traço da nota 12 | todo dado do XML entra por `fitCell`; célula que junta rótulo e valor aplica `ouTraco` só no valor |
-| `SITUAÇÃO DA NFS-e` e `FINALIDADE` saem fixos em `1 - Normal` | valor não vem do XML — nenhum traço aparece ali porque nada é lido | tratar junto com a marca d'água de cancelamento/substituição (`T4.2` do plano) |
+| `pdftotext` só agrupa palavras em rotações múltiplas de 90° | a marca d'água a 45° sai picotada no `-layout` (`AN`, `C`, `EL`, …) e uma letra por linha no `-raw`; teste que procure `CANCELADA` no `-layout` falha em falso | usar `-raw` e remover as quebras (helper `pdfRawText`) |
+| Extrair texto **não** prova cobertura visual | o `pdftotext` lê igual o que está soterrado: mover a marca d'água para o fim do fluxo passaria em qualquer teste de conteúdo | a ordem do `-raw` é a ordem de desenho — asseverar que a marca aparece **antes** do primeiro texto do DANFSe |
+| `chSubstda` (`infDPS/subst`) parece o gatilho natural de `SUBSTITUÍDA` | ele fica na NFS-e **substituta**, apontando para a substituída: carimbaria a nota errada | a substituição vem do evento `e105102`; o `chSubstda` pertence às informações complementares (nota 7 do item 2.4.5, ainda não implementada) |

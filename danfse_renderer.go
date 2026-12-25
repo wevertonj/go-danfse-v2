@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"image/png"
+	"math"
 	"strconv"
 	"strings"
 
@@ -22,7 +23,11 @@ var embeddedFontBold []byte
 var embeddedLogo []byte
 
 type DanfseRenderer interface {
-	Render(xmlData []byte) ([]byte, error)
+	// Render monta o DANFSe da NFS-e descrita em xmlData. Os eventos vinculados à
+	// nota entram como documentos XML à parte porque é neles — e não no XML da
+	// NFS-e — que vivem o cancelamento e a substituição que a NT 008/2026 v1.02
+	// (item 2.5) manda carimbar em marca d'água. Ver situacao.go.
+	Render(xmlData []byte, eventos ...[]byte) ([]byte, error)
 }
 
 type renderer struct {
@@ -41,6 +46,74 @@ func NewDanfseRenderer() DanfseRenderer {
 
 func cmToPt(cm float64) float64 {
 	return cm * 28.34645669
+}
+
+// Marca d'água de NFS-e cancelada ou substituída, na forma do item 2.5 da NT
+// 008/2026 v1.02: "disposta na diagonal, impressa em formato normal, com
+// tamanho mínimo de cinquenta (50) pontos, fonte Arial e em cinza (K35)".
+const (
+	// marcaDaguaAngulo é a diagonal ascendente dos modelos dos itens 2.5.1/2.5.2.
+	marcaDaguaAngulo = 45.0
+
+	// marcaDaguaMinPt é o corpo mínimo que a NT fixa.
+	marcaDaguaMinPt = 50.0
+
+	// marcaDaguaOcupacao é a fração da diagonal útil que o carimbo ocupa; a NT
+	// dá só o piso de corpo, e o modelo mostra o texto atravessando a página.
+	marcaDaguaOcupacao = 0.75
+
+	// marcaDaguaK é o cinza K35 (CMYK 0/0/0/35) prescrito pela NT.
+	marcaDaguaK = 35
+
+	// marcaDaguaCentroFonte desce o topo da célula até o meio das maiúsculas
+	// cair no centro da página: ascendente (~0,90 do corpo) menos metade da
+	// altura de maiúscula (~0,72/2).
+	marcaDaguaCentroFonte = 0.54
+)
+
+// drawMarcaDagua carimba texto na diagonal da página. Chamada antes de qualquer
+// conteúdo: no modelo da NT os campos e os fundos cinza são impressos POR CIMA
+// do carimbo, que assim identifica a nota sem esconder dado nenhum.
+func drawMarcaDagua(pdf *gopdf.GoPdf, texto string) error {
+	if texto == "" {
+		return nil
+	}
+
+	// Corda de 45° que cabe na área útil: a largura (20,70 cm) é o lado curto,
+	// então é ela que limita o comprimento do carimbo.
+	diagonal := cmToPt(20.70) * math.Sqrt2
+
+	if err := pdf.SetFont("LiberationSans", "", marcaDaguaMinPt); err != nil {
+		return fmt.Errorf("pdf: marca d'água: %w", err)
+	}
+	base, err := pdf.MeasureTextWidth(texto)
+	if err != nil {
+		return fmt.Errorf("pdf: marca d'água: %w", err)
+	}
+	corpo := float64(marcaDaguaMinPt)
+	if base > 0 {
+		// Escala pela largura medida para que "CANCELADA" e "SUBSTITUÍDA"
+		// atravessem a mesma extensão, nunca abaixo do piso da NT.
+		if escalado := marcaDaguaMinPt * marcaDaguaOcupacao * diagonal / base; escalado > corpo {
+			corpo = escalado
+		}
+	}
+	if err := pdf.SetFont("LiberationSans", "", corpo); err != nil {
+		return fmt.Errorf("pdf: marca d'água: %w", err)
+	}
+	largura, err := pdf.MeasureTextWidth(texto)
+	if err != nil {
+		return fmt.Errorf("pdf: marca d'água: %w", err)
+	}
+
+	cx, cy := cmToPt(0.15+20.70/2), cmToPt(0.15+29.40/2)
+	pdf.SetTextColorCMYK(0, 0, 0, marcaDaguaK)
+	pdf.Rotate(marcaDaguaAngulo, cx, cy)
+	pdf.SetXY(cx-largura/2, cy-corpo*marcaDaguaCentroFonte)
+	pdf.Cell(nil, texto)
+	pdf.RotateReset()
+	pdf.SetTextColor(0, 0, 0)
+	return nil
 }
 
 func formatDoc(doc string) string {
@@ -253,10 +326,16 @@ func formatPhone(p string) string {
 	return p
 }
 
-func (r *renderer) Render(xmlData []byte) ([]byte, error) {
+func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	nfse, err := ParseXML(xmlData)
 	if err != nil {
 		return nil, fmt.Errorf("pdf: falha ao ler xml: %w", err)
+	}
+
+	chaveAcesso := strings.TrimPrefix(nfse.InfNFSe.ID, "NFS")
+	sit, err := situacaoDosEventos(chaveAcesso, eventos)
+	if err != nil {
+		return nil, fmt.Errorf("pdf: %w", err)
 	}
 
 	pdf := gopdf.GoPdf{}
@@ -270,6 +349,12 @@ func (r *renderer) Render(xmlData []byte) ([]byte, error) {
 	err = pdf.AddTTFFontByReader("LiberationSans-Bold", bytes.NewReader(r.fontBoldData))
 	if err != nil {
 		return nil, fmt.Errorf("pdf: erro fonte bold: %w", err)
+	}
+
+	// Marca d'água da nota cancelada/substituída antes de todo o resto: o
+	// conteúdo do DANFSe é impresso por cima dela (NT, item 2.5).
+	if err := drawMarcaDagua(&pdf, sit.marcaDagua()); err != nil {
+		return nil, err
 	}
 
 	// Borda da Página (1 pt)
@@ -363,11 +448,10 @@ func (r *renderer) Render(xmlData []byte) ([]byte, error) {
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(1.90))
 	pdf.SetX(cmToPt(0.40))
-	chaveAcessoTop := strings.TrimPrefix(nfse.InfNFSe.ID, "NFS")
-	fitCell(&pdf, colXQR, chaveAcessoTop)
+	fitCell(&pdf, colXQR, chaveAcesso)
 
 	// QR Code (Sem borda)
-	qrUrl := "https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=" + chaveAcessoTop
+	qrUrl := "https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=" + chaveAcesso
 	// Sem o QR não há como verificar a autenticidade da NFS-e: qualquer falha da
 	// cadeia aborta a geração em vez de emitir um DANFSe incompleto.
 	q, err := qrcode.New(qrUrl, qrcode.Medium)
@@ -467,13 +551,18 @@ func (r *renderer) Render(xmlData []byte) ([]byte, error) {
 	pdf.SetX(cmToPt(10.51))
 	pdf.Cell(nil, "FINALIDADE")
 
+	// Valores das três células (NT 2.4.5): tpEmit, cStat e finNFSe, pela
+	// descrição da opção prevista no leiaute — ver situacao.go.
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(4.02))
+	pdf.SetX(cmToPt(0.40))
+	fitCell(&pdf, colX2, formatTpEmit(nfse.InfNFSe.DPS.InfDPS.TpEmit))
+
 	pdf.SetX(cmToPt(5.41))
-	pdf.Cell(nil, "1 - Normal") // Fixo no exemplo
+	fitCell(&pdf, colX3, formatCStat(nfse.InfNFSe.CStat))
 
 	pdf.SetX(cmToPt(10.51))
-	pdf.Cell(nil, "1 - Normal") // Fixo no exemplo
+	fitCell(&pdf, colX4, formatFinNFSe(nfse.InfNFSe.DPS.InfDPS.IBSCBS.FinNFSe))
 
 	// PRESTADOR / FORNECEDOR
 	// Fundo cinza para a célula de título (Y=4.34, alt=0.63)

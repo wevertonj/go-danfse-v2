@@ -66,7 +66,7 @@ go test -v ./...
 ## 4. Gerar o PDF de exemplo (smoke test visual)
 
 ```bash
-cd /home/weverton/node/go-danfse-v2
+cd /home/weverton/code/node/go-danfse-v2
 go run examples/basic/main.go
 ```
 

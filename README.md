@@ -62,6 +62,14 @@ func main() {
 }
 ```
 
+### Notas canceladas ou substituídas
+
+O cancelamento e a substituição não estão no XML da NFS-e — são documentos de evento à parte. Passe-os ao `Render` para que o DANFSe receba a marca d'água `CANCELADA` ou `SUBSTITUÍDA` exigida pelo item 2.5 da NT:
+
+```go
+pdfBytes, err := renderer.Render(xmlData, xmlEventoCancelamento)
+```
+
 ## 🔌 Integração
 
 A biblioteca não interage com o sistema de arquivos após sua distribuição, pois as fontes de texto (Liberation Sans) e a logo obrigatória oficial são embutidos no binário (`//go:embed`).

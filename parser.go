@@ -19,6 +19,7 @@ type InfNFSeNode struct {
 	XLocIncid     string   `xml:"http://www.sped.fazenda.gov.br/nfse xLocIncid"`
 	XTribNac      string   `xml:"http://www.sped.fazenda.gov.br/nfse xTribNac"`
 	AmbGer        string   `xml:"http://www.sped.fazenda.gov.br/nfse ambGer"`
+	CStat         string   `xml:"http://www.sped.fazenda.gov.br/nfse cStat"`
 	DhProc        string   `xml:"http://www.sped.fazenda.gov.br/nfse dhProc"`
 	Emit          EmitNode `xml:"http://www.sped.fazenda.gov.br/nfse emit"`
 	Valores       Valores  `xml:"http://www.sped.fazenda.gov.br/nfse valores"`
@@ -65,6 +66,7 @@ type InfDPSNode struct {
 	Serie   string     `xml:"http://www.sped.fazenda.gov.br/nfse serie"`
 	NDPS    string     `xml:"http://www.sped.fazenda.gov.br/nfse nDPS"`
 	DCompet string     `xml:"http://www.sped.fazenda.gov.br/nfse dCompet"`
+	TpEmit  string     `xml:"http://www.sped.fazenda.gov.br/nfse tpEmit"`
 	Prest   PrestNode  `xml:"http://www.sped.fazenda.gov.br/nfse prest"`
 	Toma    TomaNode   `xml:"http://www.sped.fazenda.gov.br/nfse toma"`
 	Interm  IntermNode `xml:"http://www.sped.fazenda.gov.br/nfse interm"`
@@ -166,6 +168,7 @@ type DestNode struct {
 
 type IBSCBSNode struct {
 	Dest             DestNode `xml:"http://www.sped.fazenda.gov.br/nfse dest"`
+	FinNFSe          string   `xml:"http://www.sped.fazenda.gov.br/nfse finNFSe"`
 	CIndOp           string   `xml:"http://www.sped.fazenda.gov.br/nfse cIndOp"`
 	CLocalidadeIncid string   `xml:"http://www.sped.fazenda.gov.br/nfse cLocalidadeIncid"`
 	XLocalidadeIncid string   `xml:"http://www.sped.fazenda.gov.br/nfse xLocalidadeIncid"`

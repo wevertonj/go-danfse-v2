@@ -2,6 +2,7 @@ package danfse_test
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"regexp"
@@ -16,12 +17,12 @@ import (
 )
 
 // pdfText renderiza o XML e extrai o texto via pdftotext (pula se ausente).
-func pdfText(t *testing.T, xmlData []byte) string {
+func pdfText(t *testing.T, xmlData []byte, eventos ...[]byte) string {
 	t.Helper()
 	if _, err := exec.LookPath("pdftotext"); err != nil {
 		t.Skip("pdftotext indisponível")
 	}
-	pdf, err := danfse.NewDanfseRenderer().Render(xmlData)
+	pdf, err := danfse.NewDanfseRenderer().Render(xmlData, eventos...)
 	require.NoError(t, err)
 	f, err := os.CreateTemp(t.TempDir(), "danfse-*.pdf")
 	require.NoError(t, err)
@@ -31,6 +32,28 @@ func pdfText(t *testing.T, xmlData []byte) string {
 	out, err := exec.Command("pdftotext", "-layout", f.Name(), "-").Output()
 	require.NoError(t, err)
 	return string(out)
+}
+
+// pdfRawText extrai o texto na ordem do fluxo de conteúdo, sem reconstruir
+// linhas. É o que enxerga a marca d'água: o agrupamento de palavras do poppler
+// só trata rotações múltiplas de 90°, então o carimbo diagonal sai picotado no
+// modo -layout e uma letra por linha no -raw. As quebras são removidas para que
+// a busca enxergue a palavra inteira.
+func pdfRawText(t *testing.T, xmlData []byte, eventos ...[]byte) string {
+	t.Helper()
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		t.Skip("pdftotext indisponível")
+	}
+	pdf, err := danfse.NewDanfseRenderer().Render(xmlData, eventos...)
+	require.NoError(t, err)
+	f, err := os.CreateTemp(t.TempDir(), "danfse-*.pdf")
+	require.NoError(t, err)
+	_, err = f.Write(pdf)
+	require.NoError(t, err)
+	require.NoError(t, f.Close())
+	out, err := exec.Command("pdftotext", "-raw", f.Name(), "-").Output()
+	require.NoError(t, err)
+	return strings.ReplaceAll(string(out), "\n", "")
 }
 
 // TestRenderer_SemValidadeJuridica_DependeDoTpAmb garante que o aviso
@@ -120,12 +143,12 @@ type palavra struct {
 // pdfWords extrai as palavras do PDF com coordenadas via `pdftotext -bbox`.
 // Diferente de `-layout`, o bbox revela sobreposição e transbordo: o texto
 // invasor sai igual no modo layout, mas com xMax fora da coluna.
-func pdfWords(t *testing.T, xmlData []byte) []palavra {
+func pdfWords(t *testing.T, xmlData []byte, eventos ...[]byte) []palavra {
 	t.Helper()
 	if _, err := exec.LookPath("pdftotext"); err != nil {
 		t.Skip("pdftotext indisponível")
 	}
-	pdf, err := danfse.NewDanfseRenderer().Render(xmlData)
+	pdf, err := danfse.NewDanfseRenderer().Render(xmlData, eventos...)
 	require.NoError(t, err)
 	f, err := os.CreateTemp(t.TempDir(), "danfse-*.pdf")
 	require.NoError(t, err)
@@ -299,10 +322,9 @@ func linhaEm(palavras []palavra, y float64) string {
 // (-)". O repo já fazia isso em 47 campos e deixava ~15 em branco — o campo em
 // branco não se distingue de um campo que o emissor esqueceu de renderizar.
 //
-// Fora do alcance da nota 12, e por isso ausentes da tabela: o canhoto (DATA
+// Fora do alcance da nota 12, e por isso ausente da tabela: o canhoto (DATA
 // CIENTIFICAÇÃO e IDENTIFICAÇÃO E ASSINATURA), em branco de propósito para
-// preenchimento à mão, e a célula EMITENTE DA NFS-e, que hoje não tem valor
-// algum ligado ao XML — campo não implementado é outro problema, não nota 12.
+// preenchimento à mão.
 func TestRenderer_CamposSemInformacao(t *testing.T) {
 	minimo, err := os.ReadFile("testdata/mock_danfse_minimo.xml")
 	require.NoError(t, err)
@@ -323,6 +345,9 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 			{"NÚMERO", 3.05, "número da DPS"},
 			{"SÉRIE", 3.05, "série da DPS"},
 			{"DATA", 3.05, "data e hora da emissão da DPS"},
+			{"EMITENTE", 3.72, "emitente da NFS-e"},
+			{"SITUAÇÃO", 3.72, "situação da NFS-e"},
+			{"FINALIDADE", 3.72, "finalidade da emissão"},
 			{"CNPJ", 4.41, "CNPJ do prestador"},
 			{"Indicador", 4.41, "inscrição municipal do prestador"},
 			{"Telefone", 4.41, "telefone do prestador"},
@@ -356,6 +381,123 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 		assert.Equal(t, "PRESTADOR", valorAbaixo(t, palavras, "Nome", 5.05))
 		assert.Equal(t, "Município: São Paulo / SP", linhaEm(palavras, 0.40))
 		assert.Equal(t, "Ambiente Gerador: 2", linhaEm(palavras, 0.81))
+	})
+}
+
+// TestRenderer_MarcaDagua cobre o item 2.5 da NT 008/2026 v1.02: cancelamento
+// (2.5.1) e substituição (2.5.2) carimbam o DANFSe na diagonal, em cinza K35 e
+// corpo mínimo de 50 pt. A situação não está no XML da NFS-e — o cStat nunca
+// muda depois da emissão — e vem dos documentos de evento vinculados à nota.
+func TestRenderer_MarcaDagua(t *testing.T) {
+	mock, err := os.ReadFile("testdata/mock_danfse.xml")
+	require.NoError(t, err)
+	cancelamento, err := os.ReadFile("testdata/evento_cancelamento.xml")
+	require.NoError(t, err)
+	substituicao, err := os.ReadFile("testdata/evento_substituicao.xml")
+	require.NoError(t, err)
+
+	t.Run("should stamp CANCELADA when a cancellation event is attached", func(t *testing.T) {
+		assert.Contains(t, pdfRawText(t, mock, cancelamento), "CANCELADA")
+	})
+
+	t.Run("should stamp SUBSTITUÍDA when a replacement event is attached", func(t *testing.T) {
+		assert.Contains(t, pdfRawText(t, mock, substituicao), "SUBSTITUÍDA")
+	})
+
+	t.Run("should leave a note with no events unstamped", func(t *testing.T) {
+		texto := pdfRawText(t, mock)
+
+		assert.NotContains(t, texto, "CANCELADA")
+		assert.NotContains(t, texto, "SUBSTITUÍDA")
+	})
+
+	t.Run("should lay the watermark across the page diagonal", func(t *testing.T) {
+		// Nenhum texto do DANFSe passa de 0,50 cm de altura; o que sobra desse
+		// filtro só pode ser o carimbo (picotado pelo poppler, ver pdfRawText).
+		var xMin, yMin, xMax, yMax float64
+		for _, p := range pdfWords(t, mock, cancelamento) {
+			if p.xMax-p.xMin < 2.0 || p.yMax-p.yMin < 1.0 {
+				continue
+			}
+			if xMax == 0 {
+				xMin, yMin, xMax, yMax = p.xMin, p.yMin, p.xMax, p.yMax
+				continue
+			}
+			xMin, yMin = math.Min(xMin, p.xMin), math.Min(yMin, p.yMin)
+			xMax, yMax = math.Max(xMax, p.xMax), math.Max(yMax, p.yMax)
+		}
+		require.NotZero(t, xMax, "a marca d'água deve sair no texto extraível do PDF")
+
+		// Texto na diagonal ocupa largura E altura; na horizontal, a altura seria
+		// a de uma linha só.
+		assert.Greater(t, xMax-xMin, 10.0, "deve atravessar a página na horizontal")
+		assert.Greater(t, yMax-yMin, 10.0, "deve atravessar a página na vertical")
+
+		// Centrado na área útil (0,15–20,85 cm × 0,15–29,55 cm).
+		assert.InDelta(t, 10.50, (xMin+xMax)/2, 2.0)
+		assert.InDelta(t, 14.85, (yMin+yMax)/2, 2.0)
+	})
+
+	t.Run("should print the watermark under the content, not over it", func(t *testing.T) {
+		// No modelo da NT os campos e os fundos cinza aparecem por cima do
+		// carimbo. Como o -raw devolve o texto na ordem do fluxo de conteúdo, e
+		// essa é a ordem de desenho, a marca vir antes do primeiro texto do
+		// DANFSe prova que ela ficou por baixo. Extrair texto não prova nada
+		// sobre cobertura: o pdftotext lê igual o que está soterrado.
+		raw := pdfRawText(t, mock, cancelamento)
+
+		marca := strings.Index(raw, "CANCELADA")
+		primeiroCampo := strings.Index(raw, "DANFSe v2.0")
+		require.NotEqual(t, -1, marca)
+		require.NotEqual(t, -1, primeiroCampo)
+		assert.Less(t, marca, primeiroCampo,
+			"a marca d'água deve ser desenhada antes do conteúdo, para ficar sob ele")
+	})
+
+	t.Run("should fail when the event belongs to another NFS-e", func(t *testing.T) {
+		outraNota := []byte(strings.Replace(string(cancelamento),
+			"<chNFSe>355030826048BJSEBRKWX5Z541700000000000459123847291</chNFSe>",
+			"<chNFSe>355030826048BJSEBRKWX5Z541700000000000459999847291</chNFSe>", 1))
+
+		pdfBytes, err := danfse.NewDanfseRenderer().Render(mock, outraNota)
+
+		require.Error(t, err, "should not stamp this DANFSe with another note's event")
+		assert.Nil(t, pdfBytes)
+		assert.Contains(t, err.Error(), "chave")
+	})
+}
+
+// TestRenderer_CamposDeStatus cobre o bloco EMITENTE / SITUAÇÃO / FINALIDADE,
+// que saía fixo em "1 - Normal" (e sem valor algum na primeira célula). A NT
+// 008/2026 v1.02 (tabela 2.4.5) liga as três células a tpEmit, cStat e finNFSe
+// e manda imprimir a descrição da opção prevista no leiaute.
+func TestRenderer_CamposDeStatus(t *testing.T) {
+	mock, err := os.ReadFile("testdata/mock_danfse.xml")
+	require.NoError(t, err)
+
+	t.Run("should describe the issuer, the status and the purpose from the XML", func(t *testing.T) {
+		// O mock traz tpEmit=1 e cStat=100; finNFSe não existe nele, então cai na
+		// nota 12 (traço), coberta por TestRenderer_CamposSemInformacao.
+		palavras := pdfWords(t, mock)
+
+		assert.Equal(t, "Prestador", valorAbaixo(t, palavras, "EMITENTE", 3.72))
+		assert.Equal(t, "NFS-e", valorAbaixo(t, palavras, "SITUAÇÃO", 3.72),
+			"primeira palavra de \"NFS-e Gerada\"")
+		assert.Contains(t, pdfText(t, mock), "NFS-e Gerada")
+	})
+
+	t.Run("should follow the codes the XML declares", func(t *testing.T) {
+		outro := strings.Replace(string(mock), "<tpEmit>1</tpEmit>", "<tpEmit>2</tpEmit>", 1)
+		outro = strings.Replace(outro, "<cStat>100</cStat>", "<cStat>103</cStat>", 1)
+		outro = strings.Replace(outro, "<cLocEmi>3550308</cLocEmi>",
+			"<cLocEmi>3550308</cLocEmi><IBSCBS><finNFSe>0</finNFSe></IBSCBS>", 1)
+
+		texto := pdfText(t, []byte(outro))
+
+		assert.Contains(t, texto, "Tomador")
+		assert.Contains(t, texto, "NFS-e Avulsa")
+		assert.Contains(t, texto, "NFS-e regular")
+		assert.NotContains(t, texto, "1 - Normal", "o valor fixo do exemplo deve ter sumido")
 	})
 }
 
