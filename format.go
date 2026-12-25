@@ -1,22 +1,39 @@
 package danfse
 
-import (
-	"fmt"
-	"strconv"
-	"strings"
-)
+import "fmt"
+
+// isDigits reports whether s is made only of ASCII digits, at least one. Every
+// byte of such a text is a whole character, so it can be sliced by position.
+func isDigits(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return s != ""
+}
+
+// isCNPJ accepts the alphanumeric CNPJ, whose letters are uppercase.
+func isCNPJ(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if (s[i] < '0' || s[i] > '9') && (s[i] < 'A' || s[i] > 'Z') {
+			return false
+		}
+	}
+	return len(s) == 14
+}
 
 func formatDoc(doc string) string {
-	if len(doc) == 14 {
+	if isCNPJ(doc) {
 		return fmt.Sprintf("%s.%s.%s/%s-%s", doc[0:2], doc[2:5], doc[5:8], doc[8:12], doc[12:14])
-	} else if len(doc) == 11 {
+	} else if len(doc) == 11 && isDigits(doc) {
 		return fmt.Sprintf("%s.%s.%s-%s", doc[0:3], doc[3:6], doc[6:9], doc[9:11])
 	}
 	return doc
 }
 
 func formatCEP(cep string) string {
-	if len(cep) == 8 {
+	if len(cep) == 8 && isDigits(cep) {
 		return fmt.Sprintf("%s.%s-%s", cep[0:2], cep[2:5], cep[5:8])
 	}
 	return cep
@@ -94,25 +111,14 @@ func formatTpSusp(code string) string {
 	}
 }
 
+// formatCurrency prints an amount in reais. A text that is not a valid amount
+// comes back as received, so that it is never shown as a different value.
 func formatCurrency(val string) string {
-	if val == "" || val == "-" {
+	cents, present, err := parseCents(val)
+	if err != nil || !present {
 		return val
 	}
-	f, err := strconv.ParseFloat(val, 64)
-	if err != nil {
-		return val
-	}
-	parts := strings.Split(fmt.Sprintf("%.2f", f), ".")
-	intPart := parts[0]
-	decPart := parts[1]
-	var withSeps string
-	for i, c := range intPart {
-		if i > 0 && (len(intPart)-i)%3 == 0 {
-			withSeps += "."
-		}
-		withSeps += string(c)
-	}
-	return "R$ " + withSeps + "," + decPart
+	return formatCents(cents)
 }
 
 // ufByIBGEPrefix mapeia os dois primeiros dígitos do código IBGE do município
@@ -129,7 +135,7 @@ var ufByIBGEPrefix = map[string]string{
 // ufFromIBGE deriva a sigla da UF a partir do código IBGE do município (7 dígitos);
 // retorna "" quando o código é inválido ou desconhecido.
 func ufFromIBGE(cMun string) string {
-	if len(cMun) < 2 {
+	if len(cMun) != 7 || !isDigits(cMun) {
 		return ""
 	}
 	return ufByIBGEPrefix[cMun[:2]]
@@ -201,13 +207,16 @@ func formatTpRetPisCofins(code string) string {
 }
 
 func formatTribNac(code string) string {
-	if len(code) == 6 {
+	if len(code) == 6 && isDigits(code) {
 		return code[0:2] + "." + code[2:4] + "." + code[4:6]
 	}
 	return code
 }
 
 func formatPhone(p string) string {
+	if !isDigits(p) {
+		return p
+	}
 	if len(p) == 10 {
 		return fmt.Sprintf("(%s) %s-%s", p[0:2], p[2:6], p[6:10])
 	} else if len(p) == 11 {
