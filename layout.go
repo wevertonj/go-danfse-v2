@@ -59,6 +59,7 @@ const (
 	headerTitleTop     = 0.35
 	headerTitleStep    = 0.30
 	headerTitleWidth   = 10.19
+	municipalityStep   = 0.32 // two lines in the 0.64 of the field
 	generatorTop       = 0.97
 	environmentTypeTop = 1.22
 

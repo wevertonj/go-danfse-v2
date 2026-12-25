@@ -41,7 +41,7 @@ func TestRenderer_SemValidadeJuridica_DependeDoTpAmb(t *testing.T) {
 		require.NotEqual(t, string(prod), padded)
 		text := pdfText(t, []byte(padded))
 		assert.Contains(t, text, "SEM VALIDADE JURÍDICA")
-		assert.Contains(t, text, "Tipo de Ambiente: 2")
+		assert.Contains(t, text, "Tipo de Ambiente: Homologação")
 	})
 }
 
@@ -276,7 +276,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 			"o município do emitente sem xLocEmi mantém o formato da NT 2.4.5")
 		assert.Equal(t, "Ambiente Gerador: -", cellAt(palavras, 0.97, 15.62, 21))
 
-		assert.Equal(t, "Tipo de Ambiente: 1", cellAt(palavras, 1.22, 15.62, 21))
+		assert.Equal(t, "Tipo de Ambiente: Produção", cellAt(palavras, 1.22, 15.62, 21))
 	})
 
 	t.Run("should keep the informed values instead of dashing them out", func(t *testing.T) {
@@ -286,7 +286,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 		assert.Equal(t, "459123", valorAbaixo(t, palavras, "NÚMERO", 2.34))
 		assert.Equal(t, "PRESTADOR", valorAbaixo(t, palavras, "Nome", 5.06))
 		assert.Equal(t, "Município: São Paulo / SP", cellAt(palavras, 0.30, 15.62, 21))
-		assert.Equal(t, "Ambiente Gerador: 2", cellAt(palavras, 0.97, 15.62, 21))
+		assert.Equal(t, "Ambiente Gerador: Sefin Nacional NFS-e", cellAt(palavras, 0.97, 15.62, 21))
 	})
 }
 
@@ -359,7 +359,7 @@ func TestRenderer_MarcaDagua(t *testing.T) {
 		raw := pdfRawText(t, mock, cancelamento)
 
 		marca := strings.Index(raw, "CANCELADA")
-		primeiroCampo := strings.Index(raw, "DANFSe v2.0")
+		primeiroCampo := strings.Index(raw, "DANFSe v2.1")
 		require.NotEqual(t, -1, marca)
 		require.NotEqual(t, -1, primeiroCampo)
 		assert.Less(t, marca, primeiroCampo,

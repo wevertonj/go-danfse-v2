@@ -335,9 +335,9 @@ func TestAdoptOlderNames_Invoice(t *testing.T) {
 	// The sums are of the text without white space, whose amount pdftotext
 	// decides. A change of what the page shows has to update them.
 	for name, sum := range map[string]string{
-		"mock_danfse_minimo.xml":        "dfd0bfccec461f3d64bb74043b65d0f4f772b53c748ffffe7ef5cac62a11d4a4",
-		"mock_danfse.xml":               "42df78681629218cf7c3c419c5cf71b4d1da638bd2d94210e75fdeec64df8e42",
-		"mock_danfse_textos_longos.xml": "ece81a4de7e34d3a8d4c75d93fd7a9927b4fdbf3d77e7788fb30a3de6453a1e1",
+		"mock_danfse_minimo.xml":        "90e631d545b78d55cf68d39beabd5b0843102f2253eae2e3c5b145dc5a8016f5",
+		"mock_danfse.xml":               "e439e3931b4c8555bf6eb724d0b20cef86c7ae3ff14d627a70a8093b990fd680",
+		"mock_danfse_textos_longos.xml": "93537b66b31c6eb0ab4e6cae0ab18d1da81e5995b107d78eb624efbec3ca70c3",
 	} {
 		t.Run("should keep the text of the page of "+name+" (C19)", func(t *testing.T) {
 			t.Parallel()
