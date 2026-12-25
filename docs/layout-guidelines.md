@@ -1,6 +1,6 @@
 # Diretrizes de Leiaute do DANFSe
 
-Este documento descreve as medidas, posicionamento, cores e tipografia usadas na geração do PDF do DANFSe. A implementação de referência está em `danfse_renderer.go`.
+> Medidas, posicionamento, cores e tipografia do PDF do DANFSe. Implementação de referência: `danfse_renderer.go` (página) e `block_*.go` (blocos).
 
 ## Página
 
@@ -21,7 +21,7 @@ Conversão de medidas usada internamente:
 
 ## Seções e Posicionamento Vertical
 
-O grid é **fixo até a descrição do serviço**: acima de Y = 14,43 toda seção tem Y constante em `danfse_renderer.go`. A descrição do serviço é o único campo elástico de coluna (1 → 8 linhas); cada linha além da primeira desloca em `Δ = (linhas − 1) × passoLinha` tudo entre 14,43 e o canhoto — os Y da tabela abaixo marcados com `+ Δ` são o **grid base** (`dy()` no renderer). O canhoto não desloca.
+O grid é **fixo até a descrição do serviço**: acima de Y = 14,43 toda seção tem Y constante no arquivo do bloco (`block_*.go`). A descrição do serviço é o único campo elástico de coluna (1 → 8 linhas); cada linha além da primeira desloca em `Δ = (linhas − 1) × passoLinha` tudo entre 14,43 e o canhoto — os Y da tabela abaixo marcados com `+ Δ` são o **grid base** (`dy()` no renderer). O canhoto não desloca.
 
 | Y da divisória (cm) | Y do título (cm) | Seção |
 |---|---|---|
@@ -50,8 +50,9 @@ O grid é **fixo até a descrição do serviço**: acima de Y = 14,43 toda seç�
 - **Dimensões:** 20,40 × 1,17 cm, origem (0,30; 0,30).
 - **Logo:** alinhado à esquerda, largura fixa de 4,00 cm, altura proporcional (max 1,16 cm), centralizado verticalmente na faixa de 1,16 cm; origem X = 0,49 cm.
 - **Título central:** fonte `LiberationSans-Bold` 9 pt — "DANFSe v2.0" e "Documento Auxiliar da NFS-e", centralizados na faixa X de 5,41–15,60 cm.
-- **Aviso de homologação:** exibido apenas quando `ambGer = "2"`, texto "NFS-e SEM VALIDADE JURÍDICA" em vermelho `RGB(255, 0, 0)`, fonte `LiberationSans-Bold` 9 pt.
-- **Metadados (canto direito):** fonte `LiberationSans` 8 pt (município/UF) e 6 pt (ambiente gerador, tipo de ambiente), iniciando em X = 15,62 cm.
+- **Aviso de homologação:** exibido apenas quando `tpAmb = "2"` (homologação; `1` é produção), texto "NFS-e SEM VALIDADE JURÍDICA" em vermelho `RGB(255, 0, 0)`, fonte `LiberationSans-Bold` 9 pt.
+- **Metadados (canto direito):** fonte `LiberationSans` 8 pt (município/UF) e 6 pt (ambiente gerador, tipo de ambiente), iniciando em X = 15,62 cm. Os dois ambientes saem com o código do XML.
+- **Ambiente gerador (`ambGer`):** diz quem gerou a NFS-e, `1` = Prefeitura e `2` = Sistema Nacional da NFS-e. Não indica homologação: vale `2` também em produção.
 
 ---
 
@@ -94,6 +95,17 @@ Campos de bloco (`MultiCell`) usam `limitLines`: o gopdf descarta em silêncio a
 
 > A referência de 77 caracteres da tabela 2.4.5 pressupõe Microsoft Sans Serif. Em Liberation Sans e caixa alta — como os nomes empresariais chegam no XML — 77 caracteres medem ~11,1 cm e estouram os 10,19 cm do campo; por isso o corte é sempre por largura medida.
 
+### Preparação do texto
+
+Todo texto da nota passa por `sanitizeText` (`text.go`) antes de ser medido:
+
+| Regra | Valor |
+|---|---|
+| Espaços, tabulações e quebras de linha | viram um espaço só; pontas aparadas |
+| Caracteres invisíveis (controle e formatação) e seletores de variação | removidos |
+| Teto por campo | `maxTextChars` = 2.000 caracteres, já com as reticências |
+| Caractere que a fonte não tem | `missingGlyph` = `□` (`pdfwriter.go`), trocado antes de medir |
+
 ---
 
 ## Campos sem Informação
@@ -104,7 +116,7 @@ Base normativa: NT 008/2026 v1.02, **nota 12 do item 2.4.5** — "os campos sem 
 |---|---|
 | Preenchimento | `traco` = `-` (`fit.go`) |
 | Ponto único | `ouTraco` dentro do `fitCell` — cobre os 89 campos de conteúdo variável de uma vez |
-| Conteúdo só de espaços | conta como ausente (imprime igual a campo vazio) |
+| Conteúdo só de espaços ou de caracteres invisíveis | conta como ausente (imprime igual a campo vazio) |
 | Ordem | traço **antes** do truncamento: a nota 12 trata do dado que faltou no XML; o que não coube leva reticências (item 2.1) |
 | Células que juntam rótulo e valor | `Município: <valor> / <UF>`, `Ambiente Gerador: <valor>` e `Tipo de Ambiente: <valor>` chamam `ouTraco` no valor antes de compor — passar a célula inteira ao `fitCell` nunca dispararia a regra, porque o rótulo já a torna não vazia |
 | Bloco de informações complementares | vazio → traço em `Cell`; com texto → `MultiCell` + `limitLines` |
@@ -124,7 +136,7 @@ Fixture da regra: `testdata/mock_danfse_minimo.xml` (só chave de acesso, munic�
 
 Base normativa: NT 008/2026 v1.02, item 2.1 — mais de uma linha é permitido ("desde que a leitura possa ser feita de forma clara") e os tamanhos do 2.4.5 não são obrigatórios. Só dois campos têm orçamento da NT acima de 1 linha; todos os demais truncam em 1 linha via `fitCell`.
 
-| Campo | Orçamento da NT | Linhas | Regra (`fit.go` + `danfse_renderer.go`) |
+| Campo | Orçamento da NT | Linhas | Regra (`fit.go`, `block_service.go`, `block_complementary.go`) |
 |---|---|---|---|
 | Descrição do serviço (`xDescServ`) | 1.297 chars | 1 → `maxLinhasDescServ` = 8 | `SplitText` conta as linhas; acima de 8, `limitLines` corta com `...`; `Δ = (linhas − 1) × passoLinha` desloca tudo entre 14,43 e o canhoto |
 | Informações complementares (`xOutInf`) | 1.997 chars | `linhasInfoCompl(Δ)`: 23 − linhas extras da descrição, nunca < `minLinhasInfoCompl` = 12 | `Rect` de 20,00 cm × (28,10 − 0,05 − (22,68 + Δ)); recebe o saldo do pool quando a descrição encolhe |
@@ -158,7 +170,7 @@ Base normativa: NT 008/2026 v1.02, tabela 2.4.5 — as três células da faixa Y
 
 Base normativa: NT 008/2026 v1.02, itens **2.5.1** e **2.5.2** — "marca d'água […] disposta na diagonal, impressa em formato normal, com tamanho mínimo de cinquenta (50) pontos, fonte Arial e em cinza (K35)".
 
-| Parâmetro | Valor (`danfse_renderer.go`) |
+| Parâmetro | Valor (`situacao.go`) |
 |---|---|
 | Texto | `CANCELADA` ou `SUBSTITUÍDA` |
 | Ângulo | `marcaDaguaAngulo` = 45° (diagonal ascendente, como o modelo da NT) |
@@ -167,13 +179,14 @@ Base normativa: NT 008/2026 v1.02, itens **2.5.1** e **2.5.2** — "marca d'águ
 | Centro | (10,50; 14,85) cm — centro da área útil; `marcaDaguaCentroFonte` = 0,54 do corpo desce o topo da célula até o meio das maiúsculas |
 | Ordem de desenho | **primeiro de tudo**, logo após as fontes: no modelo da NT os campos e os fundos cinza são impressos por cima do carimbo |
 
-A situação **não vem do XML da NFS-e** — ela chega pelos documentos de evento passados ao `Render` (ver `docs/api.md`). O `Render` falha se um evento for ilegível, não tiver `chNFSe` ou pertencer a outra nota.
+A situação **não vem do XML da NFS-e** — ela chega pelos documentos de evento passados ao `Render` (ver `docs/api.md`). O `Render` falha se um evento for ilegível, não tiver `chNFSe`, pertencer a outra nota, for de tipo desconhecido ou trouxer elemento que o leiaute não prevê.
 
 ---
 
 ## Chave de Acesso e QR Code
 
 - **Rótulo:** `LiberationSans-Bold` 7 pt, Y = 1,55 cm, X = 0,40 cm.
+- **Origem:** `Id` de `infNFSe`, sem o prefixo `NFS`. Só é desenhada depois de conferida: 50 caracteres, algarismos em todas as posições e letras maiúsculas só nas posições 10 a 23 e 46 a 49. O dígito verificador não é conferido.
 - **Chave (texto):** `LiberationSans` 7 pt, Y = 1,90 cm.
 - **QR Code:** 1,90 × 1,90 cm, origem (17,48; 1,60), sem borda, resolução 256 px. URL de consulta: `https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=<chave>`.
 - **Texto de autenticidade:** `LiberationSans` 6 pt, linhas em Y = 3,65 / 3,85 / 4,05 cm, X = 15,62 cm.
@@ -190,7 +203,7 @@ A situação **não vem do XML da NFS-e** — ela chega pelos documentos de even
 | Metadados de cabeçalho | `LiberationSans` | 6–8 pt |
 | Título principal | `LiberationSans-Bold` | 9 pt |
 
-Arquivos de fonte esperados (configuráveis via `NewDanfseRenderer`):
+Arquivos de fonte, embutidos no binário via `//go:embed`:
 - `fonts/LiberationSans-Regular.ttf`
 - `fonts/LiberationSans-Bold.ttf`
 
@@ -247,7 +260,9 @@ As células de título das seções principais recebem fundo cinza aplicado **an
 
 - NT 008/2026 **v1.02** (14/07/2026) — Sefin Nacional: `https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-20260714-v1-02.pdf`
 - Leiaute XML NFS-e v1.01 — XSD oficial no portal nacional da NFS-e.
-- `danfse_renderer.go` — implementação de referência.
+- `danfse_renderer.go`, `block_*.go`: implementação de referência.
+- `text.go`: saneamento do texto antes de medir e desenhar.
+- `pdfwriter.go`: acesso ao gopdf, erro de desenho e caractere ausente da fonte.
 - `fit.go` — truncamento por largura (`truncText`, `fitCell`, `limitLines`) e alocação dos campos elásticos (`linhasInfoCompl`, `passoLinha`, `maxLinhasDescServ`).
 
 ---
@@ -257,11 +272,11 @@ As células de título das seções principais recebem fundo cinza aplicado **an
 | Vetor | Mitigação no contexto |
 |---|---|
 | Injeção via conteúdo do XML | todo texto do XML entra como **conteúdo** do PDF (`Cell`/`MultiCell`), nunca como estrutura ou ação; o gopdf escapa os literais de string do content stream |
-| XXE / expansão de entidades no parse | `encoding/xml` da stdlib não resolve entidades externas nem DTD; não trocar por parser que resolva |
+| XXE / expansão de entidades no parse | DTD é recusada antes da leitura (`guardXML`), e `encoding/xml` da stdlib não resolve entidades externas; não trocar por parser que resolva |
 | Supressão indevida de dado fiscal | o truncamento **sempre** marca o corte com `...` (NT, item 2.1); nunca cortar em silêncio — o leitor precisa saber que o campo continua |
-| Chave de acesso não validada na URL do QR | a chave vai concatenada em `https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=<chave>` sem validação de formato — ver `T4.5` do plano |
+| Chave de acesso adulterada na URL do QR | `parseAccessKey` (`key.go`) recusa chave fora do formato antes de qualquer desenho, e `verificationURL` ainda a escapa com `url.QueryEscape` |
 | Dados inventados no documento | UF ausente e não derivável **aborta** o `Render` (issue #1); é proibido preencher campo fiscal com valor padrão fabricado |
-| Nota cancelada impressa como válida | evento ilegível, sem `chNFSe` ou de outra NFS-e **aborta** o `Render` em vez de ser descartado em silêncio: um DANFSe sem o carimbo do item 2.5 circula como se a nota ainda valesse |
+| Nota cancelada impressa como válida | evento ilegível, sem `chNFSe`, de outra NFS-e ou de tipo desconhecido **aborta** o `Render` em vez de ser descartado em silêncio: um DANFSe sem o carimbo do item 2.5 circula como se a nota ainda valesse |
 | Carimbo de cancelamento aplicado à nota errada | o `chNFSe` de cada evento é comparado com a chave da NFS-e antes de qualquer marca d'água |
 | Menor privilégio | o renderer não lê disco nem rede: fontes e logo são embutidos via `go:embed`; a entrada é só o `[]byte` do XML |
 
@@ -285,3 +300,4 @@ As células de título das seções principais recebem fundo cinza aplicado **an
 | `pdftotext` só agrupa palavras em rotações múltiplas de 90° | a marca d'água a 45° sai picotada no `-layout` (`AN`, `C`, `EL`, …) e uma letra por linha no `-raw`; teste que procure `CANCELADA` no `-layout` falha em falso | usar `-raw` e remover as quebras (helper `pdfRawText`) |
 | Extrair texto **não** prova cobertura visual | o `pdftotext` lê igual o que está soterrado: mover a marca d'água para o fim do fluxo passaria em qualquer teste de conteúdo | a ordem do `-raw` é a ordem de desenho — asseverar que a marca aparece **antes** do primeiro texto do DANFSe |
 | `chSubstda` (`infDPS/subst`) parece o gatilho natural de `SUBSTITUÍDA` | ele fica na NFS-e **substituta**, apontando para a substituída: carimbaria a nota errada | a substituição vem do evento `e105102`; o `chSubstda` pertence às informações complementares (nota 7 do item 2.4.5, ainda não implementada) |
+| Desenho com `gopdf` fora do `pageWriter` | erro se perde e o documento sai incompleto | desenhar só por `pageWriter` (`pdfwriter.go`), que devolve o erro com o nome do bloco |

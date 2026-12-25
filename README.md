@@ -70,17 +70,49 @@ O cancelamento e a substituição não estão no XML da NFS-e — são documento
 pdfBytes, err := renderer.Render(xmlData, xmlEventoCancelamento)
 ```
 
+`Render` devolve erro, e nenhum documento, quando um evento é de outra nota, está em branco ou é de um tipo que a biblioteca não conhece. A lista de tipos está em [docs/api.md](docs/api.md#eventos-e-marca-dágua).
+
+## 🔒 O que a biblioteca não verifica
+
+O PDF gerado não prova que a nota é autêntica. Antes de chamar `Render`, quem integra confere:
+
+| Não verificado | Consequência |
+|---|---|
+| Assinatura digital da NFS-e e dos eventos | XML alterado depois de assinado é desenhado normalmente |
+| Existência e autorização da nota na Sefin Nacional | XML que nunca foi autorizado gera um DANFSe |
+| Autenticidade e registro dos eventos | A marca d'água sai com base só no conteúdo do XML recebido, inclusive num `pedRegEvento` ainda não aceito |
+| Validade contra o XSD | Só são recusados os casos listados em [docs/api.md](docs/api.md#recusas) |
+| Dígito verificador da chave de acesso | Só o formato da chave é conferido |
+| Coerência dos valores | Base, alíquota, retenções e total são impressos como vieram, sem conferir se fecham |
+
+## 🚧 Limites e recusas
+
+Documento fora destes limites é recusado com um erro que informa o limite:
+
+| Entrada | Limite |
+|---|---|
+| XML da NFS-e | 4 MiB |
+| XML de cada evento | 256 KiB |
+| Eventos por chamada | 100 |
+| Elementos um dentro do outro | 64 níveis |
+
+* `ParseXML` confere a estrutura do XML: limites, raiz e namespace, DTD, elemento ou atributo repetido e texto misturado a elementos. Os valores voltam como vieram.
+* `Render` confere a estrutura e também a chave de acesso, os valores, o tipo de ambiente (`tpAmb`) e os eventos.
+* Texto com mais de 2.000 caracteres, ou maior que o espaço do campo, sai cortado com reticências (`...`). Caractere que a fonte embutida não tem sai como `□`.
+
+A lista completa, com as mensagens, está em [docs/api.md](docs/api.md#recusas).
+
 ## 🔌 Integração
 
 A biblioteca não interage com o sistema de arquivos após sua distribuição, pois as fontes de texto (Liberation Sans) e a logo obrigatória oficial são embutidos no binário (`//go:embed`).
 
 1. Instancie o `DanfseRenderer` na inicialização do serviço.
-2. Forneça o `[]byte` do XML autorizado recebido em sua aplicação para o método `Render()`.
+2. Confira a origem e a assinatura do XML e forneça o `[]byte` dele ao método `Render()`.
 3. O payload `[]byte` do PDF gerado pode ser trafegado diretamente para APIs de email, storages de nuvem (S3) ou repassado ao cliente HTTP, dispensando alocação em disco.
 
 ## 🛠️ Testes
 
-Usando os mocks embarcados no projeto:
+Os testes exigem o pacote `poppler-utils` (`pdftotext` e `pdfimages`); sem ele, falham. Usando os mocks embarcados no projeto:
 
 ```bash
 go test ./...
