@@ -219,6 +219,7 @@ func TestFormatPercent(t *testing.T) {
 		{"the whole", "100.00", "100,00%"},
 		{"a thousand", "1234.56", "1.234,56%"},
 		{"a value that float64 rounds", "90071992547409.93", "90.071.992.547.409,93%"},
+		{"the largest value of the layout", "999999999999999.99", "999.999.999.999.999,99%"},
 		{"an absent value as received", "", ""},
 		{"a word as received", "NaN", "NaN"},
 		{"an exponent as received", "1e5", "1e5"},

@@ -258,6 +258,34 @@ func TestAdoptOlderNames_Documents(t *testing.T) {
 	}
 }
 
+func TestAdoptOlderNames_AlternativeDeductions(t *testing.T) {
+	t.Parallel()
+	const deduction, adjustment = declaration + "valores/vDedRed/", declaration + "valores/vAjusteBC/"
+	older := map[string]string{
+		deduction + "pDR": "1.01", deduction + "vDR": "20.02", deduction + "documentos/docDedRed[1]/tpDedRed": "99",
+	}
+	kept := map[string]string{
+		adjustment + "pAjusteBCISSQN": "1.01", adjustment + "documentos/docAjusteBC[1]/tpAjusteBC": "99",
+	}
+
+	// Neither an equal amount nor a zero changes which one is adopted.
+	for _, amount := range []string{"300.03", "20.02", "0.00"} {
+		t.Run("should adopt all but the declared amount beside a calculated one of "+amount+" (C18, C19)", func(t *testing.T) {
+			t.Parallel()
+			calculated := map[string]string{"infNFSe/valores/vCalcDR": amount}
+			adopted := map[string]string{"infNFSe/valores/vCalcAjusteBCISSQN": amount}
+			assert.Equal(t, textsOf(older, kept, calculated, adopted), readTexts(t, documentOf(older, calculated)))
+		})
+	}
+
+	t.Run("should adopt the declared amount beside a blank calculated one (C11, C19)", func(t *testing.T) {
+		t.Parallel()
+		blank := map[string]string{"infNFSe/valores/vCalcDR": blankText}
+		adopted := map[string]string{adjustment + "vAjusteBCISSQN": "20.02"}
+		assert.Equal(t, textsOf(older, kept, adopted), readTexts(t, documentOf(older, blank)))
+	})
+}
+
 func TestAdoptOlderNames_Invoice(t *testing.T) {
 	t.Parallel()
 

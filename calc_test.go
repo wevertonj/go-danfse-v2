@@ -12,6 +12,7 @@ import (
 
 // Paths of what the calculations read, by the names the layout gives them.
 const (
+	pathPeriod          = declaration + "dCompet"
 	pathCSLL            = declaration + "valores/trib/tribFed/vRetCSLL"
 	pathPIS             = declaration + "valores/trib/tribFed/piscofins/vPis"
 	pathCOFINS          = declaration + "valores/trib/tribFed/piscofins/vCofins"
@@ -125,7 +126,7 @@ func TestCalculate_PISCOFINSRow(t *testing.T) {
 	} {
 		t.Run("should decide the row for the date '"+tc.date+"' (C18)", func(t *testing.T) {
 			t.Parallel()
-			result := calculated(t, map[string]string{declaration + "dCompet": tc.date})
+			result := calculated(t, map[string]string{pathPeriod: tc.date})
 			assert.Equal(t, tc.want, result.pisCOFINSRow)
 		})
 	}
@@ -149,6 +150,12 @@ func TestCalculate_ISSQNAdjustments(t *testing.T) {
 		{"a blank older calculated amount", map[string]string{pathOlderDeclared: "300.03", pathOlderCalculated: blankText}, "R$ 300,03"},
 		{"the current calculated amount beside the older one",
 			map[string]string{pathOlderDeclared: "300.03", pathOlderCalculated: "4000.04", pathCalculatedISSQN: "20.02"}, "R$ 20,02"},
+		{"the current declared amount beside both calculated ones",
+			map[string]string{pathDeclaredAdjust: "100", pathCalculatedISSQN: "50", pathOlderCalculated: "50"}, "R$ 150,00"},
+		{"the current declared amount beside the older calculated one",
+			map[string]string{pathDeclaredAdjust: "100", pathOlderCalculated: "50"}, "R$ 150,00"},
+		{"the current declared amount beside both older ones",
+			map[string]string{pathDeclaredAdjust: "100", pathOlderDeclared: "100", pathOlderCalculated: "50"}, "R$ 150,00"},
 		{"zeros", map[string]string{pathDeclaredAdjust: "0", pathCalculatedISSQN: "0.00"}, "R$ 0,00"},
 		{"none", nil, "-"},
 	} {
@@ -171,15 +178,17 @@ func TestCalculate_BaseAdjustments(t *testing.T) {
 		changes           map[string]string
 		standard, special string
 	}{
-		{"every amount", nil, "R$ 654.321,21", "R$ 7.654.321,28"},
-		{"PIS and COFINS even when retained", map[string]string{pathRetention: "1"}, "R$ 654.321,21", "R$ 7.654.321,28"},
-		{"a negative amount that leaves a positive result", map[string]string{pathForeignTrade: "-0.15"}, "R$ 54.321,00", "R$ 7.054.321,07"},
-		{"a negative amount that turns only the standard result", map[string]string{pathForeignTrade: "-600000.06"}, "R$ 545.678,91", "R$ 6.454.321,16"},
-		{"a negative amount that turns both results", map[string]string{pathForeignTrade: "-8000000.00"}, "R$ 7.945.678,85", "R$ 945.678,78"},
-		{"no discount", map[string]string{pathDiscount: ""}, "R$ 654.320,20", "R$ 7.654.320,27"},
+		{"every amount", nil, "R$ 654.321,21", "R$ 7.654.021,25"},
+		{"PIS and COFINS even when retained", map[string]string{pathRetention: "1"}, "R$ 654.321,21", "R$ 7.654.021,25"},
+		{"PIS and COFINS after the last period that has their row", map[string]string{pathPeriod: "2027-01-01"}, "R$ 654.321,21", "R$ 7.654.021,25"},
+		{"a negative amount that leaves a positive result", map[string]string{pathForeignTrade: "-0.15"}, "R$ 54.321,00", "R$ 7.054.021,04"},
+		{"a negative amount that turns only the standard result", map[string]string{pathForeignTrade: "-600000.06"}, "R$ 545.678,91", "R$ 6.454.021,13"},
+		{"a negative amount that turns both results", map[string]string{pathForeignTrade: "-8000000.00"}, "R$ 7.945.678,85", "R$ 945.978,81"},
+		{"no discount", map[string]string{pathDiscount: ""}, "R$ 654.320,20", "R$ 7.654.020,24"},
 		{"the discount of the older group left out",
-			map[string]string{pathDiscount: "", declaration + "IBSCBS/valores/vDescIncond": "9.09"}, "R$ 654.320,20", "R$ 7.654.320,27"},
-		{"no rent", map[string]string{pathRentAdjust: ""}, "R$ 654.321,21", "R$ 654.321,21"},
+			map[string]string{pathDiscount: "", declaration + "IBSCBS/valores/vDescIncond": "9.09"}, "R$ 654.320,20", "R$ 7.654.020,24"},
+		{"no ISSQN", map[string]string{pathISSQN: ""}, "R$ 654.021,18", "R$ 7.654.021,25"},
+		{"no rent", map[string]string{pathRentAdjust: ""}, "R$ 654.321,21", "R$ 654.021,18"},
 	} {
 		t.Run("should add up "+tc.name+", without the sign (C18)", func(t *testing.T) {
 			t.Parallel()
@@ -234,7 +243,7 @@ func TestCalculate_Fixtures(t *testing.T) {
 	for name, want := range map[string]map[string]string{
 		"nfse_v102_padrao.xml": {
 			"retained": "R$ 95,00", "PIS": "R$ 61,75", "COFINS": "R$ 285,00", "ISSQN": "R$ 1.500,00",
-			"base": "R$ 1.506,75", "base (special)": "R$ 1.506,75", "IBS/CBS": "R$ 65,52", "net": "R$ 7.657,50",
+			"base": "R$ 1.506,75", "base (special)": "R$ 1.146,75", "IBS/CBS": "R$ 65,52", "net": "R$ 7.657,50",
 		},
 		"nfse_v102_especial.xml": {
 			"retained": "R$ 58,00", "PIS": "R$ 37,70", "COFINS": "R$ 174,00",
@@ -262,7 +271,7 @@ func TestCalculate_LoneAmounts(t *testing.T) {
 		pathOlderCalculated: {"ISSQN"},
 		pathDiscount:        {"base", "base (special)"},
 		pathBaseAdjust:      {"base", "base (special)"},
-		pathISSQN:           {"base", "base (special)"},
+		pathISSQN:           {"base"},
 		pathForeignTrade:    {"base", "base (special)"},
 		pathRentAdjust:      {"base (special)"},
 		pathIBS:             {"IBS/CBS"},
@@ -352,6 +361,6 @@ func TestCalculate_Refusal(t *testing.T) {
 		result := calculated(t, texts)
 
 		assert.Equal(t, "R$ 5.999.999.999.999.999,94", result.baseAdjustments.String())
-		assert.Equal(t, "R$ 6.999.999.999.999.999,93", result.baseAdjustmentsSpecial.String())
+		assert.Equal(t, "R$ 5.999.999.999.999.999,94", result.baseAdjustmentsSpecial.String())
 	})
 }

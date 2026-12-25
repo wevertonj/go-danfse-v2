@@ -29,18 +29,23 @@ func adoptOlderNames(info *InfNFSeNode) {
 		adoptText(&trib.CClassTrib, trib.GIBSCBS.CClassTrib)
 	}
 
-	adoptDeduction(&dps.Valores)
+	adoptDeduction(&dps.Valores, info.Valores.VCalcDR)
 	adoptAmount(&info.Valores.VCalcAjusteBCISSQN, info.Valores.VCalcDR)
 	adoptTaxGroup(&info.IBSCBS, &dps.IBSCBS)
 }
 
-func adoptDeduction(valores *ValoresDPS) {
+// adoptDeduction leaves the declared amount out when the older layout also has the
+// calculated one: they are alternatives, and both would count the same deduction
+// twice in the adjustments of the ISSQN.
+func adoptDeduction(valores *ValoresDPS, calculated string) {
 	current, older := &valores.VAjusteBC, &valores.VDedRed
 	if !lacks(*current, *older) {
 		return
 	}
 	adoptAmount(&current.PAjusteBCISSQN, older.PDR)
-	adoptAmount(&current.VAjusteBCISSQN, older.VDR)
+	if isAbsent(calculated) {
+		adoptAmount(&current.VAjusteBCISSQN, older.VDR)
+	}
 	for _, document := range older.Documentos.DocDedRed {
 		// The codes of the older list kept their meaning in the current one.
 		current.Documentos.DocAjusteBC = append(current.Documentos.DocAjusteBC,

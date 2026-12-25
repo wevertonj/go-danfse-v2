@@ -39,7 +39,7 @@ type calculation struct {
 	issqnAdjustments amount
 
 	// The adjustments of the IBS and CBS base, without the sign. The special
-	// model also counts the ones of the rent of real estate.
+	// model counts the ones of the rent of real estate and not the ISSQN.
 	baseAdjustments, baseAdjustmentsSpecial amount
 
 	ibsCBSTotal   amount
@@ -97,22 +97,15 @@ func calculate(nfse *NFSe) (calculation, error) {
 		retained = append(retained, pis, cofins)
 		result.ownPIS, result.ownCOFINS = amount{present: true}, amount{present: true}
 	}
-	issqnTerms := []term{issqnDeclared, issqnCalculated}
-	if !isAbsent(info.Valores.VCalcDR) {
-		// The older layout has the declared and the calculated deduction as
-		// alternatives: adding them would count the same one twice.
-		issqnTerms = []term{issqnCalculated}
-	}
-	baseTerms := []term{discount, base, issqn, pis, cofins, foreignTrade}
 
 	for _, sum := range []struct {
 		result *amount
 		terms  []term
 	}{
 		{&result.socialContributionsRetained, retained},
-		{&result.issqnAdjustments, issqnTerms},
-		{&result.baseAdjustments, baseTerms},
-		{&result.baseAdjustmentsSpecial, append(baseTerms, rent)},
+		{&result.issqnAdjustments, []term{issqnDeclared, issqnCalculated}},
+		{&result.baseAdjustments, []term{discount, base, issqn, pis, cofins, foreignTrade}},
+		{&result.baseAdjustmentsSpecial, []term{discount, base, pis, cofins, foreignTrade, rent}},
 		{&result.ibsCBSTotal, []term{ibs, cbs}},
 	} {
 		var err error

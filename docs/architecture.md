@@ -93,7 +93,7 @@ Caminhos a partir de `infNFSe`. O que `adoptOlderNames` aceita:
 | `DPS/infDPS/serv/comExt/nDI` | `DPS/infDPS/serv/comExt/nDUIMP` | campo |
 | `DPS/infDPS/serv/comExt/nRE` | `DPS/infDPS/serv/comExt/nDUE` | campo |
 | `DPS/infDPS/IBSCBS/valores/trib/gIBSCBS` (`CST`, `cClassTrib`) | `DPS/infDPS/IBSCBS/valores/trib` (`CST`, `cClassTrib`) | par |
-| `DPS/infDPS/valores/vDedRed` (`pDR`, `vDR`, `documentos/docDedRed/tpDedRed`) | `DPS/infDPS/valores/vAjusteBC` (`pAjusteBCISSQN`, `vAjusteBCISSQN`, `documentos/docAjusteBC/tpAjusteBC`) | grupo |
+| `DPS/infDPS/valores/vDedRed` (`pDR`, `vDR`, `documentos/docDedRed/tpDedRed`) | `DPS/infDPS/valores/vAjusteBC` (`pAjusteBCISSQN`, `vAjusteBCISSQN`, `documentos/docAjusteBC/tpAjusteBC`) | grupo; `vDR` fica de fora quando há `valores/vCalcDR` |
 | `valores/vCalcDR` | `valores/vCalcAjusteBCISSQN` | campo |
 | `IBSCBS/valores/vCalcReeRepRes` | `IBSCBS/valores/vCalcAjusteBCIBSCBS` | campo |
 | `IBSCBS/valores/vCalcDedRedIBSCBS` | `IBSCBS/valores/vCalcAjusteBCLocImoveis` | campo |
