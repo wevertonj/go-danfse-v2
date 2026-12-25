@@ -229,18 +229,19 @@ func formatTpSusp(code string) string {
 	}
 }
 
-// formatTpBM describes the municipal benefit. The quoted names are part of the
-// text of the layout.
+// formatTpBM describes the municipal benefit. The text of the layout also names
+// parameters of the city ('ppBM', 'vInfoBM' and 'aliqDifBM') that the invoice does
+// not bring, so they are left out.
 func formatTpBM(code string) string {
 	switch code {
 	case "1":
 		return "Isenção"
 	case "2":
-		return "Redução da BC em 'ppBM' %"
+		return "Redução da BC em %"
 	case "3":
-		return "Redução da BC em R$ 'vInfoBM'"
+		return "Redução da BC em R$"
 	case "4":
-		return "Alíquota Diferenciada de 'aliqDifBM' %"
+		return "Alíquota Diferenciada"
 	default:
 		return code
 	}

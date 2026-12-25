@@ -45,12 +45,13 @@ func cmToPt(cm float64) float64 {
 type blockContext struct {
 	pdf   *pageWriter
 	nfse  *NFSe
+	calc  calculation
 	page  pageLayout
 	block blockID // block being drawn, set by open
 }
 
 // contentOf measures what the layout needs to know about the invoice.
-func contentOf(pdf *pageWriter, nfse *NFSe) pageContent {
+func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 	serv := nfse.InfNFSe.DPS.InfDPS.Serv
 	pdf.begin("SERVIÇO PRESTADO").SetFont("LiberationSans", "", 7)
 	descriptionLines := countLines(pdf, serv.CServ.XDescServ, cmToPt(descriptionWidth))
@@ -60,10 +61,14 @@ func contentOf(pdf *pageWriter, nfse *NFSe) pageContent {
 			blockTaker:        !takerOf(nfse).identified(),
 			blockRecipient:    recipientIsTaker(nfse) || !recipientOf(nfse).identified(),
 			blockIntermediary: !intermediaryOf(nfse).identified(),
+			blockISSQN:        !subjectToISSQN(nfse),
 			blockSimples:      true, // not drawn yet
 		},
 		absentRows: map[rowKey]bool{
 			{blockService, rowActivity}: serv.CServ.CAtvSN == "",
+			{blockISSQN, rowSecond}:     !hasISSQNRegimeRow(nfse),
+			{blockISSQN, rowThird}:      !hasISSQNAdjustmentRow(nfse, calc),
+			{blockFederal, rowSecond}:   !calc.pisCOFINSRow,
 		},
 		descriptionLines:   descriptionLines,
 		complementaryLines: countLines(pdf, serv.InfoCompl.XOutInf, cmToPt(complementaryWidth)),
@@ -83,6 +88,10 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	if err := normalizeInvoice(nfse); err != nil {
 		return nil, fmt.Errorf("pdf: %w", err)
 	}
+	calc, err := calculate(nfse)
+	if err != nil {
+		return nil, fmt.Errorf("pdf: %w", err)
+	}
 	sit, err := situacaoDosEventos(chaveAcesso, eventos)
 	if err != nil {
 		return nil, fmt.Errorf("pdf: %w", err)
@@ -92,7 +101,7 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	pdf.AddTTFFont("LiberationSans", r.fontRegData)
 	pdf.AddTTFFont("LiberationSans-Bold", r.fontBoldData)
 
-	page := standardSheet().arrange(contentOf(pdf, nfse))
+	page := standardSheet().arrange(contentOf(pdf, nfse, calc))
 
 	// Marca d'água da nota cancelada/substituída antes de todo o resto: o
 	// conteúdo do DANFSe é impresso por cima dela (NT, item 2.5).
@@ -106,7 +115,7 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	// Linhas internas (0.5 pt)
 	pdf.SetLineWidth(0.5)
 
-	b := blockContext{pdf: pdf, nfse: nfse, page: page}
+	b := blockContext{pdf: pdf, nfse: nfse, calc: calc, page: page}
 	drawHeaderBlock(b, r.logoData)
 	drawAccessKeyBlock(b, chaveAcesso)
 	drawIdentificationBlock(b)

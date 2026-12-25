@@ -172,9 +172,9 @@ func TestDomainDescriptions(t *testing.T) {
 			format: formatTpBM,
 			options: []option{
 				{"1", "Isenção"},
-				{"2", "Redução da BC em 'ppBM' %"},
-				{"3", "Redução da BC em R$ 'vInfoBM'"},
-				{"4", "Alíquota Diferenciada de 'aliqDifBM' %"},
+				{"2", "Redução da BC em %"},
+				{"3", "Redução da BC em R$"},
+				{"4", "Alíquota Diferenciada"},
 			},
 			unknown: "5",
 		},

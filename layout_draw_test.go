@@ -103,6 +103,7 @@ var drawnPages = []struct {
 	collapsed  []collapsedBlock
 	movedUp    float64 // what is below the parties
 	noActivity float64 // height that the service leaves without its activity
+	noISSQNRow float64 // height of the rows that the ISSQN leaves
 }{
 	{
 		fixture:    "nfse_v102_padrao.xml",
@@ -116,6 +117,7 @@ var drawnPages = []struct {
 		collapsed:  []collapsedBlock{{8.87, recipientSentence}, {9.19, intermediarySentence}},
 		movedUp:    3.24,
 		noActivity: 0.66,
+		noISSQNRow: 0.64,
 	},
 	{
 		fixture:    "mock_danfse_minimo.xml",
@@ -123,6 +125,7 @@ var drawnPages = []struct {
 		collapsed:  []collapsedBlock{{6.93, takerSentence}, {7.25, recipientSentence}, {7.57, intermediarySentence}},
 		movedUp:    4.86,
 		noActivity: 0.66,
+		noISSQNRow: 1.30,
 	},
 }
 
@@ -143,8 +146,12 @@ func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 				{15.62, 22.95, 5.08, 0.69},
 				{0.30, 23.35, 20.40, 0.40},
 			} {
-				if area[1] > 13.40 {
+				bottom := area[1]
+				if bottom > 13.40 {
 					area[1] -= page.noActivity
+				}
+				if bottom > 15.74 {
+					area[1] -= page.noISSQNRow
 				}
 				area[1] -= page.movedUp
 				want = append(want, area)
@@ -157,8 +164,9 @@ func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 		t.Run("should draw a line on top of each block of "+page.fixture+" and the box of the receipt (C16)", func(t *testing.T) {
 			want := append([]float64{1.48, 4.34}, page.partyLines...)
 			want = append(want, 12.75-page.movedUp)
-			for _, top := range []float64{15.10, 17.69, 18.99, 21.57, 22.95} {
-				want = append(want, top-page.movedUp-page.noActivity)
+			want = append(want, 15.10-page.movedUp-page.noActivity)
+			for _, top := range []float64{17.69, 18.99, 21.57, 22.95} {
+				want = append(want, top-page.movedUp-page.noActivity-page.noISSQNRow)
 			}
 			want = append(want, 28.14, 28.81)
 

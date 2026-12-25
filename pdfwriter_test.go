@@ -158,12 +158,13 @@ func TestPageWriter_PartNames(t *testing.T) {
 func TestPageWriter_CollapsedPartNames(t *testing.T) {
 	t.Parallel()
 	page := standardSheet().arrange(pageContent{absentBlocks: map[blockID]bool{
-		blockTaker: true, blockRecipient: true, blockIntermediary: true,
+		blockTaker: true, blockRecipient: true, blockIntermediary: true, blockISSQN: true,
 	}})
 	for part, draw := range map[string]func(blockContext){
-		"TOMADOR / ADQUIRENTE":      drawTakerBlock,
-		"DESTINATÁRIO DA OPERAÇÃO":  drawRecipientBlock,
-		"INTERMEDIÁRIO DA OPERAÇÃO": drawIntermediaryBlock,
+		"TOMADOR / ADQUIRENTE":         drawTakerBlock,
+		"DESTINATÁRIO DA OPERAÇÃO":     drawRecipientBlock,
+		"INTERMEDIÁRIO DA OPERAÇÃO":    drawIntermediaryBlock,
+		"TRIBUTAÇÃO MUNICIPAL (ISSQN)": drawISSQNBlock,
 	} {
 		t.Run("should name "+part+" when the font of its sentence is not loaded (C30)", func(t *testing.T) {
 			pdf := newPageWriter()

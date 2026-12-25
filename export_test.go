@@ -25,6 +25,10 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	if err := normalizeInvoice(nfse); err != nil {
 		return nil, err
 	}
+	calc, err := calculate(nfse)
+	if err != nil {
+		return nil, err
+	}
 
 	pdf := newPageWriter()
 	pdf.AddTTFFont("LiberationSans", embeddedFontReg)
@@ -33,7 +37,7 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	if change.MinComplementaryLines != 0 {
 		sheet.minComplementaryLines = change.MinComplementaryLines
 	}
-	page := sheet.arrange(contentOf(pdf, nfse))
+	page := sheet.arrange(contentOf(pdf, nfse, calc))
 	if change.NoRows {
 		page.rows, page.receipt = nil, false
 	}
@@ -41,7 +45,7 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	pdf.SetLineWidth(1.0)
 	pdf.RectFromUpperLeftWithStyle(cmToPt(pageEdge), cmToPt(pageEdge), cmToPt(pageWidth), cmToPt(pageHeight), "D")
 	pdf.SetLineWidth(0.5)
-	b := blockContext{pdf: pdf, nfse: nfse, page: page}
+	b := blockContext{pdf: pdf, nfse: nfse, calc: calc, page: page}
 	drawHeaderBlock(b, embeddedLogo)
 	drawAccessKeyBlock(b, key)
 	for _, draw := range []func(blockContext){

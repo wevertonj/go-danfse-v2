@@ -265,7 +265,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 			{"Endereço", 5.69, "endereço do prestador"},
 			{"E-mail", 5.69, "e-mail do prestador"},
 			{"Descrição", 9.01, "descrição do serviço"},
-			{"INFORMAÇÕES", 17.50, "informações complementares"},
+			{"INFORMAÇÕES", 16.20, "informações complementares"},
 		}
 		for _, c := range campos {
 			assert.Equal(t, "-", valorAbaixo(t, palavras, c.rotulo, c.y),
@@ -440,6 +440,9 @@ func TestRenderer_DomainDescriptions(t *testing.T) {
 		{"<tribISSQN>1</tribISSQN>", "<tribISSQN></tribISSQN><exigSusp><tpSusp></tpSusp></exigSusp>"},
 		{"<tpRetISSQN>1</tpRetISSQN>", "<tpRetISSQN></tpRetISSQN>"},
 		{"<CST>00</CST>", "<CST>00</CST><tpRetPisCofins></tpRetPisCofins>"},
+		// One value for each optional row of the ISSQN, which would leave without any.
+		{"<exigSusp>", "<exigSusp><nProcesso>1</nProcesso>"},
+		{"</vServPrest>", "</vServPrest><vDescCondIncond><vDescIncond>1.00</vDescIncond></vDescCondIncond>"},
 	} {
 		changed := strings.Replace(template, swap[0], swap[1], 1)
 		require.NotEqual(t, template, changed, swap[0])
@@ -470,7 +473,7 @@ func TestRenderer_DomainDescriptions(t *testing.T) {
 			"":  "-",
 		}},
 		{"tribISSQN", 5.41, 11.57, 10.51, map[string]string{
-			"1": "Operação tributável", "2": "Imunidade", "3": "Exportação de serviço", "4": "Não Incidência", "5": "5", "": "-",
+			"1": "Operação tributável", "2": "Imunidade", "3": "Exportação de serviço", "5": "5", "": "-",
 		}},
 		{"regEspTrib", 0.40, 12.21, 5.41, map[string]string{
 			"1": "Ato Cooperado (Cooperativa)", "3": "Microempresa Municipal", "4": "Notário ou Registrador",
@@ -659,7 +662,8 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 			}
 		}
 		require.Greater(t, yTitulo, 0.0, "título das informações complementares não encontrado")
-		assert.InDelta(t, 22.36+descontoMaximo, yTitulo, 0.05,
+		// Without the row of the adjustments of the ISSQN, which has no value.
+		assert.InDelta(t, 22.36-0.64+descontoMaximo, yTitulo, 0.05,
 			"o bloco deve descer junto com a descrição máxima")
 
 		// Conta as linhas do conteúdo (grupos de yMin) entre o título e o canhoto:
@@ -722,10 +726,11 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 
 		// Âncoras do grid com a descrição em uma linha: topo do bloco ISSQN, das
 		// informações complementares e do canhoto. O mock não tem destinatário nem
-		// intermediário, então os dois primeiros sobem.
+		// intermediário, então os dois primeiros sobem; a linha dos ajustes do ISSQN,
+		// sem nenhum valor, também não sai.
 		ancoras := map[string]float64{
 			"(ISSQN)":        11.27,
-			"COMPLEMENTARES": 19.12,
+			"COMPLEMENTARES": 18.48,
 			"CIENTIFICAÇÃO:": 28.21,
 		}
 		for texto, esperado := range ancoras {
@@ -749,6 +754,8 @@ type absentPart struct {
 
 var (
 	noActivity     = absentPart{13.80, 14.46, 0}
+	noRegime       = absentPart{15.74, 16.40, 0}
+	noAdjustment   = absentPart{16.40, 17.04, 0}
 	noSimples      = absentPart{21.57, 22.87, 0}
 	noTaker        = absentPart{6.93, 8.87, 0.32}
 	noRecipient    = absentPart{8.87, 10.82, 0.32}
@@ -816,9 +823,9 @@ func TestRenderer_RowPositions(t *testing.T) {
 		absent           []absentPart
 	}{
 		{"nfse_v102_padrao.xml", 1, []absentPart{noSimples}},
-		{"mock_danfse_textos_longos.xml", 5, []absentPart{noActivity, noSimples}},
-		{"mock_danfse.xml", 1, []absentPart{noRecipient, noIntermediary, noActivity, noSimples}},
-		{"mock_danfse_minimo.xml", 1, []absentPart{noTaker, noRecipient, noIntermediary, noActivity, noSimples}},
+		{"mock_danfse_textos_longos.xml", 5, []absentPart{noActivity, noAdjustment, noSimples}},
+		{"mock_danfse.xml", 1, []absentPart{noRecipient, noIntermediary, noActivity, noAdjustment, noSimples}},
+		{"mock_danfse_minimo.xml", 1, []absentPart{noTaker, noRecipient, noIntermediary, noActivity, noRegime, noAdjustment, noSimples}},
 	} {
 		t.Run("should print each row of "+tc.fixture+" at its height (C16, C17)", func(t *testing.T) {
 			t.Parallel()
