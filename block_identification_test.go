@@ -86,6 +86,17 @@ func TestIdentification_Positions(t *testing.T) {
 	}
 }
 
+func TestIdentification_Styles(t *testing.T) {
+	t.Parallel()
+	t.Run("should print labels in bold and values in regular, both with 7 pt (C16, C24)", func(t *testing.T) {
+		styles := printedStyles(t, rendered(t, fixture(t, "nfse_v102_padrao.xml")))
+		for _, field := range identificationFields {
+			assert.Equal(t, textStyle{"21", "#000000", true}, styles[field.label], field.label)
+			assert.Equal(t, textStyle{"21", "#000000", false}, styles[field.shown], field.shown)
+		}
+	})
+}
+
 func TestIdentification_IssuerShading(t *testing.T) {
 	t.Parallel()
 	t.Run("should shade the cell of the issuer and no other of the block (C16)", func(t *testing.T) {
