@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Nota fictícia do leiaute v1.02 com todos os grupos que o DANFSe Especial imprime.
-  Pessoas, documentos, chaves, alíquotas e assinatura são inventados.
+  Nota fictícia do leiaute v1.02 com os grupos que o DANFSe Especial imprime, menos
+  dest: indDest é 0, ou seja, o destinatário é o próprio tomador. Pessoas,
+  documentos, chaves, alíquotas e assinatura são inventados.
 
   Atenção: esta nota não existiria numa emissão real. Para que nenhum campo fique
   sem exercício, ela reúne locação de imóvel (subitem 99.03), locação de bens
   móveis (99.04) e operações de condomínios, que o leiaute só admite no subitem
   99.05, em que o grupo gLocacao não é preenchido.
+
+  Os regimes do IBS e da CBS também não andam juntos assim. Com regApIBSCBSSN 2, só
+  a CBS é apurada pelo Simples Nacional, e o IBS segue o regime regular: pIBSSN e
+  vIBSSN não teriam valor, nem a CBS sairia também em gCBS. Os quatro valores de
+  gTribSN aparecem ao lado de gIBS e gCBS só para exercitar os campos.
 
   Os valores fecham entre si pelas fórmulas do leiaute para competência de 2026, em
   que o total da nota é o valor líquido. O valor do serviço vale pelas duas regras:
