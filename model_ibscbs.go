@@ -55,7 +55,6 @@ type IBSCBSNode struct {
 type NFSeIBSCBSNode struct {
 	CLocalidadeIncid string `xml:"http://www.sped.fazenda.gov.br/nfse cLocalidadeIncid"`
 	XLocalidadeIncid string `xml:"http://www.sped.fazenda.gov.br/nfse xLocalidadeIncid"`
-	PRedutor         string `xml:"http://www.sped.fazenda.gov.br/nfse pRedutor"`
 	Valores          struct {
 		VBC                     string `xml:"http://www.sped.fazenda.gov.br/nfse vBC"`
 		VCalcAjusteBCLocImoveis string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcAjusteBCLocImoveis"`

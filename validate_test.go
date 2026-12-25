@@ -25,7 +25,6 @@ var decimalPaths = strings.Fields(`
 	infNFSe/valores/vBC
 	infNFSe/valores/pAliqAplic
 	infNFSe/valores/vISSQN
-	infNFSe/IBSCBS/pRedutor
 	infNFSe/IBSCBS/valores/vBC
 	infNFSe/IBSCBS/valores/vCalcAjusteBCLocImoveis
 	infNFSe/IBSCBS/valores/vCalcAjusteBCIBSCBS

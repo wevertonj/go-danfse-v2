@@ -14,7 +14,7 @@ const (
 )
 
 // notPrintedGroups are the groups of totCIBS that no cell of the page shows.
-// They repeat names of the ones that do, with other values.
+// gTribCompraGov repeats names of the ones that do, with other values.
 const notPrintedGroups = "<gTribRegular><pAliqEfeRegIBSUF>91.01</pAliqEfeRegIBSUF><vTribRegIBSUF>91.02</vTribRegIBSUF></gTribRegular>" +
 	"<gTribCompraGov><pIBSUF>92.01</pIBSUF><vIBSUF>92.02</vIBSUF><pIBSMun>92.03</pIBSMun><vIBSMun>92.04</vIBSMun>" +
 	"<pCBS>92.05</pCBS><vCBS>92.06</vCBS></gTribCompraGov>"
@@ -50,11 +50,10 @@ func withElement(t *testing.T, document, group, name, element string) string {
 	})
 }
 
-// completeInvoice is the v1.02 fixture with the two optional fields it lacks.
+// completeInvoice is the v1.02 fixture with the optional field it lacks.
 func completeInvoice(t *testing.T) string {
 	t.Helper()
 	return inGroup(t, readFixture(t, "nfse_v102_padrao.xml"), taxGroup, func(content string) string {
-		content = changed(t, content, "</xLocalidadeIncid>", "</xLocalidadeIncid><pRedutor>12.50</pRedutor>")
 		return changed(t, content, "<vCalcAjusteBCIBSCBS>",
 			"<vCalcAjusteBCLocImoveis>350.00</vCalcAjusteBCLocImoveis><vCalcAjusteBCIBSCBS>")
 	})
@@ -65,7 +64,6 @@ func completeGroup() NFSeIBSCBSNode {
 	var group NFSeIBSCBSNode
 	group.CLocalidadeIncid = "3509502"
 	group.XLocalidadeIncid = "Campinas"
-	group.PRedutor = "12.50"
 	group.Valores.VBC = "8293.25"
 	group.Valores.VCalcAjusteBCLocImoveis = "350.00"
 	group.Valores.VCalcAjusteBCIBSCBS = "400.00"
@@ -285,7 +283,7 @@ func TestInvoiceDecimals_States(t *testing.T) {
 			}
 		})
 	}
-	assert.Equal(t, 24, covered)
+	assert.Equal(t, 23, covered)
 }
 
 func TestInvoiceIBSCBS_Refusal(t *testing.T) {
@@ -305,8 +303,16 @@ func TestInvoiceIBSCBS_Refusal(t *testing.T) {
 
 	t.Run("should refuse to draw an invalid percentage (C3, C10)", func(t *testing.T) {
 		t.Parallel()
-		assert.EqualError(t, render(withElement(t, complete, taxGroup, "pRedutor", "<pRedutor>12,5%</pRedutor>")),
-			"pdf: infNFSe/IBSCBS/pRedutor: o valor '12,5%' "+errAmountFormat.Error())
+		assert.EqualError(t, render(withElement(t, complete, taxGroup, "pIBSSN", "<pIBSSN>12,5%</pIBSSN>")),
+			"pdf: infNFSe/IBSCBS/totCIBS/gTribSN/pIBSSN: o valor '12,5%' "+errAmountFormat.Error())
+	})
+
+	t.Run("should draw an invoice whose unused reducer is not an amount (C3)", func(t *testing.T) {
+		t.Parallel()
+		document := inGroup(t, complete, taxGroup, func(content string) string {
+			return changed(t, content, "</xLocalidadeIncid>", "</xLocalidadeIncid><pRedutor>12,5%</pRedutor>")
+		})
+		assertAccepted(t, document)
 	})
 
 	t.Run("should refuse a second group or a second amount (C7)", func(t *testing.T) {
