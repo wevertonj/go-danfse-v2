@@ -402,3 +402,59 @@ func TestFit_HostileText(t *testing.T) {
 		})
 	}
 }
+
+func TestPlace_Fit(t *testing.T) {
+	t.Parallel()
+	const name = "Vila Fictícia do Sul"
+	full := place{before: "020201 / 3509502", name: name, after: "SP / BR"}
+	const text = "020201 / 3509502 / Vila Fictícia do Sul / SP / BR"
+
+	t.Run("should keep the whole text in any width that takes it", func(t *testing.T) {
+		pdf := newMeasurePdf(t, 7)
+		width := measure(t, pdf, text)
+		assert.Equal(t, text, full.fit(pdf, width))
+		assert.Equal(t, text, full.fit(pdf, width+1))
+	})
+
+	t.Run("should cut only the name, and no more than the width asks for", func(t *testing.T) {
+		pdf := newMeasurePdf(t, 7)
+		around := measure(t, pdf, text) - measure(t, pdf, name)
+		for width := measure(t, pdf, text) - 0.01; width >= around+measure(t, pdf, ellipsis); width -= 0.5 {
+			got := full.fit(pdf, width)
+			assert.LessOrEqual(t, measure(t, pdf, got), width)
+			kept, start := strings.CutPrefix(got, "020201 / 3509502 / ")
+			require.True(t, start, got)
+			kept, end := strings.CutSuffix(kept, "... / SP / BR")
+			require.True(t, end, got)
+			require.True(t, strings.HasPrefix(name, kept), got)
+			_, size := utf8.DecodeRuneInString(name[len(kept):])
+			longer := place{full.before, name[:len(kept)+size] + ellipsis, full.after}.text()
+			if name[len(kept)] != ' ' { // the blank before the ellipsis is dropped
+				assert.Greater(t, measure(t, pdf, longer), width-0.01, got)
+			}
+		}
+	})
+
+	t.Run("should cut the end like any other text when there is no room around the name", func(t *testing.T) {
+		pdf := newMeasurePdf(t, 7)
+		width := measure(t, pdf, "020201 / 3509502 / SP")
+		assert.Equal(t, truncText(pdf, text, width), full.fit(pdf, width))
+		assert.Empty(t, full.fit(pdf, 0.1))
+	})
+
+	t.Run("should leave no separator in the place of what is missing (C11)", func(t *testing.T) {
+		pdf := newMeasurePdf(t, 7)
+		for want, p := range map[string]place{
+			"":                                 {},
+			"020201":                           {before: "020201"},
+			"Campinas":                         {name: "Campinas"},
+			"US":                               {after: "US"},
+			"020201 / SP":                      {before: "020201", after: "SP"},
+			"Campinas / SP":                    {name: "Campinas", after: "SP"},
+			"020201 / Campinas":                {before: "020201", name: "Campinas"},
+			"020201 / 3509502 / Campinas / SP": {before: "020201 / 3509502", name: "Campinas", after: "SP"},
+		} {
+			assert.Equal(t, want, p.fit(pdf, 1000))
+		}
+	})
+}

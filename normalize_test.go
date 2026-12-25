@@ -337,7 +337,7 @@ func TestAdoptOlderNames_Invoice(t *testing.T) {
 	for name, sum := range map[string]string{
 		"mock_danfse_minimo.xml":        "44ad2c7fb472e89390e760a805089c9c7cc661d6232c7efb871d4b8d9cdcdc83",
 		"mock_danfse.xml":               "dfe069e200d460bf096b1984362183b12685ade016174051d26b912a8f304922",
-		"mock_danfse_textos_longos.xml": "645db8d8a5b058cc86ec1ba2919c28f5cc2fc65e010aaece3316c4c5726e2ad2",
+		"mock_danfse_textos_longos.xml": "bcee63c4f635899049745219528f1239e6788c3b2d551bee72b85eab932f0c2f",
 	} {
 		t.Run("should keep the text of the page of "+name+" (C19)", func(t *testing.T) {
 			t.Parallel()

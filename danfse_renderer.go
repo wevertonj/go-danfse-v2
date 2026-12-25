@@ -202,6 +202,13 @@ type field struct {
 	label, value string
 }
 
+// placeValue is the value of a field that shows a place, already with the width
+// the field has for it.
+func (b blockContext) placeValue(column, span int, p place) string {
+	b.pdf.SetFont("LiberationSans", "", 7)
+	return p.fit(b.pdf, cmToPt(textLimit(column+span-1)-colGutter)-cmToPt(textX(column)))
+}
+
 // fields draws the fields of a row, or nothing when the row is not printed.
 func (b blockContext) fields(row rowID, fields ...field) {
 	placed, printed := b.row(row)

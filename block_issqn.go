@@ -35,7 +35,7 @@ func drawISSQNBlock(b blockContext) {
 
 	b.fields(rowTitle,
 		field{2, 1, "Tipo de Tributação do ISSQN", formatTribISSQN(tribMun.TribISSQN)},
-		field{3, 2, "Município / Sigla UF / País de Incidência do ISSQN", issqnPlace(b.nfse)},
+		field{3, 2, "Município / Sigla UF / País de Incidência do ISSQN", b.placeValue(3, 2, issqnPlace(b.nfse))},
 	)
 	b.fields(rowSecond,
 		field{1, 1, "Regime Especial de Tributação do ISSQN", formatRegEspTrib(dps.Prest.RegTrib.RegEspTrib)},
@@ -66,7 +66,7 @@ func municipalBenefit(nfse *NFSe) string {
 // issqnPlace returns where the ISSQN falls: the city, its state and the country
 // of the result. Older documents have the city in the DPS. The name and the code
 // are of the same city, so they are never taken from different places.
-func issqnPlace(nfse *NFSe) string {
+func issqnPlace(nfse *NFSe) place {
 	tribMun := nfse.InfNFSe.DPS.InfDPS.Valores.Trib.TribMun
 	name, code := nfse.InfNFSe.XLocIncid, nfse.InfNFSe.CLocIncid
 	if name == "" && code == "" {
@@ -77,5 +77,5 @@ func issqnPlace(nfse *NFSe) string {
 		name = cmp.Or(name, city)
 		uf, country = ufFromIBGE(code), cmp.Or(country, "BR")
 	}
-	return joinFilled(" / ", cmp.Or(name, code), uf, country)
+	return place{name: cmp.Or(name, code), after: joinFilled(placeSeparator, uf, country)}
 }

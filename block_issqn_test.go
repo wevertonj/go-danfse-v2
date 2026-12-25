@@ -88,9 +88,15 @@ var taxElements = map[string]string{
 // "absent" takes the element out.
 func taxInvoice(t *testing.T, texts map[string]string) []byte {
 	t.Helper()
+	return invoiceWith(t, taxElements, texts)
+}
+
+// invoiceWith does it for the elements of any block.
+func invoiceWith(t *testing.T, elements, texts map[string]string) []byte {
+	t.Helper()
 	invoice := fixture(t, "nfse_v102_padrao.xml")
 	for name, text := range texts {
-		inFixture, known := taxElements[name]
+		inFixture, known := elements[name]
 		require.True(t, known, name)
 		require.Equal(t, 1, strings.Count(invoice, inFixture), inFixture)
 		element := "<" + name + ">" + text + "</" + name + ">"
@@ -417,9 +423,9 @@ func TestISSQN_Amounts(t *testing.T) {
 	})
 }
 
-// assertCut checks that the cells have the start of long and use their column up
-// to the end.
-func (b taxBlock) assertCut(t *testing.T, words []palavra, long string, names ...string) {
+// assertCut checks that the cells have the start of long, then the ending, and use
+// their column up to the end.
+func (b taxBlock) assertCut(t *testing.T, words []palavra, long, ending string, names ...string) {
 	t.Helper()
 	for _, name := range names {
 		i := slices.IndexFunc(b.cells, func(cell taxCell) bool { return cell.name == name })
@@ -427,7 +433,7 @@ func (b taxBlock) assertCut(t *testing.T, words []palavra, long string, names ..
 		cell := b.cells[i]
 		got, printed := identificationField{x: cell.x, limit: cell.limit}.textAt(words, cell.top+0.37)
 		require.NotEmpty(t, printed, name)
-		kept, cut := strings.CutSuffix(got, "...")
+		kept, cut := strings.CutSuffix(got, ending)
 		assert.True(t, cut, "%s: %s", name, got)
 		assert.True(t, strings.HasPrefix(long, kept), "%s: %s", name, got)
 		assert.InDelta(t, cell.x, printed[0].xMin, 0.05, name)
@@ -451,7 +457,9 @@ func TestISSQN_LongTexts(t *testing.T) {
 			t.Parallel()
 			invoice := maps.Clone(without(long, texts...))
 			invoice["xLocIncid"] = long
-			issqnBlock.assertCut(t, pdfWords(t, taxInvoice(t, invoice)), long, append(slices.Clone(texts), "place")...)
+			words := pdfWords(t, taxInvoice(t, invoice))
+			issqnBlock.assertCut(t, words, long, "...", texts...)
+			issqnBlock.assertCut(t, words, long, "... / SP / US", "place")
 		})
 	}
 }

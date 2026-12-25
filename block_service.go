@@ -10,7 +10,7 @@ func drawServiceBlock(b blockContext) {
 	b.fields(rowTitle,
 		field{2, 1, "Código de Tributação Nacional / Municipal", joinFilled(" / ", formatTribNac(serv.CServ.CTribNac), serv.CServ.CTribMun)},
 		field{3, 1, "Código da NBS", formatNBS(serv.CServ.CNBS)},
-		field{4, 1, "Local da Prestação / Sigla UF / País", servicePlace(b.nfse)},
+		field{4, 1, "Local da Prestação / Sigla UF / País", b.placeValue(4, 1, servicePlace(b.nfse))},
 	)
 
 	if row, printed := b.row(rowCodeText); printed {
@@ -41,17 +41,22 @@ func formatNBS(code string) string {
 // servicePlace returns where the service was provided: the name, the state and
 // the country. In the authorized NFS-e the name comes in
 // <infNFSe><xLocPrestacao>; the <locPrest> of the DPS usually has only the code
-// of the city, or the country when the service was provided abroad.
-func servicePlace(nfse *NFSe) string {
+// of the city, or the country when the service was provided abroad. Whatever is
+// not informed comes from a single code, so that the city of one is never beside
+// the state of another.
+func servicePlace(nfse *NFSe) place {
 	locPrest := nfse.InfNFSe.DPS.InfDPS.Serv.LocPrest
-	name := cmp.Or(nfse.InfNFSe.XLocPrestacao, locPrest.XMun,
-		ibgeCities[locPrest.CLocPrestacao], ibgeCities[locPrest.CMun], locPrest.CMun)
+	code := cmp.Or(locPrest.CLocPrestacao, locPrest.CMun)
+	city, known := ibgeCities[code]
 
 	uf, country := "", locPrest.CPaisPrestacao
-	if _, known := ibgeCities[locPrest.CLocPrestacao]; known && (country == "" || country == "BR") {
-		uf, country = ufFromIBGE(locPrest.CLocPrestacao), "BR"
+	if known && (country == "" || country == "BR") {
+		uf, country = ufFromIBGE(code), "BR"
 	}
-	return joinFilled(" / ", name, uf, country)
+	return place{
+		name:  cmp.Or(nfse.InfNFSe.XLocPrestacao, locPrest.XMun, city, code),
+		after: joinFilled(placeSeparator, uf, country),
+	}
 }
 
 // serviceCodeText returns the description of the municipal code or, without it,

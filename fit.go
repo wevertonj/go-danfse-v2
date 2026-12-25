@@ -160,6 +160,39 @@ func truncText(pdf *pageWriter, text string, maxW float64) string {
 	return short
 }
 
+// place is the name of a place between what comes before it, if anything, and the
+// state and the country it is in.
+type place struct {
+	before, name, after string
+}
+
+const placeSeparator = " / "
+
+func (p place) text() string {
+	return joinFilled(placeSeparator, p.before, p.name, p.after)
+}
+
+// fit returns the text of the place shortened to maxW points in the current font
+// of pdf. Only the name is cut: without the state and the country the reader
+// could not tell where the place is. When what is around the name takes all the
+// room, the text is cut at its end like any other.
+func (p place) fit(pdf *pageWriter, maxW float64) string {
+	text := p.text()
+	if _, whole := walkLines(pdf, text, maxW+widthTolerance, 1); whole || p.name == "" {
+		return truncText(pdf, text, maxW)
+	}
+	around := pdf.MeasureTextWidth(text) - pdf.MeasureTextWidth(p.name)
+	short := truncText(pdf, p.name, maxW-around)
+	if short == "" && pdf.MeasureTextWidth(ellipsis) <= maxW-around {
+		short = ellipsis
+	}
+	if short == "" {
+		return truncText(pdf, text, maxW)
+	}
+	p.name = short
+	return p.text()
+}
+
 // limitLines cuts text to the first maxLines lines of the given width (pt),
 // marking the cut with the ellipsis on the last line kept. It serves the block
 // fields drawn by MultiCell, which drops whatever passes the height without a

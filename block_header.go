@@ -89,18 +89,14 @@ func drawIssuingMunicipality(b blockContext) {
 // points at most. The UF stays beside the end of the name, even of a name cut
 // for not fitting the second line.
 func municipalityLines(pdf *pageWriter, name, uf string, maxW float64) []string {
-	text, end := municipalityLabel+name, " / "+uf
+	text, end := municipalityLabel+name, placeSeparator+uf
 	if _, whole := walkLines(pdf, text+end, maxW, 1); whole {
 		return []string{text + end}
 	}
 	line, _ := walkLines(pdf, text, maxW, 1)
 	fitting := text[:min(line.end()+1, len(text))]
 	space := max(strings.LastIndexByte(fitting, ' '), len(municipalityLabel)-1)
-	second := text[space+1:]
-	if short := truncText(pdf, second, maxW-pdf.MeasureTextWidth(end)); short != "" {
-		second = short
-	}
-	return []string{text[:space], truncText(pdf, second+end, maxW)}
+	return []string{text[:space], place{name: text[space+1:], after: uf}.fit(pdf, maxW)}
 }
 
 // drawAccessKeyBlock draws the access key and the QR code that verifies it.

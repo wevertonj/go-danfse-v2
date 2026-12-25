@@ -315,9 +315,13 @@ func TestParties_LongTexts(t *testing.T) {
 					got, cell := identificationField{x: field.x, limit: field.limit}.textAt(words, field.top+0.37)
 					where := party.group + " " + field.name
 					require.NotEmpty(t, cell, where)
-					assert.True(t, strings.HasSuffix(got, "..."), "%s: %s", where, got)
+					ending := "..."
+					if field.name == "city" {
+						ending += " / UY"
+					}
+					assert.True(t, strings.HasSuffix(got, ending), "%s: %s", where, got)
 					assert.Equal(t, 1, strings.Count(got, "..."), "%s: %s", where, got)
-					assert.True(t, strings.HasPrefix(long, strings.TrimSuffix(got, "...")), "%s: %s", where, got)
+					assert.True(t, strings.HasPrefix(long, strings.TrimSuffix(got, ending)), "%s: %s", where, got)
 					assert.InDelta(t, field.x, cell[0].xMin, 0.05, where)
 					end := cell[len(cell)-1].xMax
 					assert.LessOrEqual(t, end, limit-0.10, where)

@@ -86,7 +86,7 @@ func drawIntermediaryBlock(b blockContext) {
 func drawPartyAddress(b blockContext, p party) {
 	b.fields(rowName,
 		field{1, 2, "Nome / Nome Empresarial", p.name},
-		field{3, 1, "Município / Sigla UF", p.address.city()},
+		field{3, 1, "Município / Sigla UF", b.placeValue(3, 1, p.address.city())},
 		field{4, 1, "Código IBGE / CEP", p.address.cityCode()},
 	)
 	b.fields(rowAddress,

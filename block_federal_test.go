@@ -143,7 +143,7 @@ func TestFederal_LongTexts(t *testing.T) {
 		t.Run("should cut the description inside its column: "+name+" (C16, C24)", func(t *testing.T) {
 			t.Parallel()
 			words := pdfWords(t, taxInvoice(t, map[string]string{"tpRetPisCofins": long}))
-			federalBlock.assertCut(t, words, long, "tpRetPisCofins")
+			federalBlock.assertCut(t, words, long, "...", "tpRetPisCofins")
 		})
 	}
 }

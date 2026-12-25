@@ -17,9 +17,9 @@ func TestUFFromIBGE(t *testing.T) {
 
 func TestFormatMunUF_DerivaUFQuandoAusente(t *testing.T) {
 	// Sem UF no XML (caso do tomador): deriva do código IBGE.
-	assert.Equal(t, "São Paulo / SP", formatMunUF("São Paulo", "3550308", ""))
+	assert.Equal(t, "São Paulo / SP", formatMunUF("São Paulo", "3550308", "").text())
 	// UF explícita tem precedência sobre a derivada.
-	assert.Equal(t, "Curitiba / PR", formatMunUF("Curitiba", "4106902", "PR"))
+	assert.Equal(t, "Curitiba / PR", formatMunUF("Curitiba", "4106902", "PR").text())
 	// Sem município nem UF derivável: "-".
-	assert.Equal(t, "-", formatMunUF("", "", ""))
+	assert.Equal(t, "-", formatMunUF("", "", "").text())
 }

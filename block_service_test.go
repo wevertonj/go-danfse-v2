@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/wevertonj/go-danfse-v2"
 )
 
 const (
@@ -191,6 +192,11 @@ func TestService_Place(t *testing.T) {
 		"with a blank name and nothing else":          {map[string]string{placeName: "<xLocPrestacao> </xLocPrestacao>", placeCode: ""}, "-"},
 		"with only the code of the place":             {map[string]string{placeName: ""}, "Campinas / SP / BR"},
 		"with the code of the place and an older one": {map[string]string{placeName: "", placeCode: placeCode + "<cMun>3550308</cMun>"}, "Campinas / SP / BR"},
+		"with codes of two states":                    {map[string]string{placeName: "", placeCode: placeCode + "<cMun>4106902</cMun>"}, "Campinas / SP / BR"},
+		"with an unknown code and an older one":       {map[string]string{placeName: "", placeCode: "<cLocPrestacao>9999999</cLocPrestacao><cMun>4106902</cMun>"}, "9999999"},
+		"with only the older code":                    {map[string]string{placeName: "", placeCode: "<cMun>4106902</cMun>"}, "Curitiba / PR / BR"},
+		"with the older code and its name":            {map[string]string{placeName: "", placeCode: "<cMun>4106902</cMun><xMun>Vila Fictícia</xMun>"}, "Vila Fictícia / PR / BR"},
+		"with a name in the invoice and in the DPS":   {map[string]string{placeCode: placeCode + "<xMun>Vila Fictícia</xMun>"}, "Campinas / SP / BR"},
 	} {
 		t.Run("should print "+tc.shown+" for a service "+name+" (C11)", func(t *testing.T) {
 			t.Parallel()
@@ -315,6 +321,20 @@ func TestService_Description(t *testing.T) {
 		})
 	}
 
+	t.Run("should print one line of a description of eight when the page lacks space (C17)", func(t *testing.T) {
+		t.Parallel()
+		invoice := serviceInvoice(t, map[string]string{description: "<xDescServ>" + strings.Repeat(line, 8) + "</xDescServ>"})
+		// More than what eight lines leave to the complementary information, and
+		// less than what one does.
+		pdf, err := danfse.RenderChanged(invoice, danfse.PageChange{MinComplementaryLines: 14})
+		require.NoError(t, err)
+		words := wordsOf(t, pdf)
+		assertService(t, words, map[string]string{"description": line[3:] + "..."})
+		issqnBlock.assertBlock(t, words, nil, nil)
+		assert.Len(t, wordsBetween(words, 14.46+0.32, 15.10), 1, "nothing else is between the label and the ISSQN")
+		assertNoOverlap(t, words)
+	})
+
 	for state, element := range absences("xDescServ") {
 		t.Run("should print a dash when the description is "+state+" (C11)", func(t *testing.T) {
 			t.Parallel()
@@ -347,13 +367,17 @@ func TestService_LongTexts(t *testing.T) {
 					}
 					got, printed := identificationField{x: cell.x, limit: cell.limit}.textAt(words, cell.valueTop())
 					require.NotEmpty(t, printed, cell.name)
-					kept, cut := strings.CutSuffix(got, "...")
+					end := "..."
+					if cell.name == "place" {
+						end += " / SP / BR"
+					}
+					kept, cut := strings.CutSuffix(got, end)
 					assert.True(t, cut, "%s: %s", cell.name, got)
 					assert.True(t, strings.HasPrefix(full[cell.name], kept), "%s: %s", cell.name, got)
 					assert.InDelta(t, cell.x, printed[0].xMin, 0.05, cell.name)
-					end := printed[len(printed)-1].xMax
-					assert.LessOrEqual(t, end, cell.limit-0.10, cell.name)
-					assert.Greater(t, end, cell.limit-0.60, "%s: the column is not used up to its end", cell.name)
+					right := printed[len(printed)-1].xMax
+					assert.LessOrEqual(t, right, cell.limit-0.10, cell.name)
+					assert.Greater(t, right, cell.limit-0.60, "%s: the column is not used up to its end", cell.name)
 				}
 				assertNoOverlap(t, words)
 			}

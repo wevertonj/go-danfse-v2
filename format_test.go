@@ -109,7 +109,7 @@ func TestUFFromIBGEFormat(t *testing.T) {
 	}
 
 	t.Run("should keep a malformed city code whole and without state", func(t *testing.T) {
-		assert.Equal(t, "35ção", formatMunUF("", "35ção", ""))
-		assert.Equal(t, "35503083550308", formatMunUF("", "35503083550308", ""))
+		assert.Equal(t, "35ção", formatMunUF("", "35ção", "").text())
+		assert.Equal(t, "35503083550308", formatMunUF("", "35503083550308", "").text())
 	})
 }

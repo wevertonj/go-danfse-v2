@@ -1,6 +1,7 @@
 package danfse
 
 import (
+	"cmp"
 	"fmt"
 	"time"
 )
@@ -102,28 +103,13 @@ func ufFromIBGE(cMun string) string {
 	return ufByIBGEPrefix[cMun[:2]]
 }
 
-func formatMunUF(xMun, cMun, uf string) string {
-	mun := xMun
-	if mun == "" {
-		mun = ibgeCities[cMun]
+func formatMunUF(xMun, cMun, uf string) place {
+	// O <endNac> do tomador não traz UF; deriva-se do código IBGE.
+	p := place{name: cmp.Or(xMun, ibgeCities[cMun], cMun), after: cmp.Or(uf, ufFromIBGE(cMun))}
+	if p == (place{}) {
+		p.name = traco
 	}
-	if mun == "" {
-		mun = cMun
-	}
-	if uf == "" {
-		// O <endNac> do tomador não traz UF; deriva-se do código IBGE.
-		uf = ufFromIBGE(cMun)
-	}
-	if mun == "" {
-		if uf != "" {
-			return uf
-		}
-		return "-"
-	}
-	if uf != "" {
-		return mun + " / " + uf
-	}
-	return mun
+	return p
 }
 
 func formatTribNac(code string) string {
