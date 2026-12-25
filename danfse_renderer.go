@@ -63,7 +63,7 @@ func contentOf(pdf *pageWriter, nfse *NFSe) pageContent {
 			blockSimples:      true, // not drawn yet
 		},
 		absentRows: map[rowKey]bool{
-			{blockService, rowActivity}: true, // not drawn yet
+			{blockService, rowActivity}: serv.CServ.CAtvSN == "",
 		},
 		descriptionLines:   descriptionLines,
 		complementaryLines: countLines(pdf, serv.InfoCompl.XOutInf, cmToPt(complementaryWidth)),

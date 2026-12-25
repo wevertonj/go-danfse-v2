@@ -102,6 +102,7 @@ var drawnPages = []struct {
 	partyLines []float64
 	collapsed  []collapsedBlock
 	movedUp    float64 // what is below the parties
+	noActivity float64 // height that the service leaves without its activity
 }{
 	{
 		fixture:    "nfse_v102_padrao.xml",
@@ -114,12 +115,14 @@ var drawnPages = []struct {
 		partyLines: []float64{6.93, 8.87, 9.19},
 		collapsed:  []collapsedBlock{{8.87, recipientSentence}, {9.19, intermediarySentence}},
 		movedUp:    3.24,
+		noActivity: 0.66,
 	},
 	{
 		fixture:    "mock_danfse_minimo.xml",
 		partyLines: []float64{6.93, 7.25, 7.57},
 		collapsed:  []collapsedBlock{{6.93, takerSentence}, {7.25, recipientSentence}, {7.57, intermediarySentence}},
 		movedUp:    4.86,
+		noActivity: 0.66,
 	},
 }
 
@@ -133,13 +136,16 @@ func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 			want = append(want, page.partyAreas...)
 			for _, area := range [][4]float64{
 				{0.30, 13.40, 5.09, 0.65},
-				{0.30, 15.08, 5.09, 0.64},
-				{0.30, 17.68, 5.09, 0.65},
-				{0.30, 18.97, 5.09, 0.64},
-				{0.30, 21.60, 5.09, 0.69},
-				{15.62, 22.29, 5.08, 0.69},
-				{0.30, 22.69, 20.40, 0.40},
+				{0.30, 15.74, 5.09, 0.64},
+				{0.30, 18.34, 5.09, 0.65},
+				{0.30, 19.63, 5.09, 0.64},
+				{0.30, 22.26, 5.09, 0.69},
+				{15.62, 22.95, 5.08, 0.69},
+				{0.30, 23.35, 20.40, 0.40},
 			} {
+				if area[1] > 13.40 {
+					area[1] -= page.noActivity
+				}
 				area[1] -= page.movedUp
 				want = append(want, area)
 			}
@@ -150,8 +156,9 @@ func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 
 		t.Run("should draw a line on top of each block of "+page.fixture+" and the box of the receipt (C16)", func(t *testing.T) {
 			want := append([]float64{1.48, 4.34}, page.partyLines...)
-			for _, top := range []float64{12.75, 14.44, 17.03, 18.33, 20.91, 22.29} {
-				want = append(want, top-page.movedUp)
+			want = append(want, 12.75-page.movedUp)
+			for _, top := range []float64{15.10, 17.69, 18.99, 21.57, 22.95} {
+				want = append(want, top-page.movedUp-page.noActivity)
 			}
 			want = append(want, 28.14, 28.81)
 

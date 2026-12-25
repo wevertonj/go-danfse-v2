@@ -782,6 +782,7 @@ func TestRenderer_RowPositions(t *testing.T) {
 		{11.46, map[float64]string{0.40: "Nome", 10.51: "Município", 15.62: "Código"}},
 		{12.11, map[float64]string{0.40: "Endereço", 10.51: "E-mail"}},
 		{12.75, map[float64]string{0.40: "SERVIÇO", 5.41: "Código", 10.51: "Código", 15.62: "Local"}},
+		{13.80, map[float64]string{0.40: "Código"}},
 		{14.46, map[float64]string{0.40: "Descrição"}},
 		{15.10, map[float64]string{0.40: "TRIBUTAÇÃO", 5.41: "Tipo", 10.51: "Município"}},
 		{15.74, map[float64]string{0.40: "Regime", 5.41: "Tipo", 10.51: "Suspensão", 15.62: "Número"}},
@@ -814,7 +815,7 @@ func TestRenderer_RowPositions(t *testing.T) {
 		descriptionLines int
 		absent           []absentPart
 	}{
-		{"nfse_v102_padrao.xml", 1, []absentPart{noActivity, noSimples}},
+		{"nfse_v102_padrao.xml", 1, []absentPart{noSimples}},
 		{"mock_danfse_textos_longos.xml", 5, []absentPart{noActivity, noSimples}},
 		{"mock_danfse.xml", 1, []absentPart{noRecipient, noIntermediary, noActivity, noSimples}},
 		{"mock_danfse_minimo.xml", 1, []absentPart{noTaker, noRecipient, noIntermediary, noActivity, noSimples}},

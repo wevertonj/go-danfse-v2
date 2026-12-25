@@ -1,17 +1,15 @@
 package danfse
 
+import "cmp"
+
 // drawServiceBlock draws the service.
 func drawServiceBlock(b blockContext) {
 	b = b.open(blockService, "SERVIÇO PRESTADO")
 	serv := b.nfse.InfNFSe.DPS.InfDPS.Serv
 
-	code := formatTribNac(serv.CServ.CTribNac)
-	if serv.CServ.CTribMun != "" {
-		code += " / " + serv.CServ.CTribMun
-	}
 	b.fields(rowTitle,
-		field{2, 1, "Código de Tributação Nacional / Municipal", code},
-		field{3, 1, "Código da NBS", serv.CServ.CNBS},
+		field{2, 1, "Código de Tributação Nacional / Municipal", joinFilled(" / ", formatTribNac(serv.CServ.CTribNac), serv.CServ.CTribMun)},
+		field{3, 1, "Código da NBS", formatNBS(serv.CServ.CNBS)},
 		field{4, 1, "Local da Prestação / Sigla UF / País", servicePlace(b.nfse)},
 	)
 
@@ -21,6 +19,8 @@ func drawServiceBlock(b blockContext) {
 		fitCell(b.pdf, colXEnd, serviceCodeText(b.nfse))
 	}
 
+	b.fields(rowActivity, field{1, 4, "Código da Atividade do Simples Nacional", formatCAtvSN(serv.CServ.CAtvSN)})
+
 	if row, printed := b.row(rowDescription); printed {
 		b.pdf.SetFont("LiberationSans-Bold", "", 6)
 		b.pdf.SetXY(cmToPt(textX(1)), cmToPt(row.top+labelOffset))
@@ -29,44 +29,43 @@ func drawServiceBlock(b blockContext) {
 	}
 }
 
-// servicePlace returns where the service was provided. In the authorized NFS-e
-// it comes in <infNFSe><xLocPrestacao>; the <locPrest> of the DPS usually has
-// only the code of the city.
+// formatNBS prints the 9 digits of an NBS code as n.nnnn.nn.nn. Any other text
+// comes back as received.
+func formatNBS(code string) string {
+	if len(code) == 9 && isDigits(code) {
+		return code[0:1] + "." + code[1:5] + "." + code[5:7] + "." + code[7:9]
+	}
+	return code
+}
+
+// servicePlace returns where the service was provided: the name, the state and
+// the country. In the authorized NFS-e the name comes in
+// <infNFSe><xLocPrestacao>; the <locPrest> of the DPS usually has only the code
+// of the city, or the country when the service was provided abroad.
 func servicePlace(nfse *NFSe) string {
 	locPrest := nfse.InfNFSe.DPS.InfDPS.Serv.LocPrest
-	place := nfse.InfNFSe.XLocPrestacao
-	if place == "" {
-		place = locPrest.XMun
+	name := nfse.InfNFSe.XLocPrestacao
+	if name == "" {
+		name = locPrest.XMun
 	}
-	if place == "" {
-		place = ibgeCities[locPrest.CMun]
+	if name == "" {
+		name = ibgeCities[locPrest.CMun]
 	}
-	if place == "" {
-		place = locPrest.CMun
+	if name == "" {
+		name = locPrest.CMun
 	}
-	if place == "" {
-		return ""
+
+	uf, country := "", locPrest.CPaisPrestacao
+	if _, known := ibgeCities[locPrest.CLocPrestacao]; known && (country == "" || country == "BR") {
+		uf, country = ufFromIBGE(locPrest.CLocPrestacao), "BR"
 	}
-	// The NFS-e has no state here: it is taken from the IBGE code of the place
-	// of incidence of the ISSQN.
-	if uf := ufFromIBGE(nfse.InfNFSe.CLocIncid); uf != "" {
-		place += " / " + uf
-	}
-	if locPrest.CPaisPrestacao != "" {
-		place += " / " + locPrest.CPaisPrestacao
-	}
-	return place
+	return joinFilled(" / ", name, uf, country)
 }
 
 // serviceCodeText returns the description of the municipal code or, without it,
-// of the national one, which the authorized NFS-e has in <infNFSe><xTribNac>.
+// of the national one. The authorized NFS-e has both in <infNFSe>, which wins over
+// the DPS.
 func serviceCodeText(nfse *NFSe) string {
-	code := nfse.InfNFSe.DPS.InfDPS.Serv.CServ
-	if code.XTribMun != "" {
-		return code.XTribMun
-	}
-	if code.XTribNac != "" {
-		return code.XTribNac
-	}
-	return nfse.InfNFSe.XTribNac
+	inf, code := nfse.InfNFSe, nfse.InfNFSe.DPS.InfDPS.Serv.CServ
+	return cmp.Or(inf.XTribMun, code.XTribMun, inf.XTribNac, code.XTribNac)
 }
