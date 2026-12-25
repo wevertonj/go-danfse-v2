@@ -1,0 +1,15 @@
+# Generated documents (examples/basic writes /preview.pdf)
+*.pdf
+/preview.pdf
+
+# Customer documents (fixtures live in testdata/)
+/*.xml
+
+# Certificates and keys
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Environment
+.env*
