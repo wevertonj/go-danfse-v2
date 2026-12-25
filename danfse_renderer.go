@@ -83,6 +83,7 @@ func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 	serv := nfse.InfNFSe.DPS.InfDPS.Serv
 	pdf.begin("SERVIÇO PRESTADO").SetFont("LiberationSans", "", 7)
 	descriptionLines := countLines(pdf, serv.CServ.XDescServ, cmToPt(descriptionWidth))
+	property := nfse.InfNFSe.DPS.InfDPS.IBSCBS.Imovel
 	return pageContent{
 		absentBlocks: map[blockID]bool{
 			blockTaker:        !takerOf(nfse).identified(),
@@ -90,7 +91,7 @@ func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 			blockIntermediary: !intermediaryOf(nfse).identified(),
 			blockISSQN:        !subjectToISSQN(nfse),
 			blockSimples:      outsideSimples(nfse),
-			blockProperty:     true,
+			blockProperty:     !hasProperty(property),
 			blockGoods:        true,
 			blockCondominium:  true,
 		},
@@ -100,6 +101,11 @@ func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 			{blockISSQN, rowThird}:      !hasISSQNAdjustmentRow(nfse, calc),
 			{blockFederal, rowSecond}:   !calc.pisCOFINSRow,
 			{blockSimples, rowSecond}:   !hasSimplesRateRow(nfse),
+			{blockProperty, rowLease}:   !hasLeaseRow(property),
+			{blockProperty, rowUnits}:   !hasUnitsRow(property),
+		},
+		listLines: map[rowKey]int{
+			{blockProperty, rowUnits}: linesOf(len(property.GUnidImob), maxUnits),
 		},
 		descriptionLines: descriptionLines,
 	}
@@ -154,8 +160,13 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	drawTakerBlock(b)
 	drawRecipientBlock(b)
 	drawIntermediaryBlock(b)
-	drawServiceBlock(b)
-	drawISSQNBlock(b)
+	if model == modelSpecial {
+		drawOperationBlock(b)
+		drawPropertyBlock(b)
+	} else {
+		drawServiceBlock(b)
+		drawISSQNBlock(b)
+	}
 	drawFederalBlock(b)
 	drawIBSCBSBlock(b)
 	drawSimplesBlock(b)
@@ -260,6 +271,54 @@ func (b blockContext) fields(row rowID, fields ...field) {
 	for _, f := range fields {
 		b.pdf.SetXY(cmToPt(textX(f.column)), cmToPt(placed.top+valueOffset))
 		fitCell(b.pdf, textLimit(f.column+f.span-1), f.value)
+	}
+}
+
+// unlabeled draws the values of a row that has no labels, at its very top.
+func (b blockContext) unlabeled(row rowID, fields ...field) {
+	placed, printed := b.row(row)
+	if !printed {
+		return
+	}
+	b.pdf.SetFont("LiberationSans", "", 7)
+	for _, f := range fields {
+		b.pdf.SetXY(cmToPt(textX(f.column)), cmToPt(placed.top))
+		fitCell(b.pdf, textLimit(f.column+f.span-1), f.value)
+	}
+}
+
+// listColumn is a label and, under it, one value for each record of a list.
+type listColumn struct {
+	column, span int
+	label        string
+	value        func(record int) string
+}
+
+// list draws a row that has a record in each line, limit at most, the same one
+// across its columns. Only the records that are shown are read.
+func (b blockContext) list(row rowID, records, limit int, columns ...listColumn) {
+	placed, printed := b.row(row)
+	if !printed {
+		return
+	}
+	shown := recordsIn(b.page.listLines[rowKey{b.block, row}], records, limit)
+	b.pdf.SetFont("LiberationSans-Bold", "", 6)
+	for _, c := range columns {
+		b.pdf.SetXY(cmToPt(textX(c.column)), cmToPt(placed.top+labelOffset))
+		b.pdf.Cell(c.label)
+	}
+	b.pdf.SetFont("LiberationSans", "", 7)
+	line := func(i int, value func(c listColumn) string) {
+		for _, c := range columns {
+			b.pdf.SetXY(cmToPt(textX(c.column)), cmToPt(placed.top+valueOffset+float64(i)*lineStep))
+			fitCell(b.pdf, textLimit(c.column+c.span-1), value(c))
+		}
+	}
+	for i := range shown {
+		line(i, func(c listColumn) string { return c.value(i) })
+	}
+	if shown < records {
+		line(shown, func(listColumn) string { return moreRecords })
 	}
 }
 

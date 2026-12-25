@@ -324,7 +324,7 @@ func TestContentOf_SpecialBlocks(t *testing.T) {
 
 		page := modelOf(nfse).sheet().arrange(content)
 		for key := range page.rows {
-			assert.NotContains(t, []blockID{blockProperty, blockGoods, blockCondominium, blockISSQN}, key.block)
+			assert.NotContains(t, []blockID{blockGoods, blockCondominium, blockISSQN}, key.block)
 		}
 	})
 }

@@ -7,6 +7,28 @@ package danfse
 // sentence that takes the place of the municipality.
 const specialEnvironmentTop = 0.90
 
+// maxUnits is how many real estate units the page shows (note 5).
+const maxUnits = 5
+
+// moreRecords is the last line of a list that has more records than it shows
+// (notes 5 and 6).
+const moreRecords = "(...)"
+
+// linesOf is how many lines a list of records asks for: one each, up to limit,
+// and one more to tell that there are others.
+func linesOf(records, limit int) int {
+	return min(records, limit+1)
+}
+
+// recordsIn is how many of the records fit in the lines the page gave to their
+// list. When it is less than all of them, the last line is left to moreRecords.
+func recordsIn(lines, records, limit int) int {
+	if records <= min(lines, limit) {
+		return records
+	}
+	return max(min(lines-1, limit), 0)
+}
+
 func specialSheet() sheet {
 	return sheet{
 		receiptTop:            28.14,

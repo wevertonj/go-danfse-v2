@@ -15,10 +15,11 @@ const (
 )
 
 // specialInvoice is nfse_v102_padrao.xml, which has the four parties, with a
-// national code of the DANFSe Especial.
+// national code of the DANFSe Especial and without the real estate, which is one
+// of the blocks that only this model has.
 func specialInvoice(t *testing.T) string {
 	t.Helper()
-	return replaced(t, fixture(t, "nfse_v102_padrao.xml"), nationalCode, "<cTribNac>99.01.01</cTribNac>")
+	return withoutGroup(t, replaced(t, fixture(t, "nfse_v102_padrao.xml"), nationalCode, "<cTribNac>99.01.01</cTribNac>"), "imovel")
 }
 
 // specialParties are the blocks of the parties of the DANFSe Especial.
@@ -153,7 +154,7 @@ func TestSpecial_Parties(t *testing.T) {
 			top := 6.93 + float64(i)*0.32
 			assertCentered(t, sentence, wordsBetween(words, top, top+0.32))
 		}
-		assertTextAt(t, words, "SERVIÇO PRESTADO", 0.40, 7.89+0.07, 5.41)
+		assertTextAt(t, words, "OPERAÇÃO / FORNECIMENTO", 0.40, 7.89+0.07, 5.41)
 	})
 
 	t.Run("should print the fixture of the model, whose recipient is the acquirer (C22)", func(t *testing.T) {
@@ -187,7 +188,7 @@ func TestSpecial_Blocks(t *testing.T) {
 			assert.NotContains(t, joined(words), "NÃO SUJEITA AO ISSQN")
 			assert.NotContains(t, joined(words), "BC ISSQN")
 			for title, top := range map[string]float64{
-				"SERVIÇO PRESTADO": 12.75, "TRIBUTAÇÃO FEDERAL (EXCETO CBS)": 15.10, "TRIBUTAÇÃO IBS / CBS": 16.40,
+				"OPERAÇÃO / FORNECIMENTO": 12.75, "TRIBUTAÇÃO FEDERAL (EXCETO CBS)": 15.10, "TRIBUTAÇÃO IBS / CBS": 16.40,
 				"SIMPLES NACIONAL": 18.99, "VALOR TOTAL DA NFS-e": 20.29, "INFORMAÇÕES COMPLEMENTARES": 21.66,
 			} {
 				assertTextAt(t, words, title, 0.40, top+0.07, 5.41)

@@ -13,18 +13,21 @@ func drawServiceBlock(b blockContext) {
 		field{4, 1, "Local da Prestação / Sigla UF / País", b.placeValue(4, 1, servicePlace(b.nfse))},
 	)
 
-	if row, printed := b.row(rowCodeText); printed {
-		b.pdf.SetFont("LiberationSans", "", 7)
-		b.pdf.SetXY(cmToPt(textX(1)), cmToPt(row.top))
-		fitCell(b.pdf, colXEnd, serviceCodeText(b.nfse))
-	}
+	b.unlabeled(rowCodeText, field{column: 1, span: 4, value: serviceCodeText(b.nfse)})
 
+	drawServiceDescription(b, "Descrição do Serviço")
+}
+
+// drawServiceDescription draws the last rows of the service, which only differ
+// between the models in the label of the description.
+func drawServiceDescription(b blockContext, label string) {
+	serv := b.nfse.InfNFSe.DPS.InfDPS.Serv
 	b.fields(rowActivity, field{1, 4, "Código da Atividade do Simples Nacional", formatCAtvSN(serv.CServ.CAtvSN)})
 
 	if row, printed := b.row(rowDescription); printed {
 		b.pdf.SetFont("LiberationSans-Bold", "", 6)
 		b.pdf.SetXY(cmToPt(textX(1)), cmToPt(row.top+labelOffset))
-		b.pdf.Cell("Descrição do Serviço")
+		b.pdf.Cell(label)
 		b.paragraph(row.top+valueOffset, descriptionWidth, b.page.descriptionLines, serv.CServ.XDescServ)
 	}
 }
@@ -68,5 +71,9 @@ func servicePlace(nfse *NFSe) place {
 // the DPS.
 func serviceCodeText(nfse *NFSe) string {
 	inf, code := nfse.InfNFSe, nfse.InfNFSe.DPS.InfDPS.Serv.CServ
-	return cmp.Or(inf.XTribMun, code.XTribMun, inf.XTribNac, code.XTribNac)
+	return cmp.Or(inf.XTribMun, code.XTribMun, nationalCodeText(nfse))
+}
+
+func nationalCodeText(nfse *NFSe) string {
+	return cmp.Or(nfse.InfNFSe.XTribNac, nfse.InfNFSe.DPS.InfDPS.Serv.CServ.XTribNac)
 }

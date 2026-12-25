@@ -1,10 +1,13 @@
 package danfse
 
+import "slices"
+
 // PageChange is what RenderChanged makes different from Render: pages and values
 // that no accepted invoice gets to.
 type PageChange struct {
 	MinComplementaryLines int         // of the sheet, when not 0
 	AccessKey             string      // printed instead of the one in the invoice
+	ListLines             int         // the most the page gives to each list, when not 0
 	NoRows                bool        // no row of any block nor the receipt is printed
 	Checked               func(*NFSe) // changes the texts after they are checked and added up
 }
@@ -42,7 +45,13 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	if change.MinComplementaryLines != 0 {
 		sheet.minComplementaryLines = change.MinComplementaryLines
 	}
-	page := sheet.arrange(contentOf(pdf, nfse, calc))
+	content := contentOf(pdf, nfse, calc)
+	if change.ListLines != 0 {
+		for row, lines := range content.listLines {
+			content.listLines[row] = min(lines, change.ListLines)
+		}
+	}
+	page := sheet.arrange(content)
 	if change.NoRows {
 		page.rows, page.receipt = nil, false
 	}
@@ -53,11 +62,16 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	b := blockContext{pdf: pdf, nfse: nfse, model: model, calc: calc, page: page}
 	drawHeaderBlock(b, embeddedLogo)
 	drawAccessKeyBlock(b, key)
-	for _, draw := range []func(blockContext){
+	operation := []func(blockContext){drawServiceBlock, drawISSQNBlock}
+	if model == modelSpecial {
+		operation = []func(blockContext){drawOperationBlock, drawPropertyBlock}
+	}
+	for _, draw := range slices.Concat([]func(blockContext){
 		drawIdentificationBlock, drawProviderBlock, drawTakerBlock, drawRecipientBlock,
-		drawIntermediaryBlock, drawServiceBlock, drawISSQNBlock, drawFederalBlock,
-		drawIBSCBSBlock, drawSimplesBlock, drawTotalsBlock, drawComplementaryBlock, drawReceiptBlock,
-	} {
+		drawIntermediaryBlock,
+	}, operation, []func(blockContext){
+		drawFederalBlock, drawIBSCBSBlock, drawSimplesBlock, drawTotalsBlock, drawComplementaryBlock, drawReceiptBlock,
+	}) {
 		draw(b)
 	}
 	return pdf.Bytes()

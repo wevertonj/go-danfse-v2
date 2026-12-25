@@ -135,6 +135,8 @@ func TestPageWriter_PartNames(t *testing.T) {
 		"DESTINATÁRIO DA OPERAÇÃO":            drawRecipientBlock,
 		"INTERMEDIÁRIO DA OPERAÇÃO":           drawIntermediaryBlock,
 		"SERVIÇO PRESTADO":                    drawServiceBlock,
+		"OPERAÇÃO / FORNECIMENTO":             drawOperationBlock,
+		"IMÓVEIS OBJETO DA OPERAÇÃO":          drawPropertyBlock,
 		"TRIBUTAÇÃO MUNICIPAL (ISSQN)":        drawISSQNBlock,
 		"TRIBUTAÇÃO FEDERAL (EXCETO CBS)":     drawFederalBlock,
 		"TRIBUTAÇÃO IBS / CBS":                drawIBSCBSBlock,

@@ -244,9 +244,10 @@ type pageLayout struct {
 	// collapsed has the absent blocks that keep a single line, at rowTitle.
 	collapsed map[blockID]bool
 
-	// Lines the texts have room for.
+	// Lines the texts and the lists have room for.
 	descriptionLines   int
 	complementaryLines int
+	listLines          map[rowKey]int
 
 	receipt    bool
 	receiptTop float64
@@ -305,6 +306,7 @@ func (s sheet) place(content pageContent) pageLayout {
 		rows:             map[rowKey]placedRow{},
 		collapsed:        map[blockID]bool{},
 		descriptionLines: content.descriptionLines,
+		listLines:        content.listLines,
 		receipt:          !content.withoutReceipt,
 		receiptTop:       s.receiptTop,
 	}
