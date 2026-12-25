@@ -12,7 +12,7 @@ import (
 )
 
 var ibscbsBlock = taxBlock{
-	title: "TRIBUTAÇÃO IBS / CBS", top: 18.99, end: 21.57, next: "VALOR TOTAL DA NFS-E",
+	title: "TRIBUTAÇÃO IBS / CBS", top: 18.99, end: 21.57, next: "SIMPLES NACIONAL",
 	cells: []taxCell{
 		{"class", 5.41, 18.99, 10.51, "CST / cClassTrib", "200 / 200052"},
 		{"indicator", 10.51, 18.99, 20.60, "Indicador de Operação / Código IBGE Incidência / Município Incidência / Sigla UF", "020201 / 3509502 / Campinas / SP"},

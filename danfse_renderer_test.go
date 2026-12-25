@@ -265,7 +265,7 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 			{"Endereço", 5.69, "endereço do prestador"},
 			{"E-mail", 5.69, "e-mail do prestador"},
 			{"Descrição", 9.01, "descrição do serviço"},
-			{"INFORMAÇÕES", 16.20, "informações complementares"},
+			{"INFORMAÇÕES", 16.85, "informações complementares"},
 		}
 		for _, c := range campos {
 			assert.Equal(t, "-", valorAbaixo(t, palavras, c.rotulo, c.y),
@@ -662,8 +662,9 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 			}
 		}
 		require.Greater(t, yTitulo, 0.0, "título das informações complementares não encontrado")
-		// Without the row of the adjustments of the ISSQN, which has no value.
-		assert.InDelta(t, 22.36-0.64+descontoMaximo, yTitulo, 0.05,
+		// Without the row of the adjustments of the ISSQN, which has no value, and
+		// with the first one of the Simples Nacional.
+		assert.InDelta(t, 22.36-0.64+0.65+descontoMaximo, yTitulo, 0.05,
 			"o bloco deve descer junto com a descrição máxima")
 
 		// Conta as linhas do conteúdo (grupos de yMin) entre o título e o canhoto:
@@ -727,10 +728,10 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 		// Âncoras do grid com a descrição em uma linha: topo do bloco ISSQN, das
 		// informações complementares e do canhoto. O mock não tem destinatário nem
 		// intermediário, então os dois primeiros sobem; a linha dos ajustes do ISSQN,
-		// sem nenhum valor, também não sai.
+		// sem nenhum valor, também não sai, nem a das alíquotas do Simples Nacional.
 		ancoras := map[string]float64{
 			"(ISSQN)":        11.27,
-			"COMPLEMENTARES": 18.48,
+			"COMPLEMENTARES": 19.13,
 			"CIENTIFICAÇÃO:": 28.21,
 		}
 		for texto, esperado := range ancoras {
@@ -757,7 +758,7 @@ var (
 	noRegime       = absentPart{15.74, 16.40, 0}
 	noAdjustment   = absentPart{16.40, 17.04, 0}
 	noISSQN        = absentPart{15.10, 17.69, 0.32}
-	noSimples      = absentPart{21.57, 22.87, 0}
+	noSimplesRates = absentPart{22.22, 22.87, 0}
 	noTaker        = absentPart{6.93, 8.87, 0.32}
 	noRecipient    = absentPart{8.87, 10.82, 0.32}
 	noIntermediary = absentPart{10.82, 12.75, 0.32}
@@ -802,11 +803,13 @@ func TestRenderer_RowPositions(t *testing.T) {
 		{19.63, map[float64]string{0.40: "Ajustes", 5.41: "Base", 10.51: "Red.", 15.62: "Alíquota"}},
 		{20.28, map[float64]string{0.40: "Alíq.", 5.41: "Valor", 10.51: "Alíq.", 15.62: "Valor"}},
 		{20.93, map[float64]string{0.40: "Valor", 5.41: "Alíquota", 10.51: "Alíquota", 15.62: "Valor"}},
-		{22.87, map[float64]string{0.40: "VALOR", 5.41: "Valor", 10.51: "Desconto", 15.62: "Desconto"}},
-		{23.56, map[float64]string{0.40: "Total", 5.41: "Valor", 10.51: "Total", 15.62: "Valor"}},
+		{21.57, map[float64]string{0.40: "SIMPLES", 5.41: "Receita"}},
+		{22.22, map[float64]string{0.40: "Alíq.", 5.41: "Valor", 10.51: "Alíq.", 15.62: "Valor"}},
+		{22.87, map[float64]string{0.40: "VALOR", 5.41: "VALOR", 10.51: "Desconto", 15.62: "Desconto"}},
+		{23.56, map[float64]string{0.40: "Total", 5.41: "VALOR", 10.51: "Total", 15.62: "VALOR"}},
 		{24.25, map[float64]string{0.40: "INFORMAÇÕES"}},
 	}
-	titles := []string{"PRESTADOR", "TOMADOR", "DESTINATÁRIO", "INTERMEDIÁRIO", "SERVIÇO", "TRIBUTAÇÃO", "VALOR", "INFORMAÇÕES"}
+	titles := []string{"PRESTADOR", "TOMADOR", "DESTINATÁRIO", "INTERMEDIÁRIO", "SERVIÇO", "TRIBUTAÇÃO", "SIMPLES", "VALOR", "INFORMAÇÕES"}
 	// textAt returns the words that start at x with their capitals at top.
 	textAt := func(words []palavra, x, top float64) []string {
 		var found []string
@@ -823,11 +826,11 @@ func TestRenderer_RowPositions(t *testing.T) {
 		descriptionLines int
 		absent           []absentPart
 	}{
-		{"nfse_v102_padrao.xml", 1, []absentPart{noSimples}},
-		{"nfse_v102_padrao.xml", 1, []absentPart{noISSQN, noSimples}},
-		{"mock_danfse_textos_longos.xml", 5, []absentPart{noActivity, noAdjustment, noSimples}},
-		{"mock_danfse.xml", 1, []absentPart{noRecipient, noIntermediary, noActivity, noAdjustment, noSimples}},
-		{"mock_danfse_minimo.xml", 1, []absentPart{noTaker, noRecipient, noIntermediary, noActivity, noRegime, noAdjustment, noSimples}},
+		{"nfse_v102_padrao.xml", 1, nil},
+		{"nfse_v102_padrao.xml", 1, []absentPart{noISSQN}},
+		{"mock_danfse_textos_longos.xml", 5, []absentPart{noActivity, noAdjustment, noSimplesRates}},
+		{"mock_danfse.xml", 1, []absentPart{noRecipient, noIntermediary, noActivity, noAdjustment, noSimplesRates}},
+		{"mock_danfse_minimo.xml", 1, []absentPart{noTaker, noRecipient, noIntermediary, noActivity, noRegime, noAdjustment, noSimplesRates}},
 	} {
 		name, subject := tc.fixture, !slices.Contains(tc.absent, noISSQN)
 		if !subject {
@@ -869,7 +872,7 @@ func TestRenderer_RowPositions(t *testing.T) {
 				}
 				for x, label := range row.labels {
 					assert.Contains(t, textAt(words, x, top+labelOffset), label, "row %.2f, column %.2f", row.top, x)
-					if !slices.Contains(titles, label) {
+					if x != 0.40 || !slices.Contains(titles, label) {
 						assert.NotEmpty(t, textAt(words, x, top+valueOffset), "value of %q, row %.2f", label, row.top)
 					}
 				}

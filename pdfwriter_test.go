@@ -138,7 +138,8 @@ func TestPageWriter_PartNames(t *testing.T) {
 		"TRIBUTAÇÃO MUNICIPAL (ISSQN)":        drawISSQNBlock,
 		"TRIBUTAÇÃO FEDERAL (EXCETO CBS)":     drawFederalBlock,
 		"TRIBUTAÇÃO IBS / CBS":                drawIBSCBSBlock,
-		"VALOR TOTAL DA NFS-E":                drawTotalsBlock,
+		"SIMPLES NACIONAL":                    drawSimplesBlock,
+		"VALOR TOTAL DA NFS-e":                drawTotalsBlock,
 		"INFORMAÇÕES COMPLEMENTARES":          drawComplementaryBlock,
 		"canhoto":                             drawReceiptBlock,
 	}

@@ -3,9 +3,10 @@ package danfse
 // PageChange is what RenderChanged makes different from Render: pages and values
 // that no accepted invoice gets to.
 type PageChange struct {
-	MinComplementaryLines int    // of the sheet, when not 0
-	AccessKey             string // printed instead of the one in the invoice
-	NoRows                bool   // no row of any block nor the receipt is printed
+	MinComplementaryLines int         // of the sheet, when not 0
+	AccessKey             string      // printed instead of the one in the invoice
+	NoRows                bool        // no row of any block nor the receipt is printed
+	Checked               func(*NFSe) // changes the texts after they are checked and added up
 }
 
 // RenderChanged draws the invoice with the same functions as Render, in the same
@@ -29,6 +30,9 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if change.Checked != nil {
+		change.Checked(nfse)
+	}
 
 	pdf := newPageWriter()
 	pdf.AddTTFFont("LiberationSans", embeddedFontReg)
@@ -51,7 +55,7 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	for _, draw := range []func(blockContext){
 		drawIdentificationBlock, drawProviderBlock, drawTakerBlock, drawRecipientBlock,
 		drawIntermediaryBlock, drawServiceBlock, drawISSQNBlock, drawFederalBlock,
-		drawIBSCBSBlock, drawTotalsBlock, drawComplementaryBlock, drawReceiptBlock,
+		drawIBSCBSBlock, drawSimplesBlock, drawTotalsBlock, drawComplementaryBlock, drawReceiptBlock,
 	} {
 		draw(b)
 	}

@@ -105,6 +105,7 @@ type drawnPage struct {
 	movedUp    float64 // what is below the parties
 	noActivity float64 // height that the service leaves without its activity
 	noISSQNRow float64 // height of the rows that the ISSQN leaves
+	noRates    float64 // height of the rates of the Simples Nacional
 }
 
 func (p drawnPage) name() string {
@@ -151,6 +152,7 @@ var drawnPages = []drawnPage{
 		movedUp:    3.24,
 		noActivity: 0.66,
 		noISSQNRow: 0.64,
+		noRates:    0.65,
 	},
 	{
 		fixture:    "mock_danfse_minimo.xml",
@@ -159,6 +161,7 @@ var drawnPages = []drawnPage{
 		movedUp:    4.86,
 		noActivity: 0.66,
 		noISSQNRow: 1.30,
+		noRates:    0.65,
 	},
 }
 
@@ -175,9 +178,10 @@ func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 				{0.30, 15.74, 5.09, 0.64},
 				{0.30, 18.34, 5.09, 0.65},
 				{0.30, 19.63, 5.09, 0.64},
-				{0.30, 22.26, 5.09, 0.69},
-				{15.62, 22.95, 5.08, 0.69},
-				{0.30, 23.35, 20.40, 0.40},
+				{0.30, 22.22, 5.09, 0.65},
+				{0.30, 23.56, 5.09, 0.69},
+				{15.62, 24.25, 5.08, 0.69},
+				{0.30, 24.65, 20.40, 0.40},
 			} {
 				bottom := area[1]
 				if bottom == 15.74 && page.noISSQN {
@@ -188,6 +192,9 @@ func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 				}
 				if bottom > 15.74 {
 					area[1] -= page.noISSQNRow
+				}
+				if bottom > 22.22 {
+					area[1] -= page.noRates
 				}
 				area[1] -= page.movedUp
 				want = append(want, area)
@@ -201,8 +208,11 @@ func TestRenderer_ShadingAndLinesByPage(t *testing.T) {
 			want := append([]float64{1.48, 4.34}, page.partyLines...)
 			want = append(want, 12.75-page.movedUp)
 			want = append(want, 15.10-page.movedUp-page.noActivity)
-			for _, top := range []float64{17.69, 18.99, 21.57, 22.95} {
+			for _, top := range []float64{17.69, 18.99, 21.57} {
 				want = append(want, top-page.movedUp-page.noActivity-page.noISSQNRow)
+			}
+			for _, top := range []float64{22.87, 24.25} {
+				want = append(want, top-page.movedUp-page.noActivity-page.noISSQNRow-page.noRates)
 			}
 			want = append(want, 28.14, 28.81)
 

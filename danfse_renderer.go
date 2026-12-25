@@ -62,13 +62,14 @@ func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 			blockRecipient:    recipientIsTaker(nfse) || !recipientOf(nfse).identified(),
 			blockIntermediary: !intermediaryOf(nfse).identified(),
 			blockISSQN:        !subjectToISSQN(nfse),
-			blockSimples:      true, // not drawn yet
+			blockSimples:      outsideSimples(nfse),
 		},
 		absentRows: map[rowKey]bool{
 			{blockService, rowActivity}: serv.CServ.CAtvSN == "",
 			{blockISSQN, rowSecond}:     !hasISSQNRegimeRow(nfse),
 			{blockISSQN, rowThird}:      !hasISSQNAdjustmentRow(nfse, calc),
 			{blockFederal, rowSecond}:   !calc.pisCOFINSRow,
+			{blockSimples, rowSecond}:   !hasSimplesRateRow(nfse),
 		},
 		descriptionLines:   descriptionLines,
 		complementaryLines: countLines(pdf, serv.InfoCompl.XOutInf, cmToPt(complementaryWidth)),
@@ -127,6 +128,7 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	drawISSQNBlock(b)
 	drawFederalBlock(b)
 	drawIBSCBSBlock(b)
+	drawSimplesBlock(b)
 	drawTotalsBlock(b)
 	drawComplementaryBlock(b)
 	drawReceiptBlock(b)
