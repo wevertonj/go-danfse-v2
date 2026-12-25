@@ -8,19 +8,23 @@ type NFSe struct {
 }
 
 type InfNFSeNode struct {
-	ID            string   `xml:"Id,attr"`
-	XLocEmi       string   `xml:"http://www.sped.fazenda.gov.br/nfse xLocEmi"`
-	XLocPrestacao string   `xml:"http://www.sped.fazenda.gov.br/nfse xLocPrestacao"`
-	NNFSe         string   `xml:"http://www.sped.fazenda.gov.br/nfse nNFSe"`
-	CLocIncid     string   `xml:"http://www.sped.fazenda.gov.br/nfse cLocIncid"`
-	XLocIncid     string   `xml:"http://www.sped.fazenda.gov.br/nfse xLocIncid"`
-	XTribNac      string   `xml:"http://www.sped.fazenda.gov.br/nfse xTribNac"`
-	AmbGer        string   `xml:"http://www.sped.fazenda.gov.br/nfse ambGer"`
-	CStat         string   `xml:"http://www.sped.fazenda.gov.br/nfse cStat"`
-	DhProc        string   `xml:"http://www.sped.fazenda.gov.br/nfse dhProc"`
-	Emit          EmitNode `xml:"http://www.sped.fazenda.gov.br/nfse emit"`
-	Valores       Valores  `xml:"http://www.sped.fazenda.gov.br/nfse valores"`
-	DPS           DPSNode  `xml:"http://www.sped.fazenda.gov.br/nfse DPS"`
+	ID            string         `xml:"Id,attr"`
+	XLocEmi       string         `xml:"http://www.sped.fazenda.gov.br/nfse xLocEmi"`
+	XLocPrestacao string         `xml:"http://www.sped.fazenda.gov.br/nfse xLocPrestacao"`
+	NNFSe         string         `xml:"http://www.sped.fazenda.gov.br/nfse nNFSe"`
+	CLocIncid     string         `xml:"http://www.sped.fazenda.gov.br/nfse cLocIncid"`
+	XLocIncid     string         `xml:"http://www.sped.fazenda.gov.br/nfse xLocIncid"`
+	XTribNac      string         `xml:"http://www.sped.fazenda.gov.br/nfse xTribNac"`
+	XTribMun      string         `xml:"http://www.sped.fazenda.gov.br/nfse xTribMun"`
+	XNBS          string         `xml:"http://www.sped.fazenda.gov.br/nfse xNBS"`
+	AmbGer        string         `xml:"http://www.sped.fazenda.gov.br/nfse ambGer"`
+	CStat         string         `xml:"http://www.sped.fazenda.gov.br/nfse cStat"`
+	DhProc        string         `xml:"http://www.sped.fazenda.gov.br/nfse dhProc"`
+	Emit          EmitNode       `xml:"http://www.sped.fazenda.gov.br/nfse emit"`
+	Valores       Valores        `xml:"http://www.sped.fazenda.gov.br/nfse valores"`
+	XOutInf       string         `xml:"http://www.sped.fazenda.gov.br/nfse xOutInf"`
+	IBSCBS        NFSeIBSCBSNode `xml:"http://www.sped.fazenda.gov.br/nfse IBSCBS"`
+	DPS           DPSNode        `xml:"http://www.sped.fazenda.gov.br/nfse DPS"`
 }
 
 type EmitNode struct {
@@ -45,12 +49,13 @@ type EnderNacNode struct {
 }
 
 type Valores struct {
-	VLiq       string `xml:"http://www.sped.fazenda.gov.br/nfse vLiq"`
-	VTotalRet  string `xml:"http://www.sped.fazenda.gov.br/nfse vTotalRet"`
-	TpBM       string `xml:"http://www.sped.fazenda.gov.br/nfse tpBM"`
-	VCalcBM    string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcBM"`
-	VCalcDR    string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcDR"`
-	VBC        string `xml:"http://www.sped.fazenda.gov.br/nfse vBC"`
-	PAliqAplic string `xml:"http://www.sped.fazenda.gov.br/nfse pAliqAplic"`
-	VISSQN     string `xml:"http://www.sped.fazenda.gov.br/nfse vISSQN"`
+	VLiq               string `xml:"http://www.sped.fazenda.gov.br/nfse vLiq"`
+	VTotalRet          string `xml:"http://www.sped.fazenda.gov.br/nfse vTotalRet"`
+	TpBM               string `xml:"http://www.sped.fazenda.gov.br/nfse tpBM"`
+	VCalcBM            string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcBM"`
+	VCalcDR            string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcDR"`
+	VCalcAjusteBCISSQN string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcAjusteBCISSQN"`
+	VBC                string `xml:"http://www.sped.fazenda.gov.br/nfse vBC"`
+	PAliqAplic         string `xml:"http://www.sped.fazenda.gov.br/nfse pAliqAplic"`
+	VISSQN             string `xml:"http://www.sped.fazenda.gov.br/nfse vISSQN"`
 }

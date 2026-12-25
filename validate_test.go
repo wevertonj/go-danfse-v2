@@ -21,9 +21,33 @@ var decimalPaths = strings.Fields(`
 	infNFSe/valores/vTotalRet
 	infNFSe/valores/vCalcBM
 	infNFSe/valores/vCalcDR
+	infNFSe/valores/vCalcAjusteBCISSQN
 	infNFSe/valores/vBC
 	infNFSe/valores/pAliqAplic
 	infNFSe/valores/vISSQN
+	infNFSe/IBSCBS/pRedutor
+	infNFSe/IBSCBS/valores/vBC
+	infNFSe/IBSCBS/valores/vCalcAjusteBCLocImoveis
+	infNFSe/IBSCBS/valores/vCalcAjusteBCIBSCBS
+	infNFSe/IBSCBS/valores/vReceitaBrutaSN
+	infNFSe/IBSCBS/valores/uf/pIBSUF
+	infNFSe/IBSCBS/valores/uf/pRedAliqUF
+	infNFSe/IBSCBS/valores/uf/pAliqEfetUF
+	infNFSe/IBSCBS/valores/mun/pIBSMun
+	infNFSe/IBSCBS/valores/mun/pRedAliqMun
+	infNFSe/IBSCBS/valores/mun/pAliqEfetMun
+	infNFSe/IBSCBS/valores/fed/pCBS
+	infNFSe/IBSCBS/valores/fed/pRedAliqCBS
+	infNFSe/IBSCBS/valores/fed/pAliqEfetCBS
+	infNFSe/IBSCBS/totCIBS/vTotNF
+	infNFSe/IBSCBS/totCIBS/gIBS/vIBSTot
+	infNFSe/IBSCBS/totCIBS/gIBS/gIBSUFTot/vIBSUF
+	infNFSe/IBSCBS/totCIBS/gIBS/gIBSMunTot/vIBSMun
+	infNFSe/IBSCBS/totCIBS/gCBS/vCBS
+	infNFSe/IBSCBS/totCIBS/gTribSN/pIBSSN
+	infNFSe/IBSCBS/totCIBS/gTribSN/vIBSSN
+	infNFSe/IBSCBS/totCIBS/gTribSN/pCBSSN
+	infNFSe/IBSCBS/totCIBS/gTribSN/vCBSSN
 	infNFSe/DPS/infDPS/IBSCBS/valores/vDescIncond
 	infNFSe/DPS/infDPS/IBSCBS/valores/vCalcReeRepRes
 	infNFSe/DPS/infDPS/IBSCBS/valores/vBC

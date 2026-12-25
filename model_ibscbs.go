@@ -1,5 +1,7 @@
 package danfse
 
+// IBSCBSNode is the group the issuer declares in the DPS. It also keeps the
+// amounts and totals that older documents bring there.
 type IBSCBSNode struct {
 	Dest             DestNode `xml:"http://www.sped.fazenda.gov.br/nfse dest"`
 	FinNFSe          string   `xml:"http://www.sped.fazenda.gov.br/nfse finNFSe"`
@@ -45,5 +47,55 @@ type IBSCBSNode struct {
 			VCBS string `xml:"http://www.sped.fazenda.gov.br/nfse vCBS"`
 		} `xml:"http://www.sped.fazenda.gov.br/nfse gCBS"`
 		VTotNF string `xml:"http://www.sped.fazenda.gov.br/nfse vTotNF"`
+	} `xml:"http://www.sped.fazenda.gov.br/nfse totCIBS"`
+}
+
+// NFSeIBSCBSNode is the group the issuing system calculates and adds to the
+// invoice, next to the DPS and not inside it.
+type NFSeIBSCBSNode struct {
+	CLocalidadeIncid string `xml:"http://www.sped.fazenda.gov.br/nfse cLocalidadeIncid"`
+	XLocalidadeIncid string `xml:"http://www.sped.fazenda.gov.br/nfse xLocalidadeIncid"`
+	PRedutor         string `xml:"http://www.sped.fazenda.gov.br/nfse pRedutor"`
+	Valores          struct {
+		VBC                     string `xml:"http://www.sped.fazenda.gov.br/nfse vBC"`
+		VCalcAjusteBCLocImoveis string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcAjusteBCLocImoveis"`
+		VCalcAjusteBCIBSCBS     string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcAjusteBCIBSCBS"`
+		VReceitaBrutaSN         string `xml:"http://www.sped.fazenda.gov.br/nfse vReceitaBrutaSN"`
+		UF                      struct {
+			PIBSUF      string `xml:"http://www.sped.fazenda.gov.br/nfse pIBSUF"`
+			PRedAliqUF  string `xml:"http://www.sped.fazenda.gov.br/nfse pRedAliqUF"`
+			PAliqEfetUF string `xml:"http://www.sped.fazenda.gov.br/nfse pAliqEfetUF"`
+		} `xml:"http://www.sped.fazenda.gov.br/nfse uf"`
+		Mun struct {
+			PIBSMun      string `xml:"http://www.sped.fazenda.gov.br/nfse pIBSMun"`
+			PRedAliqMun  string `xml:"http://www.sped.fazenda.gov.br/nfse pRedAliqMun"`
+			PAliqEfetMun string `xml:"http://www.sped.fazenda.gov.br/nfse pAliqEfetMun"`
+		} `xml:"http://www.sped.fazenda.gov.br/nfse mun"`
+		Fed struct {
+			PCBS         string `xml:"http://www.sped.fazenda.gov.br/nfse pCBS"`
+			PRedAliqCBS  string `xml:"http://www.sped.fazenda.gov.br/nfse pRedAliqCBS"`
+			PAliqEfetCBS string `xml:"http://www.sped.fazenda.gov.br/nfse pAliqEfetCBS"`
+		} `xml:"http://www.sped.fazenda.gov.br/nfse fed"`
+	} `xml:"http://www.sped.fazenda.gov.br/nfse valores"`
+	TotCIBS struct {
+		VTotNF string `xml:"http://www.sped.fazenda.gov.br/nfse vTotNF"`
+		GIBS   struct {
+			VIBSTot   string `xml:"http://www.sped.fazenda.gov.br/nfse vIBSTot"`
+			GIBSUFTot struct {
+				VIBSUF string `xml:"http://www.sped.fazenda.gov.br/nfse vIBSUF"`
+			} `xml:"http://www.sped.fazenda.gov.br/nfse gIBSUFTot"`
+			GIBSMunTot struct {
+				VIBSMun string `xml:"http://www.sped.fazenda.gov.br/nfse vIBSMun"`
+			} `xml:"http://www.sped.fazenda.gov.br/nfse gIBSMunTot"`
+		} `xml:"http://www.sped.fazenda.gov.br/nfse gIBS"`
+		GCBS struct {
+			VCBS string `xml:"http://www.sped.fazenda.gov.br/nfse vCBS"`
+		} `xml:"http://www.sped.fazenda.gov.br/nfse gCBS"`
+		GTribSN struct {
+			PIBSSN string `xml:"http://www.sped.fazenda.gov.br/nfse pIBSSN"`
+			VIBSSN string `xml:"http://www.sped.fazenda.gov.br/nfse vIBSSN"`
+			PCBSSN string `xml:"http://www.sped.fazenda.gov.br/nfse pCBSSN"`
+			VCBSSN string `xml:"http://www.sped.fazenda.gov.br/nfse vCBSSN"`
+		} `xml:"http://www.sped.fazenda.gov.br/nfse gTribSN"`
 	} `xml:"http://www.sped.fazenda.gov.br/nfse totCIBS"`
 }
