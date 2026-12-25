@@ -55,7 +55,6 @@ func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 	serv := nfse.InfNFSe.DPS.InfDPS.Serv
 	pdf.begin("SERVIÇO PRESTADO").SetFont("LiberationSans", "", 7)
 	descriptionLines := countLines(pdf, serv.CServ.XDescServ, cmToPt(descriptionWidth))
-	info := composeInfo(pdf.begin("INFORMAÇÕES COMPLEMENTARES"), nfse, standardItems(), anyLines)
 	return pageContent{
 		absentBlocks: map[blockID]bool{
 			blockTaker:        !takerOf(nfse).identified(),
@@ -71,8 +70,7 @@ func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 			{blockFederal, rowSecond}:   !calc.pisCOFINSRow,
 			{blockSimples, rowSecond}:   !hasSimplesRateRow(nfse),
 		},
-		descriptionLines:   descriptionLines,
-		complementaryLines: info.textLines + info.totalsLines,
+		descriptionLines: descriptionLines,
 	}
 }
 

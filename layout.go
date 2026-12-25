@@ -214,10 +214,9 @@ func standardSheet() sheet {
 type pageContent struct {
 	absentBlocks map[blockID]bool
 	absentRows   map[rowKey]bool
-	// Lines the texts take when nothing is cut.
-	descriptionLines   int
-	complementaryLines int
-	withoutReceipt     bool
+	// descriptionLines is how many lines the description takes when nothing is cut.
+	descriptionLines int
+	withoutReceipt   bool
 }
 
 type placedRow struct {
@@ -238,9 +237,8 @@ type pageLayout struct {
 	receiptTop float64
 
 	// What the invoice has and the page does not show.
-	descriptionCut   bool
-	complementaryCut bool
-	droppedRows      []rowKey
+	descriptionCut bool
+	droppedRows    []rowKey
 }
 
 // arrange places content on the sheet. While the complementary information lacks
@@ -282,7 +280,6 @@ func (s sheet) arrange(content pageContent) pageLayout {
 	}
 
 	page.descriptionCut = wanted > page.descriptionLines
-	page.complementaryCut = content.complementaryLines > page.complementaryLines
 	page.droppedRows = dropped
 	return page
 }

@@ -100,7 +100,7 @@ func officialRow(t *testing.T, block blockID, row rowID) rowTop {
 }
 
 func fullPage(descriptionLines int) pageContent {
-	return pageContent{descriptionLines: descriptionLines, complementaryLines: 1}
+	return pageContent{descriptionLines: descriptionLines}
 }
 
 func without(blocks ...blockID) pageContent {
@@ -244,14 +244,6 @@ func TestStandardSheet_Description(t *testing.T) {
 			assert.Empty(t, page.droppedRows)
 		})
 	}
-
-	t.Run("should tell when the complementary information does not fit (C17)", func(t *testing.T) {
-		content := fullPage(1)
-		content.complementaryLines = 15
-		assert.False(t, standardSheet().arrange(content).complementaryCut)
-		content.complementaryLines = 16
-		assert.True(t, standardSheet().arrange(content).complementaryCut)
-	})
 }
 
 // TestArrange_LackOfSpace asks for more lines of complementary information than
@@ -361,7 +353,7 @@ func TestStandardSheet_EveryCombination(t *testing.T) {
 				content.absentRows[row] = mask&(1<<(len(blocks)+i)) != 0
 			}
 			for lines := 1; lines <= 9; lines++ {
-				content.descriptionLines, content.complementaryLines = lines, 100
+				content.descriptionLines = lines
 
 				page := standardSheet().arrange(content)
 

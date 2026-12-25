@@ -2,7 +2,6 @@ package danfse
 
 import (
 	"cmp"
-	"math"
 	"slices"
 	"sort"
 	"strings"
@@ -100,23 +99,21 @@ type complementaryInfo struct {
 	textLines, totalsLines int
 }
 
-// anyLines is the room that cuts nothing for lack of lines.
-const anyLines = math.MaxInt
-
-// composeInfo composes the items for a block of the given number of lines. The
-// same function tells the layout how many lines are wanted, with anyLines, and
-// composes again what is drawn in the ones the layout gave.
+// composeInfo composes the items for a block of the given number of lines.
 //
 // The total of the taxes is never cut. The rest has what is left of the lines and
-// maxTextChars: only the text of the issuer gives up its end, as the technical
-// note asks, and leaves when there is no room for any of it. The end of the other
-// items is cut when they alone do not fit, for the page is a single one.
+// maxTextChars, and is empty when no line is left. Only the text of the issuer
+// gives up its end, as the technical note asks. The end of the other items is cut
+// when they alone do not fit, for the page is a single one.
 func composeInfo(pdf *pageWriter, nfse *NFSe, items []infoItem, lines int) complementaryInfo {
 	pdf.SetFont("LiberationSans", "", 7)
 	width := cmToPt(complementaryWidth)
 	info := complementaryInfo{totals: approximateTaxes(nfse)}
 	info.totalsLines = countLines(pdf, info.totals, width)
 	room := lines - info.totalsLines
+	if room < 1 {
+		return info
+	}
 	fits := func(text string) bool {
 		return utf8.RuneCountInString(text) <= maxTextChars && countLines(pdf, text, width) <= room
 	}
@@ -128,34 +125,37 @@ func composeInfo(pdf *pageWriter, nfse *NFSe, items []infoItem, lines int) compl
 	}
 	info.text = joinFilled(" | ", entries...)
 	if !fits(info.text) {
-		info.text = shortenIssuerText(items, entries, []rune(inf.DPS.InfDPS.Serv.InfoCompl.XInfComp), fits)
-	}
-	if !fits(info.text) {
-		info.text = limitLines(pdf, sanitizeText(info.text), width, room)
+		info.text = shortenItems(items, entries, inf.DPS.InfDPS.Serv.InfoCompl.XInfComp, fits)
 	}
 	info.textLines = countLines(pdf, info.text, width)
 	return info
 }
 
-// shortenIssuerText returns the entries with as much of the text of the issuer as
-// fits, or without it.
-func shortenIssuerText(items []infoItem, entries []string, text []rune, fits func(string) bool) string {
+// shortenItems returns the entries, which do not fit whole, with as much of the
+// text of the issuer as fits, be it only the ellipsis. Without room for that the
+// entry leaves, and the ellipsis at the end of the others tells there was more.
+func shortenItems(items []infoItem, entries []string, issuerText string, fits func(string) bool) string {
+	others := slices.Clone(entries)
 	position := slices.IndexFunc(items, func(item infoItem) bool { return item.label == itemIssuerText.label })
-	if position < 0 {
-		return joinFilled(" | ", entries...)
-	}
-	with := func(chars int) string {
-		shorter := slices.Clone(entries)
-		shorter[position] = ""
-		if chars > 0 {
-			shorter[position] = itemIssuerText.entry(strings.TrimRight(string(text[:chars]), " ") + ellipsis)
+	if position >= 0 && entries[position] != "" {
+		with := func(shorter string) string {
+			others[position] = itemIssuerText.entry(shorter)
+			return joinFilled(" | ", others...)
 		}
-		return joinFilled(" | ", shorter...)
+		if fits(with(ellipsis)) {
+			return with(longestCut(issuerText, func(shorter string) bool { return fits(with(shorter)) }))
+		}
+		others[position] = ""
 	}
-	if !fits(with(0)) {
-		return with(0)
-	}
-	return with(sort.Search(len(text), func(chars int) bool { return !fits(with(chars + 1)) }))
+	return longestCut(joinFilled(" | ", others...), fits)
+}
+
+// longestCut returns the longest beginning of text that fits followed by the
+// ellipsis.
+func longestCut(text string, fits func(string) bool) string {
+	chars := []rune(text)
+	cut := func(kept int) string { return strings.TrimRight(string(chars[:kept]), " ") + ellipsis }
+	return cut(sort.Search(len(chars), func(kept int) bool { return !fits(cut(kept + 1)) }))
 }
 
 // approximateTaxes is the line of note 12. The layout has the forms as

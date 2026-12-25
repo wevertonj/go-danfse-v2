@@ -2,6 +2,7 @@ package danfse_test
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -254,14 +255,92 @@ func TestComplementary_Cuts(t *testing.T) {
 		assert.Equal(t, shown[:1997]+"...", got.Text)
 	})
 
-	t.Run("should leave the text of the issuer out when not even one character of it fits (C20)", func(t *testing.T) {
+	const order = "Núm. Ped.: "
+	// ordered has only the order, which prints as a text of n characters.
+	ordered := func(n int, issuer string) info {
+		return info{infoCompl: "<xPed>" + ofChars(n-chars(order)) + "</xPed>", issuer: issuer}
+	}
+	printed := func(n int) string { return order + ofChars(n-chars(order)) }
+
+	for _, tc := range []struct {
+		others        int // characters of the other items
+		with, without string
+	}{
+		{1981, label + "M... | " + printed(1981), printed(1981)},
+		{1982, label + "... | " + printed(1982), printed(1982)},
+		{1983, printed(1983) + "...", printed(1983)},
+		{1997, printed(1997) + "...", printed(1997)},
+		{1998, printed(1997) + "...", printed(1998)},
+		{2000, printed(1997) + "...", printed(2000)},
+		{2001, printed(1997) + "...", printed(1997) + "..."},
+	} {
+		t.Run(fmt.Sprintf("should tell that the text of the issuer was cut beside other items of %d characters (C20)", tc.others), func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tc.with, ordered(tc.others, "Medição").composed(t, noLimit).Text)
+			assert.Equal(t, tc.without, ordered(tc.others, "").composed(t, noLimit).Text, "nothing was cut from an invoice without that text")
+		})
+	}
+
+	// The room is of 3 lines, far from the 2,000 characters.
+	const room = 3
+	t.Run("should keep the label of the issuer when only the ellipsis fits in the last line (C17, C20)", func(t *testing.T) {
 		t.Parallel()
-		for spare, want := range map[int]string{4: label + "M... | ", 3: ""} {
-			order := "<xPed>" + ofChars(2000-chars(label+" | Núm. Ped.: ")-spare) + "</xPed>"
-			got := info{infoCompl: order, issuer: "Medição"}.composed(t, noLimit)
-			assert.Equal(t, want+"Núm. Ped.: "+ofChars(2000-chars(label+" | Núm. Ped.: ")-spare), got.Text)
-		}
+		most := mostThatFits(t, room, func(n int) info { return ordered(n, "...") })
+		got := ordered(most, "Medição").composed(t, room+1)
+		assert.Equal(t, label+"... | "+printed(most), got.Text)
+		assert.Equal(t, room, got.TextLines)
 	})
+
+	t.Run("should end with the ellipsis the other items that fill the last line (C17, C20)", func(t *testing.T) {
+		t.Parallel()
+		most := mostThatFits(t, room, func(n int) info { return ordered(n, "") })
+		require.Less(t, most, 1000)
+
+		// Any three letters of the text are wider than the ellipsis.
+		assert.Equal(t, printed(most-3)+"...", ordered(most-3, "Medição").composed(t, room+1).Text, "nothing else to cut")
+
+		got := ordered(most, "Medição").composed(t, room+1)
+		kept, cut := strings.CutSuffix(got.Text, "...")
+		require.True(t, cut, got.Text)
+		assert.Equal(t, printed(chars(kept)), kept)
+		assert.Less(t, chars(kept), most)
+		assert.Equal(t, room, got.TextLines)
+		oneMore := info{infoCompl: "<xPed>" + ofChars(chars(kept)-chars(order)+1) + "...</xPed>"}
+		assert.Equal(t, room+1, oneMore.composed(t, noLimit).TextLines, "one more character does not fit")
+
+		assert.Equal(t, printed(most), ordered(most, "").composed(t, room+1).Text, "nothing was cut from an invoice without that text")
+	})
+}
+
+// mostThatFits returns the most characters whose text takes the given lines.
+func mostThatFits(t *testing.T, lines int, of func(chars int) info) int {
+	t.Helper()
+	const least = 100
+	most := least + sort.Search(1900, func(n int) bool { return of(least+n+1).composed(t, noLimit).TextLines > lines })
+	require.Equal(t, lines, of(most).composed(t, noLimit).TextLines)
+	return most
+}
+
+func TestComplementary_NoRoom(t *testing.T) {
+	t.Parallel()
+	const reference = "Doc. Ref.: Contrato 58"
+	for _, issuer := range []string{"", "Medição"} {
+		of := info{infoCompl: "<docRef>Contrato 58</docRef>", issuer: issuer}
+		for lines := range 2 {
+			t.Run(fmt.Sprintf("should leave only the taxes in %d lines, with %q from the issuer (C17, C20)", lines, issuer), func(t *testing.T) {
+				t.Parallel()
+				assert.Equal(t, danfse.ComposedInfo{Totals: noTotals, TotalsLines: 1}, of.composed(t, lines))
+			})
+		}
+		t.Run(fmt.Sprintf("should print the items in the line above the taxes in 2 lines, with %q from the issuer (C17, C20)", issuer), func(t *testing.T) {
+			t.Parallel()
+			want := reference
+			if issuer != "" {
+				want = "Inf. Cont.: " + issuer + " | " + reference
+			}
+			assert.Equal(t, danfse.ComposedInfo{Text: want, TextLines: 1, Totals: noTotals, TotalsLines: 1}, of.composed(t, 2))
+		})
+	}
 }
 
 // infoLines returns the lines printed from top on, without the white space, which
@@ -354,6 +433,22 @@ func TestComplementary_Page(t *testing.T) {
 			assertNoOverlap(t, words)
 		})
 	}
+
+	t.Run("should print the ellipsis at the end of the last line when the other items fill the block (C17, C20)", func(t *testing.T) {
+		t.Parallel()
+		order := func(n int) info {
+			return info{infoCompl: "<xPed>" + string([]rune(strings.Repeat("Medição", 300))[:n]) + "</xPed>"}
+		}
+		full := order(mostThatFits(t, 7, order))
+		full.issuer = "Medição"
+		words := pdfWords(t, comXDescServ([]byte(full.invoice(t)), strings.Repeat("Reforma do pavilhão ", 90)))
+		lines := infoLines(t, words, textTop+7*infoStep, receiptTop)
+		require.Len(t, lines, 8, "every line of the block")
+		assert.True(t, strings.HasPrefix(lines[0], "Núm.Ped.:Medição"), lines[0])
+		assert.True(t, strings.HasSuffix(lines[6], "..."), lines[6])
+		assert.Equal(t, withoutBlanks(noTotals), lines[7])
+		assertNoOverlap(t, words)
+	})
 
 	t.Run("should use the room of the receipt when it leaves (C17, C20)", func(t *testing.T) {
 		t.Parallel()
