@@ -433,6 +433,11 @@ func TestEvents_Request(t *testing.T) {
 	t.Run("should not ask for the namespace of a request (C10)", func(t *testing.T) {
 		assertEventRefused(t, "<pedRegEvento/>", requestRefusal)
 	})
+
+	t.Run("should refuse a request of another namespace or after a byte order mark (C8, C10)", func(t *testing.T) {
+		assertEventRefused(t, `<pedRegEvento xmlns="urn:x"/>`, requestRefusal)
+		assertEventRefused(t, "\ufeff"+request, requestRefusal)
+	})
 }
 
 func TestEvents_Limits(t *testing.T) {
