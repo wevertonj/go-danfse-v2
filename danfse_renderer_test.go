@@ -798,7 +798,7 @@ func TestRenderer_RowPositions(t *testing.T) {
 		{17.69, map[float64]string{0.40: "TRIBUTAÇÃO", 5.41: "IRRF", 10.51: "Contribuição", 15.62: "Contribuições"}},
 		{18.34, map[float64]string{0.40: "PIS", 5.41: "COFINS", 10.51: "Descrição"}},
 		{18.99, map[float64]string{0.40: "TRIBUTAÇÃO", 5.41: "CST", 10.51: "Indicador"}},
-		{19.63, map[float64]string{0.40: "Exclusões", 5.41: "Base", 10.51: "Red.", 15.62: "Alíquota"}},
+		{19.63, map[float64]string{0.40: "Ajustes", 5.41: "Base", 10.51: "Red.", 15.62: "Alíquota"}},
 		{20.28, map[float64]string{0.40: "Alíq.", 5.41: "Valor", 10.51: "Alíq.", 15.62: "Valor"}},
 		{20.93, map[float64]string{0.40: "Valor", 5.41: "Alíquota", 10.51: "Alíquota", 15.62: "Valor"}},
 		{22.87, map[float64]string{0.40: "VALOR", 5.41: "Valor", 10.51: "Desconto", 15.62: "Desconto"}},
