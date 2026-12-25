@@ -16,10 +16,13 @@ import (
 
 // The heights and the columns of this file come from the table of item 2.4.5 of
 // NT 008/2026 v1.03.01, with its typing errors corrected, and the texts from the
-// picture of annex I. None of them is read from the code under test.
+// picture of annex I.
+//
+// The table gives the frame of each field, and not where the text is inside it.
+// The distances from the frame to the text are a choice of this project, the same
+// as in layout.go: 0.07 down to a label, 0.37 down to a value and 0.10 to the right
+// in the first column and in the boxes of the receipt.
 
-// The table gives the frame of each field, and these are the distances from the
-// frame to the text: the note does not have them.
 const (
 	labelInset = 0.07 // from the top of a row to its label
 	valueInset = 0.37 // from the top of a row to its value
@@ -118,6 +121,17 @@ var fixedTexts = []modelText{
 	{"Nº NFS-e / CHAVE NFS-e", 10.61, receiptRowTop + labelInset, 20.70},
 }
 
+// headerTitles are the two lines in the middle of the header, by height.
+var headerTitles = map[float64]string{0.35: "DANFSe v2.1", 0.65: "Documento Auxiliar da NFS-e"}
+
+// unlabeledTexts are the values of the fixture that have no label.
+var unlabeledTexts = []modelText{
+	{"Município: Florianópolis / SC", 15.62, 0.30, textEnd},
+	{"Ambiente Gerador: Sefin Nacional NFS-e", 15.62, 0.97, textEnd},
+	{"Tipo de Ambiente: Produção", 15.62, 1.22, textEnd},
+	{"Reforma de edificação não residencial.", 0.40, 13.40, textEnd},
+}
+
 // cells calls visit with each text in bold of the row, its value included when it
 // has one, up to where the next column in use starts.
 func (r modelRow) cells(visit func(label string, x, limit float64, hasValue bool)) {
@@ -138,13 +152,14 @@ func (r modelRow) cells(visit func(label string, x, limit float64, hasValue bool
 }
 
 // assertModel checks that every label of the model is where newTop puts its row.
-// The rows that newTop does not have are the ones the page leaves out.
+// The rows that newTop does not have are the ones the page leaves out, with every
+// label that no printed row has.
 func assertModel(t *testing.T, words []palavra, newTop func(top float64) (float64, bool)) {
 	t.Helper()
 	for _, text := range fixedTexts {
 		assertTextAt(t, words, text.text, text.x, text.top, text.limit)
 	}
-	for title, top := range map[string]float64{"DANFSe v2.1": 0.35, "Documento Auxiliar da NFS-e": 0.65} {
+	for top, title := range headerTitles {
 		var line []palavra
 		for _, word := range wordsBetween(words, top-0.05, top+0.05) {
 			if word.xMin > 5.41 && word.xMax < 15.60 {
@@ -156,12 +171,44 @@ func assertModel(t *testing.T, words []palavra, newTop func(top float64) (float6
 			assert.InDelta(t, 5.41+10.19/2, (line[0].xMin+line[len(line)-1].xMax)/2, 0.05, title)
 		}
 	}
+	var present, leftOut []string
 	for _, row := range modelRows {
-		if top, printed := newTop(row.top); printed {
-			row.cells(func(label string, x, limit float64, _ bool) {
-				assertTextAt(t, words, label, x, top+labelInset, limit)
-			})
+		top, printed := newTop(row.top)
+		row.cells(func(label string, x, limit float64, _ bool) {
+			if !printed {
+				leftOut = append(leftOut, label)
+				return
+			}
+			present = append(present, label)
+			assertTextAt(t, words, label, x, top+labelInset, limit)
+		})
+	}
+	assertLeftOut(t, words, present, leftOut)
+}
+
+// assertLeftOut checks that the page has none of the labels left out, wherever
+// they could be, except the ones that are in a printed label too.
+func assertLeftOut(t *testing.T, words []palavra, present, leftOut []string) {
+	t.Helper()
+	page := strings.Join(texts(words), " ")
+	for _, label := range present {
+		assert.Contains(t, page, label, "the search does not see a printed label")
+	}
+	// The sentence of an absent block has its title in it.
+	for _, sentence := range []string{takerSentence, recipientSentence, intermediarySentence, issqnSentence} {
+		page = strings.ReplaceAll(page, sentence, "")
+	}
+	printed := strings.Join(present, "\n")
+	searched := 0
+	for _, label := range leftOut {
+		if strings.Contains(printed, label) {
+			continue
 		}
+		searched++
+		assert.NotContains(t, page, label, "it is of a row that the page leaves out")
+	}
+	if len(leftOut) > 0 {
+		assert.Positive(t, searched, "no label tells the rows left out")
 	}
 }
 
@@ -202,10 +249,12 @@ func TestRenderV21_EveryField(t *testing.T) {
 		for _, row := range modelRows {
 			row.cells(func(string, float64, float64, bool) { labels++ })
 		}
-		const receipt = 3
-		const titles, municipality, environments, authenticity, serviceCode, information = 1, 1, 2, 1, 1, 1
-		const logo, qrCode = 1, 1
-		assert.Equal(t, 118, labels+receipt+titles+municipality+environments+authenticity+serviceCode+information+logo+qrCode)
+		// The two titles of the header are one field, and so are the three lines
+		// beside the QR code.
+		const joinedTitles, joinedLines = 1, 2
+		const information, logo, qrCode = 1, 1, 1 // they are in no table
+		assert.Equal(t, 118, labels+len(fixedTexts)-joinedLines+len(headerTitles)-joinedTitles+
+			len(unlabeledTexts)+information+logo+qrCode)
 	})
 
 	t.Run("should print every label of the model in its column and at its height, in a single page (C16, C17)", func(t *testing.T) {
@@ -215,15 +264,10 @@ func TestRenderV21_EveryField(t *testing.T) {
 	})
 
 	t.Run("should print in their places the texts that have no label (C16)", func(t *testing.T) {
-		for _, text := range []modelText{
-			{"Município: Florianópolis / SC", 15.62, 0.30, textEnd},
-			{"Ambiente Gerador: Sefin Nacional NFS-e", 15.62, 0.97, textEnd},
-			{"Tipo de Ambiente: Produção", 15.62, 1.22, textEnd},
-			{"Reforma de edificação não residencial.", 0.40, 13.40, textEnd},
-			{"1207 / " + fixtureKey, 10.61, receiptRowTop + valueInset, 20.70},
-		} {
+		for _, text := range unlabeledTexts {
 			assertTextAt(t, words, text.text, text.x, text.top, text.limit)
 		}
+		assertTextAt(t, words, "1207 / "+fixtureKey, 10.61, receiptRowTop+valueInset, 20.70)
 		lines := infoLines(t, words, infoTextTop, receiptRowTop)
 		require.NotEmpty(t, lines)
 		assert.True(t, strings.HasPrefix(lines[0], "Inf.Cont.:Mediçãoúnicadaobra"), lines[0])
@@ -542,6 +586,8 @@ func TestRenderV21_Watermark(t *testing.T) {
 	require.Contains(t, invoice, "<chSubstda>"+substitutedKey+"</chSubstda>")
 	const cmPerPixel = 2.54 / 100
 	fontSize := regexp.MustCompile(`/F\d+ (\d+(?:\.\d+)?) Tf`)
+	// The colour comes between the font of a text and its letters.
+	stampColor := regexp.MustCompile(`/F\d+ \d{2,}(?:\.\d+)? Tf[^\n]*\n([^\n]*)\n\[<`)
 	largestFont := func(t *testing.T, pdf []byte) float64 {
 		largest := 0.0
 		for _, match := range fontSize.FindAllStringSubmatch(drawingOf(t, pdf), -1) {
@@ -571,6 +617,9 @@ func TestRenderV21_Watermark(t *testing.T) {
 			assertSinglePage(t, pdf)
 			assert.Contains(t, pdfRawText(t, []byte(invoice), []byte(event)), stamp)
 			assert.GreaterOrEqual(t, largestFont(t, pdf), 50.0)
+			colors := stampColor.FindAllStringSubmatch(drawingOf(t, pdf), -1)
+			require.Len(t, colors, 1, "the stamp is the only text of 10 pt or more")
+			assert.Equal(t, "0.00 0.00 0.00 0.35 k", colors[0][1], "the K35 grey, in CMYK")
 
 			stamped := pagePicture(t, pdf)
 			require.Equal(t, plainPicture.Bounds(), stamped.Bounds())

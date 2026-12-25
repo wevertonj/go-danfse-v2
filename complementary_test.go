@@ -350,7 +350,8 @@ func infoLines(t *testing.T, words []palavra, top, end float64) []string {
 	return textLines(t, words, top, end, 20.40+0.01)
 }
 
-// textLines does it for a text whose lines end before limit.
+// textLines does it for a text whose lines end before limit. The first line starts
+// where the paragraph does, and the others may begin with the blank between words.
 func textLines(t *testing.T, words []palavra, top, end, limit float64) []string {
 	t.Helper()
 	var lines []string
@@ -364,7 +365,11 @@ func textLines(t *testing.T, words []palavra, top, end, limit float64) []string 
 			assert.InDelta(t, y, capitalsTop(word), 0.05, word.texto)
 			text += word.texto
 		}
-		assert.InDelta(t, 0.43, line[0].xMin, 0.08, text) // a line may begin with the blank between words
+		if len(lines) == 0 {
+			assert.InDelta(t, 0.40, line[0].xMin, 0.05, text)
+		} else {
+			assert.InDelta(t, 0.43, line[0].xMin, 0.08, text)
+		}
 		assert.LessOrEqual(t, line[len(line)-1].xMax, limit, text)
 		lines = append(lines, text)
 	}
