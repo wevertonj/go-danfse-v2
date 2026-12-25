@@ -157,10 +157,15 @@ func TestRenderer_TextosLongos(t *testing.T) {
 		// Nome, endereço e e-mail ocupam duas colunas (NT: 10,19 cm); nenhum
 		// campo que começa à esquerda pode cruzar a divisória de 10,51 cm.
 		// Fora da regra: o cabeçalho e a chave de acesso (y < 2,20), que têm
-		// blocos próprios, e os campos de largura total.
+		// blocos próprios, os campos de largura total e o regime de apuração pelo
+		// SN, que vai da segunda à terceira coluna.
 		const tol = 0.05 // folga para o arredondamento do pdftotext
 		for _, p := range palavras {
 			if p.yMin < 2.20 || p.xMin >= 10.51-tol || larguraTotal(p.yMin) {
+				continue
+			}
+			if p.xMin >= 5.41-tol && p.yMin > 6.50 && p.yMin < 6.80 {
+				assert.LessOrEqual(t, p.xMax, 15.62+tol, "palavra %q (y=%.2f) invade a coluna da direita", p.texto, p.yMin)
 				continue
 			}
 			assert.LessOrEqual(t, p.xMax, 10.51+tol, "palavra %q (y=%.2f) invade a coluna da direita", p.texto, p.yMin)
@@ -449,18 +454,18 @@ func TestRenderer_DomainDescriptions(t *testing.T) {
 		{"tpEmit", 0.40, 4.02, 5.41, map[string]string{"3": "Intermediário", "4": "4", "": "-"}},
 		{"cStat", 5.41, 4.02, 10.51, map[string]string{"102": "NFS-e de Decisão Judicial ou Administrativa", "101": "101", "": "-"}},
 		{"finNFSe", 10.51, 4.02, 15.62, map[string]string{"1": "NFS-e de crédito", "2": "NFS-e de débito", "3": "3", "": "-"}},
-		{"opSimpNac", 0.40, 6.65, 10.51, map[string]string{
+		{"opSimpNac", 0.40, 6.65, 5.41, map[string]string{
 			"1": "Não Optante",
-			"2": "Optante - Microempreendedor Individual (MEI)",
-			"3": "Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP)",
+			"2": "Optante - Microempreendedor Individual (...",
+			"3": "Optante - Microempresa ou Empresa de P...",
 			"4": "Optante Pendente",
 			"5": "5",
 			"":  "-",
 		}},
-		{"regApTribSN", 10.51, 6.65, 20.60, map[string]string{
+		{"regApTribSN", 5.41, 6.65, 15.62, map[string]string{
 			"1": "Regime de apuração dos tributos federais e municipal pelo SN",
-			"2": "Regime de apuração dos tributos federais pelo SN e o ISSQN pela NFS-e conforme res...",
-			"3": "Regime de apuração dos tributos federais e municipal pela NFS-e conforme respectivas...",
+			"2": "Regime de apuração dos tributos federais pelo SN e o ISSQN pela NFS-e conforme resp...",
+			"3": "Regime de apuração dos tributos federais e municipal pela NFS-e conforme respectivas l...",
 			"4": "4",
 			"":  "-",
 		}},
@@ -766,7 +771,7 @@ func TestRenderer_RowPositions(t *testing.T) {
 		{4.34, map[float64]string{0.40: "PRESTADOR", 5.41: "CNPJ", 10.51: "Indicador", 15.62: "Telefone"}},
 		{4.99, map[float64]string{0.40: "Nome", 10.51: "Município", 15.62: "Código"}},
 		{5.62, map[float64]string{0.40: "Endereço", 10.51: "E-mail"}},
-		{6.28, map[float64]string{0.40: "Simples", 10.51: "Regime"}},
+		{6.28, map[float64]string{0.40: "Simples", 5.41: "Regime", 15.62: "Reg."}},
 		{6.93, map[float64]string{0.40: "TOMADOR", 5.41: "CNPJ", 10.51: "Indicador", 15.62: "Telefone"}},
 		{7.57, map[float64]string{0.40: "Nome", 10.51: "Município", 15.62: "Código"}},
 		{8.22, map[float64]string{0.40: "Endereço", 10.51: "E-mail"}},

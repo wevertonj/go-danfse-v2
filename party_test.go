@@ -455,6 +455,6 @@ func TestParty_Regimes(t *testing.T) {
 	t.Run("should print the pending option for the Simples Nacional (C1, C14)", func(t *testing.T) {
 		t.Parallel()
 		words := pdfWords(t, []byte(replaced(t, invoice, "<opSimpNac>3<", "<opSimpNac>4<")))
-		assert.Equal(t, "Optante Pendente", cellAt(words, 6.65, 0.40, 10.51))
+		assert.Equal(t, "Optante Pendente", cellAt(words, 6.65, 0.40, 5.41))
 	})
 }

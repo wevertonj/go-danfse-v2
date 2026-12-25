@@ -58,7 +58,7 @@ func contentOf(pdf *pageWriter, nfse *NFSe) pageContent {
 	return pageContent{
 		absentBlocks: map[blockID]bool{
 			blockTaker:        !takerOf(nfse).identified(),
-			blockRecipient:    !recipientOf(nfse).identified(),
+			blockRecipient:    recipientIsTaker(nfse) || !recipientOf(nfse).identified(),
 			blockIntermediary: !intermediaryOf(nfse).identified(),
 			blockSimples:      true, // not drawn yet
 		},

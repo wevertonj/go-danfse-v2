@@ -14,8 +14,9 @@ func drawProviderBlock(b blockContext) {
 
 	regimes := b.nfse.InfNFSe.DPS.InfDPS.Prest.RegTrib
 	b.fields(rowRegimes,
-		field{1, 2, "Simples Nacional na Data de Competência", formatOpSimpNac(regimes.OpSimpNac)},
-		field{3, 2, "Regime de Apuração Tributária pelo SN", formatRegApTribSN(regimes.RegApTribSN)},
+		field{1, 1, "Simples Nacional na Data de Competência", formatOpSimpNac(regimes.OpSimpNac)},
+		field{2, 2, "Regime de Apuração Tributária pelo SN", formatRegApTribSN(regimes.RegApTribSN)},
+		field{4, 1, "Reg. Apur. Tributária pelo SN para IBS/CBS", formatRegApIBSCBSSN(regimes.RegApIBSCBSSN)},
 	)
 }
 
@@ -36,10 +37,20 @@ func drawTakerBlock(b blockContext) {
 	drawPartyAddress(b, toma)
 }
 
+// recipientIsTaker tells whether the invoice declares the taker as the recipient,
+// which leaves nothing else to print about the recipient, even when it is informed.
+func recipientIsTaker(nfse *NFSe) bool {
+	return nfse.InfNFSe.DPS.InfDPS.IndDest == "0"
+}
+
 // drawRecipientBlock draws the recipient of the operation (destinatário).
 func drawRecipientBlock(b blockContext) {
 	b = b.open(blockRecipient, "DESTINATÁRIO DA OPERAÇÃO")
 	if b.collapsed() {
+		if recipientIsTaker(b.nfse) {
+			b.sentence("O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO")
+			return
+		}
 		b.sentence("DESTINATÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e")
 		return
 	}
