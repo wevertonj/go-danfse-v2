@@ -3,7 +3,10 @@ package danfse
 import (
 	"encoding/xml"
 	"fmt"
+	"math"
 	"strings"
+
+	"github.com/signintech/gopdf"
 )
 
 // Situação da NFS-e: marca d'água do item 2.5 da NT 008/2026 v1.02 e os três
@@ -112,6 +115,74 @@ func situacaoDosEventos(chave string, eventos [][]byte) (situacao, error) {
 		}
 	}
 	return s, nil
+}
+
+// Marca d'água de NFS-e cancelada ou substituída, na forma do item 2.5 da NT
+// 008/2026 v1.02: "disposta na diagonal, impressa em formato normal, com
+// tamanho mínimo de cinquenta (50) pontos, fonte Arial e em cinza (K35)".
+const (
+	// marcaDaguaAngulo é a diagonal ascendente dos modelos dos itens 2.5.1/2.5.2.
+	marcaDaguaAngulo = 45.0
+
+	// marcaDaguaMinPt é o corpo mínimo que a NT fixa.
+	marcaDaguaMinPt = 50.0
+
+	// marcaDaguaOcupacao é a fração da diagonal útil que o carimbo ocupa; a NT
+	// dá só o piso de corpo, e o modelo mostra o texto atravessando a página.
+	marcaDaguaOcupacao = 0.75
+
+	// marcaDaguaK é o cinza K35 (CMYK 0/0/0/35) prescrito pela NT.
+	marcaDaguaK = 35
+
+	// marcaDaguaCentroFonte desce o topo da célula até o meio das maiúsculas
+	// cair no centro da página: ascendente (~0,90 do corpo) menos metade da
+	// altura de maiúscula (~0,72/2).
+	marcaDaguaCentroFonte = 0.54
+)
+
+// drawMarcaDagua carimba texto na diagonal da página. Chamada antes de qualquer
+// conteúdo: no modelo da NT os campos e os fundos cinza são impressos POR CIMA
+// do carimbo, que assim identifica a nota sem esconder dado nenhum.
+func drawMarcaDagua(pdf *gopdf.GoPdf, texto string) error {
+	if texto == "" {
+		return nil
+	}
+
+	// Corda de 45° que cabe na área útil: a largura (20,70 cm) é o lado curto,
+	// então é ela que limita o comprimento do carimbo.
+	diagonal := cmToPt(20.70) * math.Sqrt2
+
+	if err := pdf.SetFont("LiberationSans", "", marcaDaguaMinPt); err != nil {
+		return fmt.Errorf("pdf: marca d'água: %w", err)
+	}
+	base, err := pdf.MeasureTextWidth(texto)
+	if err != nil {
+		return fmt.Errorf("pdf: marca d'água: %w", err)
+	}
+	corpo := float64(marcaDaguaMinPt)
+	if base > 0 {
+		// Escala pela largura medida para que "CANCELADA" e "SUBSTITUÍDA"
+		// atravessem a mesma extensão, nunca abaixo do piso da NT.
+		if escalado := marcaDaguaMinPt * marcaDaguaOcupacao * diagonal / base; escalado > corpo {
+			corpo = escalado
+		}
+	}
+	if err := pdf.SetFont("LiberationSans", "", corpo); err != nil {
+		return fmt.Errorf("pdf: marca d'água: %w", err)
+	}
+	largura, err := pdf.MeasureTextWidth(texto)
+	if err != nil {
+		return fmt.Errorf("pdf: marca d'água: %w", err)
+	}
+
+	cx, cy := cmToPt(0.15+20.70/2), cmToPt(0.15+29.40/2)
+	pdf.SetTextColorCMYK(0, 0, 0, marcaDaguaK)
+	pdf.Rotate(marcaDaguaAngulo, cx, cy)
+	pdf.SetXY(cx-largura/2, cy-corpo*marcaDaguaCentroFonte)
+	pdf.Cell(nil, texto)
+	pdf.RotateReset()
+	pdf.SetTextColor(0, 0, 0)
+	return nil
 }
 
 // formatTpEmit descreve o emitente da DPS (NFSe/infNFSe/DPS/infDPS/tpEmit).

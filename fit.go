@@ -73,7 +73,7 @@ const (
 // cortar por esta conta é o que permite marcar a supressão com reticências
 // (NT, item 2.1).
 func linhasInfoCompl(desloc float64) int {
-	linhas := int((yCanhoto - (yInfoCompl + desloc) - folgaInfoCompl)/passoLinha + 1e-9)
+	linhas := int((yCanhoto-(yInfoCompl+desloc)-folgaInfoCompl)/passoLinha + 1e-9)
 	if linhas < minLinhasInfoCompl {
 		return minLinhasInfoCompl
 	}
