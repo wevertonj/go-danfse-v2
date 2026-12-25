@@ -68,9 +68,19 @@ func TestAbuse_RefusedInvoice(t *testing.T) {
 			"pdf: chave de acesso (infNFSe/@Id) ausente ou vazia; informe NFS seguido dos 50 caracteres da chave",
 		},
 		{
-			"an issuer without UF whose city code has 14 digits",
+			"an issuer without UF whose city code has 14 digits (C10)",
 			replaced(t, withoutUF, "<cMun>3550308<", "<cMun>35503083550308<"),
-			`pdf: UF do emitente ausente e não derivável do cMun "35503083550308"`,
+			"pdf: infNFSe/emit/enderNac/UF: UF do emitente ausente ou vazia, e o cMun '35503083550308' não corresponde a nenhuma UF; informe a UF ou um cMun com os 7 dígitos do IBGE",
+		},
+		{
+			"an issuer without UF whose city code has 400 letters (C10)",
+			replaced(t, withoutUF, "<cMun>3550308<", "<cMun>"+strings.Repeat("a", 400)+"<"),
+			"pdf: infNFSe/emit/enderNac/UF: UF do emitente ausente ou vazia, e o cMun '" + strings.Repeat("a", 37) + "...' não corresponde a nenhuma UF; informe a UF ou um cMun com os 7 dígitos do IBGE",
+		},
+		{
+			"an issuer without UF whose city code is empty (C10)",
+			replaced(t, withoutUF, "<cMun>3550308<", "<cMun><"),
+			"pdf: infNFSe/emit/enderNac/UF: UF do emitente ausente ou vazia, e o cMun '' não corresponde a nenhuma UF; informe a UF ou um cMun com os 7 dígitos do IBGE",
 		},
 	} {
 		t.Run("should refuse "+tc.name, func(t *testing.T) {

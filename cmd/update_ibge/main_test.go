@@ -165,11 +165,11 @@ func TestUpdate(t *testing.T) {
 			"ibge: código de município '110001' não tem 7 dígitos; confira se a API mudou de formato"},
 		{"should refuse an 8-digit code (C27)", 200, toJSON(t, eightDigits),
 			"ibge: código de município '11000100' não tem 7 dígitos; confira se a API mudou de formato"},
-		{"should refuse a repeated code", 200, toJSON(t, repeated),
+		{"should refuse a repeated code (C27)", 200, toJSON(t, repeated),
 			"ibge: código de município '1100009' repetido na resposta; confira os dados da API"},
-		{"should refuse an empty name", 200, toJSON(t, emptyName),
+		{"should refuse an empty name (C27)", 200, toJSON(t, emptyName),
 			"ibge: município '1100010' veio sem nome; confira se a API mudou de formato"},
-		{"should refuse a name made only of spaces", 200, toJSON(t, blankName),
+		{"should refuse a name made only of spaces (C27)", 200, toJSON(t, blankName),
 			"ibge: município '1100010' veio sem nome; confira se a API mudou de formato"},
 	}
 	for _, tt := range refusals {

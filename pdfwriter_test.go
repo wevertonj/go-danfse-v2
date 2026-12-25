@@ -194,7 +194,7 @@ func TestRender_DrawingError(t *testing.T) {
 		t.Parallel()
 		err := refuse(t, func(*renderer) {}, withoutUF)
 
-		assert.EqualError(t, err, `pdf: UF do emitente ausente e não derivável do cMun "9999999"`)
+		assert.EqualError(t, err, "pdf: infNFSe/emit/enderNac/UF: UF do emitente ausente ou vazia, e o cMun '9999999' não corresponde a nenhuma UF; informe a UF ou um cMun com os 7 dígitos do IBGE")
 	})
 
 	t.Run("should return the first of two errors (C30)", func(t *testing.T) {

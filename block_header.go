@@ -60,7 +60,8 @@ func drawHeaderBlock(b blockContext, logo []byte) {
 		uf = ufFromIBGE(nfse.InfNFSe.Emit.EnderNac.CMun)
 	}
 	if uf == "" {
-		pdf.fail(fmt.Errorf("pdf: UF do emitente ausente e não derivável do cMun %q", nfse.InfNFSe.Emit.EnderNac.CMun))
+		pdf.fail(fmt.Errorf("pdf: infNFSe/emit/enderNac/UF: UF do emitente ausente ou vazia, e o cMun %s não corresponde a nenhuma UF; informe a UF ou um cMun com os 7 dígitos do IBGE",
+			quoteReceived(nfse.InfNFSe.Emit.EnderNac.CMun)))
 		return
 	}
 	// Separador " / " conforme NT 008/2026 v1.02, tabela 2.4.5 ("Município: CCCC / CC").
