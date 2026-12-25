@@ -129,14 +129,15 @@ func formatRegApIBSCBSSN(code string) string {
 }
 
 // formatCAtvSN describes the activity of the provider in the Simples Nacional. The
-// layout and NT 008 number the untaxed operations differently, 90 and 99.
+// layout and NT 008 number the untaxed operations differently, 90 and 99. NT 008
+// also writes the first three codes with a leading zero, and the layout without it.
 func formatCAtvSN(code string) string {
 	switch code {
-	case "7":
+	case "7", "07":
 		return "Prestação de serviços, cessão de direitos, de uso ou de espaço com incidência do ISS, tributados exclusivamente pelo Anexo III"
-	case "8":
+	case "8", "08":
 		return "Prestação de serviços contábeis autorizados a pagar o ISS em valor fixo em guia do Município - Anexo III"
-	case "9":
+	case "9", "09":
 		return "Prestação de serviços - Sujeitos ao Fator “R” – Anexo III ou V"
 	case "10":
 		return "Prestação de serviços de transporte municipal rodoviário, metroviário, ferroviário e aquaviário de passageiros relacionados no subitem 16.01 da lista anexa à LC 116/2003 - Anexo III"
