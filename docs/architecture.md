@@ -19,7 +19,9 @@ NFS-e ([]byte) + eventos ([]byte...)
             │       └─► adoptOlderNames()   normalize.go   (3. normalização: nomes e posições anteriores)
             ├─► parseAccessKey()            key.go         (4. conferência: chave de acesso)
             ├─► normalizeInvoice()          validate.go    (4. conferência: texto, valores e tpAmb)
-            ├─► situacaoDosEventos()        situacao.go    (4. conferência: eventos)
+            ├─► calculate()                 calc.go        (5. cálculo: somas que o XML não traz)
+            ├─► situacaoDosEventos()        situacao.go    (6. conferência: eventos)
+            ├─► arrange()                   layout.go      (7. posições de cada bloco e linha)
             └─► pageWriter + blocos         pdfwriter.go, block_*.go
                     └─► PDF ([]byte) ou erro, nunca os dois
 ```
@@ -117,7 +119,7 @@ O endereço de `dest` e `interm` escrito fora de `end` (`cMun`, `xMun`, `UF`, `C
 | `xmlguard.go` | Varre os tokens do XML antes do `xml.Unmarshal` e recusa o que ele aceitaria em silêncio (elemento repetido, conteúdo misto, `Id` com prefixo), além de DTD, limites de tamanho e de profundidade. Traduz os erros do decodificador | `guardXML`, `malformedError` |
 | `key.go` | Extrai e confere a chave de acesso, monta a URL do QR code e prepara valor recebido para mensagem de erro | `parseAccessKey`, `verificationURL`, `quoteReceived` |
 | `validate.go` | Percorre a struct `NFSe` por reflexão: saneia os textos e confere valores, percentuais e `tpAmb` | `normalizeInvoice`, `checkEnvironment` |
-| `amount.go` | Lê decimal em centavos `int64`, sem ponto flutuante, e formata em reais | `parseCents`, `formatCents` |
+| `amount.go` | Lê decimal em centavos `int64`, sem ponto flutuante, soma com recusa de estouro e formata em reais e em percentual | `parseCents`, `sumCents`, `formatCents`, `formatPercent` |
 | `text.go` | Saneia texto: espaços, caracteres invisíveis e teto por campo | `sanitizeText`, `isInvisible` |
 | `situacao.go` | Lê os eventos, confere raiz, elementos, chave e tipo, resolve a situação da nota e desenha a marca d'água | `situacaoDosEventos`, `eventStatus`, `drawMarcaDagua` |
 
@@ -153,6 +155,8 @@ Apoio ao desenho:
 
 | Arquivo | Papel |
 |---|---|
+| `calc.go` | soma em centavos o que o XML não traz pronto: contribuições sociais retidas, PIS/COFINS próprio, ajustes da base, total de IBS e CBS e valor líquido com IBS/CBS (`calculate`); valor ausente é diferente de zero (`amount`) |
+| `layout.go` | posições da página, sem PDF: blocos e linhas do modelo (`standardSheet`), o que sai quando falta dado e o que se cede quando falta espaço (`arrange`) |
 | `pdfwriter.go` | `pageWriter`, único acesso ao `gopdf`: guarda o primeiro erro com o nome da parte desenhada, ignora as chamadas seguintes e troca por `□` o caractere que a fonte não tem |
 | `fit.go` | corte por largura ou por linhas, com reticências (`fitCell`, `truncText`, `limitLines`), corte do nome e, no exterior, da região em campo de lugar (`place`), sem perder UF nem país, e traço do campo ausente (`ouTraco`) |
 | `complementary.go` | itens das informações complementares, na ordem da NT, e linha dos totais aproximados dos tributos; o corte começa pelo texto do emitente |
@@ -232,7 +236,7 @@ São do pacote `danfse_test` os testes `abuse_test.go`, `block_federal_test.go`,
 | `normalize_test.go` | nomes e posições anteriores |
 | `party_test.go` | documentos, endereço, telefone e identificação das quatro pessoas |
 | `domains_test.go` | descrições de domínio |
-| `helpers_test.go`, `export_test.go` | apoio, sem casos de teste: leitura das fixtures e do texto do PDF; acesso a funções internas |
+| `helpers_test.go`, `export_test.go` | apoio, sem casos de teste: leitura do texto do PDF e troca da descrição do serviço; acesso a funções internas |
 | `xmlguard_test.go`, `validate_test.go`, `key_test.go`, `situacao_test.go` | recusas e texto de cada erro |
 | `amount_test.go`, `text_test.go`, `format_test.go`, `uf_test.go` | valores, saneamento de texto e formatação |
 | `fit_test.go`, `pdfwriter_test.go` | corte de texto, erro de desenho e caractere ausente da fonte |

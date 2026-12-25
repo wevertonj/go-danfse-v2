@@ -80,7 +80,7 @@ As distâncias dentro da linha e o recuo `textInset` são escolha deste projeto:
 |---|---|
 | Município | `Município: <nome> / <UF>`, quebrado entre palavras por `municipalityLines`, com a UF sempre ao lado do fim do nome |
 | Sem município | `cTribNac` que começa com `99` |
-| UF do emitente | `UF` ou derivada de `cMun` (`ufFromIBGE`); sem as duas, `Render` falha |
+| UF do emitente | `UF` ou derivada de `cMun` (`ufFromIBGE`); sem as duas, `Render` falha, exceto com `cTribNac` iniciado por `99`, em que o município não é impresso e a UF não é conferida |
 | Ambiente gerador (`formatAmbGer`) | `1` Sistema Próprio do Município; `2` Sefin Nacional NFS-e. Não indica homologação |
 | Tipo de ambiente (`formatTpAmb`) | `1` Produção; `2` Homologação |
 
@@ -150,7 +150,7 @@ Base normativa: item 2.1 da NT — pode-se usar quantidade de caracteres diversa
 | Reticências | `ellipsis` = `...`, não o caractere `…` |
 | Fonte | tamanho fixo, nunca encolhe |
 | Critério de corte | largura medida com `MeasureTextWidth`, nunca contagem de caracteres |
-| Campo de coluna | uma linha, por `fitCell`/`truncText`; sem lugar nem para as reticências, o valor sai vazio |
+| Campo de coluna | uma linha, por `fitCell`/`truncText`; sem lugar para ao menos um caractere ao lado das reticências, o valor sai vazio |
 | Campo de lugar (`place`) | corta o nome e preserva UF e país; no exterior, corta também a região se preciso (`fit`) |
 | Texto de várias linhas | `limitLines` corta antes do `MultiCell`, que descarta em silêncio o que passa da altura |
 | Campo ausente | traço `-` (`traco`, via `ouTraco`), nota 14 do item 2.4.5; só espaços ou invisíveis conta como ausente |
@@ -332,7 +332,7 @@ Valor fora do formato esperado sai como veio.
 | XXE e expansão de entidades | `guardXML` recusa DTD antes da leitura |
 | Supressão silenciosa de dado fiscal | o corte de texto marca `...` |
 | Chave adulterada na URL do QR code | `parseAccessKey` recusa chave fora do formato antes do desenho; `verificationURL` a escapa com `url.QueryEscape` |
-| Dado inventado | UF do emitente ausente e não derivável aborta o `Render`; código fora do domínio sai como veio |
+| Dado inventado | UF do emitente ausente e não derivável aborta o `Render`, exceto com `cTribNac` iniciado por `99`, em que ela não é impressa; código fora do domínio sai como veio |
 | Nota cancelada impressa como válida | evento ilegível, só com o pedido de registro, sem `chNFSe`, de outra nota ou de tipo desconhecido aborta o `Render` |
 | Menor privilégio | o `Render` não lê disco nem rede: fontes e logo vêm de `go:embed` |
 
