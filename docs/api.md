@@ -122,7 +122,7 @@ Desserializa o XML da NFS-e na struct tipada `NFSe`. Útil quando o consumidor p
 
 ## Recusas
 
-`ParseXML` aplica as recusas de estrutura. `Render` confere, nesta ordem, a estrutura da nota, o conteúdo da nota e, por fim, cada evento (estrutura e conteúdo de um antes de passar ao seguinte). A UF do emitente é a exceção: só é conferida durante o desenho, depois de todos os eventos. O primeiro problema encontrado encerra a chamada, com uma mensagem por causa: o campo, o motivo e o que fazer. O erro de `Render` começa com `pdf: `. Valor recebido aparece na mensagem entre aspas simples, sem caracteres invisíveis e com no máximo 40 caracteres.
+`ParseXML` aplica as recusas de estrutura. `Render` confere, nesta ordem, a estrutura da nota, o conteúdo da nota e, por fim, cada evento (estrutura e conteúdo de um antes de passar ao seguinte). A UF do emitente é a exceção: só é conferida durante o desenho, depois de todos os eventos, e só quando o cabeçalho mostra o município, o que não acontece com `cTribNac` começado por 99. O primeiro problema encontrado encerra a chamada, com uma mensagem por causa: o campo, o motivo e o que fazer. O erro de `Render` começa com `pdf: `. Valor recebido aparece na mensagem entre aspas simples, sem caracteres invisíveis e com no máximo 40 caracteres.
 
 ### Estrutura e limites (`ParseXML` e `Render`)
 
@@ -165,7 +165,7 @@ Podem repetir, por serem listas no leiaute: `xItemPed`, `refNFSe`, `gUnidImob`, 
 | Valor negativo | `é negativo, e este campo não aceita sinal; informe o valor sem o sinal` |
 | `tpAmb` ausente ou vazio | `tipo de ambiente ausente ou vazio` |
 | `tpAmb` diferente de `1` e `2` | `não existe` e `informe 1 (produção) ou 2 (homologação)` |
-| UF do emitente ausente ou vazia, com `cMun` que não corresponde a nenhuma UF (conferida durante o desenho) | `não corresponde a nenhuma UF; informe a UF ou um cMun com os 7 dígitos do IBGE` |
+| UF do emitente ausente ou vazia, com `cMun` que não corresponde a nenhuma UF, em nota cujo `cTribNac` não começa por 99 (conferida durante o desenho) | `não corresponde a nenhuma UF; informe a UF ou um cMun com os 7 dígitos do IBGE` |
 
 Só se conferem os campos presentes na struct `NFSe`. Valor ou percentual ausente ou em branco não é erro: sai como `-`.
 

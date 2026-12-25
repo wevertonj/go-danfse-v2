@@ -112,7 +112,7 @@ A biblioteca não interage com o sistema de arquivos após sua distribuição, p
 
 ## 🛠️ Testes
 
-Os testes exigem o pacote `poppler-utils` (`pdftotext` e `pdfimages`); sem ele, falham. Usando os mocks embarcados no projeto:
+Os testes exigem o pacote `poppler-utils` (`pdftotext`, `pdftohtml`, `pdfimages` e `pdftoppm`); sem ele, falham. Usando os mocks embarcados no projeto:
 
 ```bash
 go test ./...

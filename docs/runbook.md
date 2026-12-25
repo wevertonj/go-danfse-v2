@@ -47,7 +47,7 @@ Caractere que a nova fonte não tiver sai como `□` no PDF, inclusive letra ace
 
 ## 3. Rodar os testes
 
-Pré-requisito: o pacote `poppler-utils`, que traz `pdftotext` (texto e posição) e `pdfimages` (QR code). Sem ele os testes que leem o PDF **falham**, não pulam.
+Pré-requisito: o pacote `poppler-utils`, que traz `pdftotext` (texto e posição), `pdftohtml` (fonte, tamanho e cor), `pdfimages` (QR code) e `pdftoppm` (imagem da página). Sem ele os testes que leem o PDF **falham**, não pulam.
 
 ```bash
 sudo apt install poppler-utils   # Debian e Ubuntu
