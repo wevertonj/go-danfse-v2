@@ -254,16 +254,11 @@ func TestParseXMLFixtures(t *testing.T) {
 		for _, name := range []string{"cAtvSN", "regApIBSCBSSN", "gTribSN", "vReceitaBrutaSN"} {
 			require.Contains(t, string(xmlData), "<"+name+">")
 		}
-		// The model does not read this group yet, so the file itself is checked.
-		var property struct {
-			CMun         string `xml:"infNFSe>DPS>infDPS>IBSCBS>imovel>cMun"`
-			InscImobFisc string `xml:"infNFSe>DPS>infDPS>IBSCBS>imovel>gUnidImob>inscImobFisc"`
-			CCIB         string `xml:"infNFSe>DPS>infDPS>IBSCBS>imovel>gUnidImob>cCIB"`
-		}
-		require.NoError(t, xml.Unmarshal(xmlData, &property))
+		property := nfse.InfNFSe.DPS.InfDPS.IBSCBS.Imovel
+		require.Len(t, property.GUnidImob, 1)
 		assert.Equal(t, "3509502", property.CMun)
-		assert.Equal(t, "IMOB-0058-3", property.InscImobFisc)
-		assert.Equal(t, "FICT0058", property.CCIB)
+		assert.Equal(t, "IMOB-0058-3", property.GUnidImob[0].InscImobFisc)
+		assert.Equal(t, "FICT0058", property.GUnidImob[0].CCIB)
 		assertFields(t, map[string]string{
 			"InfNFSe.ID":                                                       "NFS42054072298765432000198000000000120726120001273510",
 			"InfNFSe.XLocEmi":                                                  "Florianópolis",

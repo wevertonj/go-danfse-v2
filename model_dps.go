@@ -19,6 +19,7 @@ type InfDPSNode struct {
 	} `xml:"http://www.sped.fazenda.gov.br/nfse subst"`
 	Prest   PrestNode  `xml:"http://www.sped.fazenda.gov.br/nfse prest"`
 	Toma    TomaNode   `xml:"http://www.sped.fazenda.gov.br/nfse toma"`
+	IndDest string     `xml:"http://www.sped.fazenda.gov.br/nfse indDest"`
 	Dest    DestNode   `xml:"http://www.sped.fazenda.gov.br/nfse dest"`
 	Interm  IntermNode `xml:"http://www.sped.fazenda.gov.br/nfse interm"`
 	Serv    ServNode   `xml:"http://www.sped.fazenda.gov.br/nfse serv"`

@@ -3,11 +3,14 @@ package danfse
 // IBSCBSNode is the group the issuer declares in the DPS. It also keeps the
 // amounts and totals that older documents bring there.
 type IBSCBSNode struct {
-	Dest             DestNode `xml:"http://www.sped.fazenda.gov.br/nfse dest"`
-	FinNFSe          string   `xml:"http://www.sped.fazenda.gov.br/nfse finNFSe"`
-	CIndOp           string   `xml:"http://www.sped.fazenda.gov.br/nfse cIndOp"`
-	CLocalidadeIncid string   `xml:"http://www.sped.fazenda.gov.br/nfse cLocalidadeIncid"`
-	XLocalidadeIncid string   `xml:"http://www.sped.fazenda.gov.br/nfse xLocalidadeIncid"`
+	Dest             DestNode        `xml:"http://www.sped.fazenda.gov.br/nfse dest"`
+	FinNFSe          string          `xml:"http://www.sped.fazenda.gov.br/nfse finNFSe"`
+	CIndOp           string          `xml:"http://www.sped.fazenda.gov.br/nfse cIndOp"`
+	CLocalidadeIncid string          `xml:"http://www.sped.fazenda.gov.br/nfse cLocalidadeIncid"`
+	XLocalidadeIncid string          `xml:"http://www.sped.fazenda.gov.br/nfse xLocalidadeIncid"`
+	Imovel           ImovelNode      `xml:"http://www.sped.fazenda.gov.br/nfse imovel"`
+	BensMoveis       []BemMovelNode  `xml:"http://www.sped.fazenda.gov.br/nfse bensMoveis"`
+	Condominios      CondominiosNode `xml:"http://www.sped.fazenda.gov.br/nfse condominios"`
 	Valores          struct {
 		VDescIncond    string `xml:"http://www.sped.fazenda.gov.br/nfse vDescIncond"`
 		VCalcReeRepRes string `xml:"http://www.sped.fazenda.gov.br/nfse vCalcReeRepRes"`
@@ -28,7 +31,9 @@ type IBSCBSNode struct {
 			PAliqEfetCBS string `xml:"http://www.sped.fazenda.gov.br/nfse pAliqEfetCBS"`
 		} `xml:"http://www.sped.fazenda.gov.br/nfse fed"`
 		Trib struct {
-			GIBSCBS struct {
+			CST        string `xml:"http://www.sped.fazenda.gov.br/nfse CST"`
+			CClassTrib string `xml:"http://www.sped.fazenda.gov.br/nfse cClassTrib"`
+			GIBSCBS    struct {
 				CClassTrib string `xml:"http://www.sped.fazenda.gov.br/nfse cClassTrib"`
 			} `xml:"http://www.sped.fazenda.gov.br/nfse gIBSCBS"`
 		} `xml:"http://www.sped.fazenda.gov.br/nfse trib"`

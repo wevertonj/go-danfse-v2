@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nota fictícia do leiaute v1.02 com todos os grupos que o DANFSe Especial imprime.
+  Pessoas, documentos, chaves, alíquotas e assinatura são inventados.
+
+  Atenção: esta nota não existiria numa emissão real. Para que nenhum campo fique
+  sem exercício, ela reúne locação de imóvel (subitem 99.03), locação de bens
+  móveis (99.04) e operações de condomínios, que o leiaute só admite no subitem
+  99.05, em que o grupo gLocacao não é preenchido.
+
+  Os valores fecham entre si pelas fórmulas do leiaute para competência de 2026, em
+  que o total da nota é o valor líquido. O valor do serviço vale pelas duas regras:
+  o percentual de copropriedade sobre o total da locação e a soma das cobranças.
+
+  cAtvSN, regApIBSCBSSN, gTribSN e vReceitaBrutaSN são da NT 009 v1.02 e ainda não
+  existem no XSD v1.02.
+-->
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">
+  <infNFSe Id="NFS41069022298765432000350000000000031826120000741837">
+    <xLocEmi>Curitiba</xLocEmi>
+    <xLocPrestacao>Londrina</xLocPrestacao>
+    <nNFSe>318</nNFSe>
+    <xTribNac>Locação de Bens Imóveis</xTribNac>
+    <xNBS>Serviços de locação de imóveis próprios não residenciais.</xNBS>
+    <verAplic>SefinFicticia_1.0</verAplic>
+    <ambGer>2</ambGer>
+    <verCalcIBSCBS>1.2.0</verCalcIBSCBS>
+    <tpEmis>1</tpEmis>
+    <procEmi>1</procEmi>
+    <cStat>100</cStat>
+    <dhProc>2026-12-11T14:02:10-03:00</dhProc>
+    <nDFSe>880456</nDFSe>
+    <emit>
+      <CNPJ>98765432000350</CNPJ>
+      <IM>5521098</IM>
+      <xNome>LOCADORA FICTICIA DO PARANA LTDA</xNome>
+      <xFant>FICTICIA LOCACOES</xFant>
+      <enderNac>
+        <xLgr>RUA DAS ARAUCARIAS INVENTADAS</xLgr>
+        <nro>77</nro>
+        <xCpl>CONJUNTO 902</xCpl>
+        <xBairro>AGUA VERDE</xBairro>
+        <cMun>4106902</cMun>
+        <UF>PR</UF>
+        <CEP>80240000</CEP>
+      </enderNac>
+      <fone>4130000011</fone>
+      <email>fiscal@locadora.example</email>
+    </emit>
+    <valores>
+      <vTotalRet>783.00</vTotalRet>
+      <vLiq>4917.00</vLiq>
+    </valores>
+    <xOutInf>Texto do município, que o DANFSe Especial não imprime.</xOutInf>
+    <IBSCBS>
+      <cLocalidadeIncid>4113700</cLocalidadeIncid>
+      <xLocalidadeIncid>Londrina</xLocalidadeIncid>
+      <valores>
+        <vBC>5438.30</vBC>
+        <vCalcAjusteBCLocImoveis>150.00</vCalcAjusteBCLocImoveis>
+        <vReceitaBrutaSN>5800.00</vReceitaBrutaSN>
+        <uf>
+          <pIBSUF>0.10</pIBSUF>
+          <pRedAliqUF>70.00</pRedAliqUF>
+          <pAliqEfetUF>0.03</pAliqEfetUF>
+        </uf>
+        <mun>
+          <pIBSMun>0.20</pIBSMun>
+          <pRedAliqMun>70.00</pRedAliqMun>
+          <pAliqEfetMun>0.06</pAliqEfetMun>
+        </mun>
+        <fed>
+          <pCBS>0.90</pCBS>
+          <pRedAliqCBS>70.00</pRedAliqCBS>
+          <pAliqEfetCBS>0.27</pAliqEfetCBS>
+        </fed>
+      </valores>
+      <totCIBS>
+        <vTotNF>4917.00</vTotNF>
+        <gIBS>
+          <vIBSTot>4.89</vIBSTot>
+          <gIBSUFTot>
+            <vIBSUF>1.63</vIBSUF>
+          </gIBSUFTot>
+          <gIBSMunTot>
+            <vIBSMun>3.26</vIBSMun>
+          </gIBSMunTot>
+        </gIBS>
+        <gCBS>
+          <vCBS>14.68</vCBS>
+        </gCBS>
+        <gTribSN>
+          <pIBSSN>0.15</pIBSSN>
+          <vIBSSN>8.70</vIBSSN>
+          <pCBSSN>1.20</pCBSSN>
+          <vCBSSN>69.60</vCBSSN>
+        </gTribSN>
+      </totCIBS>
+    </IBSCBS>
+    <DPS versao="1.02">
+      <infDPS Id="DPS410690229876543200035000007000000000000912">
+        <tpAmb>1</tpAmb>
+        <dhEmi>2026-12-11T14:01:55-03:00</dhEmi>
+        <verAplic>ErpFicticio_4.2</verAplic>
+        <serie>7</serie>
+        <nDPS>912</nDPS>
+        <dCompet>2026-12-10</dCompet>
+        <tpEmit>1</tpEmit>
+        <finNFSe>0</finNFSe>
+        <cLocEmi>4106902</cLocEmi>
+        <subst>
+          <chSubstda>41069022298765432000350000000000030126120000729588</chSubstda>
+          <cMotivo>99</cMotivo>
+          <xMotivo>Correção do vencimento da cobrança.</xMotivo>
+        </subst>
+        <prest>
+          <CNPJ>98765432000350</CNPJ>
+          <IM>5521098</IM>
+          <xNome>LOCADORA FICTICIA DO PARANA LTDA</xNome>
+          <end>
+            <endNac>
+              <cMun>4106902</cMun>
+              <CEP>80240000</CEP>
+            </endNac>
+            <xLgr>RUA DAS ARAUCARIAS INVENTADAS</xLgr>
+            <nro>77</nro>
+            <xCpl>CONJUNTO 902</xCpl>
+            <xBairro>AGUA VERDE</xBairro>
+          </end>
+          <fone>4130000012</fone>
+          <email>contato@locadora.example</email>
+          <regTrib>
+            <opSimpNac>3</opSimpNac>
+            <regApTribSN>1</regApTribSN>
+            <regApIBSCBSSN>2</regApIBSCBSSN>
+            <regEspTrib>0</regEspTrib>
+          </regTrib>
+        </prest>
+        <toma>
+          <CPF>11144477735</CPF>
+          <IM>330144</IM>
+          <xNome>ADQUIRENTE FICTICIA DE SOUZA</xNome>
+          <end>
+            <endNac>
+              <cMun>4205407</cMun>
+              <CEP>88010000</CEP>
+            </endNac>
+            <xLgr>RUA DOS IPES IMAGINARIOS</xLgr>
+            <nro>1420</nro>
+            <xCpl>APTO 31</xCpl>
+            <xBairro>TRINDADE</xBairro>
+          </end>
+          <fone>4830000013</fone>
+          <email>adquirente@souza.example</email>
+        </toma>
+        <indDest>0</indDest>
+        <interm>
+          <CNPJ>12ABC34501DE35</CNPJ>
+          <IM>889900</IM>
+          <xNome>IMOBILIARIA FICTICIA INTERMEDIADORA SA</xNome>
+          <end>
+            <endNac>
+              <cMun>3550308</cMun>
+              <CEP>01001000</CEP>
+            </endNac>
+            <xLgr>PRACA DOS CORRETORES INVENTADOS</xLgr>
+            <nro>33</nro>
+            <xCpl>SALA 12</xCpl>
+            <xBairro>SE</xBairro>
+          </end>
+          <fone>1130000014</fone>
+          <email>contato@imobiliaria.example</email>
+        </interm>
+        <serv>
+          <locPrest>
+            <cLocPrestacao>4113700</cLocPrestacao>
+          </locPrest>
+          <cServ>
+            <cTribNac>990301</cTribNac>
+            <cNBS>110022000</cNBS>
+            <cAtvSN>11</cAtvSN>
+            <xDescServ>Locação de duas salas comerciais mobiliadas, com repasse das taxas do condomínio, conforme contrato 77/2026.</xDescServ>
+          </cServ>
+          <infoCompl>
+            <idDocTec>ART-2026-7702</idDocTec>
+            <docRef>Contrato 77/2026</docRef>
+            <xPed>PED-9120</xPed>
+            <gItemPed>
+              <xItemPed>1</xItemPed>
+              <xItemPed>2</xItemPed>
+            </gItemPed>
+            <xInfComp>Aluguel de dezembro de 2026.</xInfComp>
+          </infoCompl>
+        </serv>
+        <valores>
+          <vServPrest>
+            <vServ>6000.00</vServ>
+          </vServPrest>
+          <vDescCondIncond>
+            <vDescIncond>200.00</vDescIncond>
+            <vDescCond>100.00</vDescCond>
+          </vDescCondIncond>
+          <trib>
+            <tribMun>
+              <tribISSQN>4</tribISSQN>
+              <tpRetISSQN>1</tpRetISSQN>
+            </tribMun>
+            <tribFed>
+              <piscofins>
+                <CST>01</CST>
+                <vBCPisCofins>5800.00</vBCPisCofins>
+                <pAliqPis>0.65</pAliqPis>
+                <pAliqCofins>3.00</pAliqCofins>
+                <vPis>37.70</vPis>
+                <vCofins>174.00</vCofins>
+                <tpRetPisCofins>8</tpRetPisCofins>
+              </piscofins>
+              <vRetCP>638.00</vRetCP>
+              <vRetIRRF>87.00</vRetIRRF>
+              <vRetCSLL>58.00</vRetCSLL>
+            </tribFed>
+            <totTrib>
+              <pTotTrib>
+                <pTotTribFed>13.45</pTotTribFed>
+                <pTotTribEst>0.03</pTotTribEst>
+                <pTotTribMun>0.06</pTotTribMun>
+              </pTotTrib>
+            </totTrib>
+          </trib>
+        </valores>
+        <IBSCBS>
+          <indFinal>0</indFinal>
+          <cIndOp>020201</cIndOp>
+          <imovel>
+            <cMun>4113700</cMun>
+            <gLocacao>
+              <pCopropriedade>50.00</pCopropriedade>
+              <vTotOper>12000.00</vTotOper>
+              <vDescIncondTot>400.00</vDescIncondTot>
+              <vDescCondTot>200.00</vDescCondTot>
+              <dVencOrig>2026-12-20</dVencOrig>
+            </gLocacao>
+            <gUnidImob>
+              <inscImobFisc>IMOB-0301-9</inscImobFisc>
+              <cCIB>FICT0301</cCIB>
+              <gAjusteBCLocImoveis>
+                <tpAjusteBCLocImoveis>01</tpAjusteBCLocImoveis>
+                <vAjusteBCLocImoveis>300.00</vAjusteBCLocImoveis>
+              </gAjusteBCLocImoveis>
+            </gUnidImob>
+            <gUnidImob>
+              <end>
+                <CEP>86010000</CEP>
+                <xLgr>AVENIDA DOS CAFEZAIS IMAGINARIOS</xLgr>
+                <nro>2050</nro>
+                <xCpl>SALA 302</xCpl>
+                <xBairro>CENTRO HISTORICO FICTICIO</xBairro>
+              </end>
+            </gUnidImob>
+          </imovel>
+          <bensMoveis>
+            <cNCMBemMovel>94033000</cNCMBemMovel>
+            <xNCMBemMovel>Estação de trabalho de madeira.</xNCMBemMovel>
+            <qtdNCMBemMovel>12</qtdNCMBemMovel>
+          </bensMoveis>
+          <bensMoveis>
+            <cNCMBemMovel>84713012</cNCMBemMovel>
+            <xNCMBemMovel>Computador portátil.</xNCMBemMovel>
+            <qtdNCMBemMovel>4</qtdNCMBemMovel>
+          </bensMoveis>
+          <condominios>
+            <dVencOrig>2026-12-15</dVencOrig>
+            <gCobranca>
+              <tpCobranca>01</tpCobranca>
+              <vCobranca>4500.00</vCobranca>
+              <gDetCobranca>
+                <tpDetCobranca>001</tpDetCobranca>
+                <vDetCobranca>3000.00</vDetCobranca>
+              </gDetCobranca>
+              <gDetCobranca>
+                <tpDetCobranca>999</tpDetCobranca>
+                <xTpDetCobranca>Manutenção do jardim.</xTpDetCobranca>
+                <vDetCobranca>1500.00</vDetCobranca>
+              </gDetCobranca>
+            </gCobranca>
+            <gCobranca>
+              <tpCobranca>05</tpCobranca>
+              <vCobranca>900.00</vCobranca>
+            </gCobranca>
+            <gCobranca>
+              <tpCobranca>99</tpCobranca>
+              <xTpCobranca>Pintura da fachada.</xTpCobranca>
+              <vCobranca>600.00</vCobranca>
+            </gCobranca>
+            <gDesconto>
+              <tpDesconto>1</tpDesconto>
+              <xTpDesconto>Abatimento do conselho.</xTpDesconto>
+              <vDesconto>200.00</vDesconto>
+            </gDesconto>
+            <gDesconto>
+              <tpDesconto>2</tpDesconto>
+              <xTpDesconto>Pagamento em dia.</xTpDesconto>
+              <vDesconto>100.00</vDesconto>
+            </gDesconto>
+          </condominios>
+          <valores>
+            <trib>
+              <CST>200</CST>
+              <cClassTrib>200027</cClassTrib>
+              <gIBSCBS/>
+            </trib>
+          </valores>
+        </IBSCBS>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+    <SignedInfo>
+      <CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+      <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+      <Reference URI="#NFS41069022298765432000350000000000031826120000741837">
+        <Transforms>
+          <Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+          <Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+        </Transforms>
+        <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+        <DigestValue>LOp05mplzh7PTUsB1pMIJ1/eQOw=</DigestValue>
+      </Reference>
+    </SignedInfo>
+    <SignatureValue>YXNzaW5hdHVyYSBmaWN0aWNpYSwgc2VtIHZhbG9y</SignatureValue>
+    <KeyInfo>
+      <X509Data>
+        <X509Certificate>Y2VydGlmaWNhZG8gZmljdGljaW8sIHNlbSB2YWxvcg==</X509Certificate>
+      </X509Data>
+    </KeyInfo>
+  </Signature>
+</NFSe>

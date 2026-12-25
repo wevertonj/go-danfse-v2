@@ -101,7 +101,7 @@ func TestDeclaration_Read(t *testing.T) {
 			name, declared := strings.CutPrefix(path, declaration)
 			group, _, _ := strings.Cut(name, "/")
 			switch group {
-			case "finNFSe", "tpNFSeDebito", "tpNFSeCredito", "subst", "serv", "valores":
+			case "finNFSe", "tpNFSeDebito", "tpNFSeCredito", "subst", "indDest", "serv", "valores", "IBSCBS":
 				if declared {
 					got[name] = value
 				}
@@ -151,6 +151,13 @@ func TestDeclaration_Read(t *testing.T) {
 			"valores/trib/totTrib/vTotTrib/vTotTribFed":              "1345.60",
 			"valores/trib/totTrib/vTotTrib/vTotTribEst":              "4.98",
 			"valores/trib/totTrib/vTotTrib/vTotTribMun":              "368.29",
+			"indDest":            "1",
+			"IBSCBS/cIndOp":      "020201",
+			"IBSCBS/imovel/cMun": "3509502",
+			"IBSCBS/imovel/gUnidImob[1]/inscImobFisc": "IMOB-0058-3",
+			"IBSCBS/imovel/gUnidImob[1]/cCIB":         "FICT0058",
+			"IBSCBS/valores/trib/CST":                 "200",
+			"IBSCBS/valores/trib/cClassTrib":          "200052",
 		}, got)
 	})
 
