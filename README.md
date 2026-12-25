@@ -96,7 +96,7 @@ Documento fora destes limites é recusado com um erro que informa o limite:
 | Eventos por chamada | 100 |
 | Elementos um dentro do outro | 64 níveis |
 
-* `ParseXML` confere a estrutura do XML: limites, raiz e namespace, DTD, elemento ou atributo repetido e texto misturado a elementos. Os valores voltam como vieram.
+* `ParseXML` confere a estrutura do XML: limites, raiz e namespace, DTD, elemento ou atributo repetido e texto misturado a elementos. Os valores voltam como vieram; o campo que falta recebe o valor do nome ou da posição de um leiaute anterior, o antigo continua preenchido e um decimal antigo inválido não é repassado ([tabela](docs/architecture.md#nomes-e-posições-anteriores)).
 * `Render` confere a estrutura e também a chave de acesso, os valores, o tipo de ambiente (`tpAmb`) e os eventos.
 * Texto com mais de 2.000 caracteres, ou maior que o espaço do campo, sai cortado com reticências (`...`). Caractere que a fonte embutida não tem sai como `□`.
 

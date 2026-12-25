@@ -2,22 +2,25 @@
 
 > Componentes, fluxo, dependências e testes da biblioteca `danfse`.
 
+> Verificação: `grep -oE '[A-Za-z0-9_/-]+\.(go|md|mod|xml)\b' docs/architecture.md | sort -u | while read -r f; do [ -e "$f" ] || [ -e "docs/$f" ] || [ -e "testdata/$f" ] || echo "falta: $f"; done; go test . -run 'TestAdoptOlderNames|TestDomainDescriptions'`
+
 ## Visão geral
 
-`go-danfse-v2` é uma biblioteca Go que gera o DANFSe (Documento Auxiliar da Nota Fiscal de Serviço Eletrônica) em formato PDF a partir de um XML da NFS-e no padrão SPED NFS-e v1.01 (NT 008/2026).
+`go-danfse-v2` é uma biblioteca Go que gera o DANFSe (Documento Auxiliar da Nota Fiscal de Serviço Eletrônica) em formato PDF a partir de um XML da NFS-e no padrão nacional SPED (NT 008/2026). Lê os nomes do leiaute v1.02 e aceita os [nomes e posições anteriores](#nomes-e-posições-anteriores).
 
 O fluxo de execução é linear e sem estado compartilhado entre chamadas:
 
 ```
 NFS-e ([]byte) + eventos ([]byte...)
-    └─► renderer.Render()                danfse_renderer.go
-            ├─► ParseXML()               parser.go
-            │       ├─► guardXML()       xmlguard.go   (estrutura e limites)
-            │       └─► NFSe (struct tipada)
-            ├─► parseAccessKey()         key.go        (chave de acesso)
-            ├─► normalizeInvoice()       validate.go   (texto, valores e tpAmb)
-            ├─► situacaoDosEventos()     situacao.go   (chave e tipo dos eventos)
-            └─► pageWriter + blocos      pdfwriter.go, block_*.go
+    └─► renderer.Render()                   danfse_renderer.go
+            ├─► ParseXML()                  parser.go
+            │       ├─► guardXML()          xmlguard.go    (1. varredura: estrutura e limites)
+            │       ├─► xml.Unmarshal()     model*.go      (2. leitura em NFSe)
+            │       └─► adoptOlderNames()   normalize.go   (3. normalização: nomes e posições anteriores)
+            ├─► parseAccessKey()            key.go         (4. conferência: chave de acesso)
+            ├─► normalizeInvoice()          validate.go    (4. conferência: texto, valores e tpAmb)
+            ├─► situacaoDosEventos()        situacao.go    (4. conferência: eventos)
+            └─► pageWriter + blocos         pdfwriter.go, block_*.go
                     └─► PDF ([]byte) ou erro, nunca os dois
 ```
 
@@ -25,31 +28,89 @@ NFS-e ([]byte) + eventos ([]byte...)
 
 ## Componentes
 
-### 1. Parser (`parser.go`)
+### 1. Leitura (`parser.go` e o modelo)
 
-Recebe um `[]byte` com o XML da NFS-e, confere a estrutura com `guardXML` e retorna a struct `NFSe` populada, com os valores como vieram.
+`ParseXML(data []byte) (*NFSe, error)` faz, nesta ordem, `guardXML`, `xml.Unmarshal` e `adoptOlderNames`. Os valores não são conferidos nem saneados. Sem estado global: cada chamada é independente.
 
-- Namespace XML reconhecido: `http://www.sped.fazenda.gov.br/nfse`
-- Função pública: `ParseXML(data []byte) (*NFSe, error)`
-- Todas as structs de domínio (emitente, tomador, serviço, valores, IBS/CBS, etc.) são definidas neste arquivo
-- Não há estado global nem cache — cada chamada é independente
+| Arquivo | Papel |
+|---|---|
+| `parser.go` | `ParseXML` |
+| `model.go` | `NFSe`, `InfNFSeNode`, `EmitNode`, `EnderNacNode`, `EnderExtNode` e `Valores` (valores calculados da nota) |
+| `model_dps.go` | a DPS: `InfDPSNode`, prestador, tomador, intermediário, destinatário, serviço, `ValoresDPS` e documentos de ajuste da base |
+| `model_ibscbs.go` | `IBSCBSNode` (declarado na DPS) e `NFSeIBSCBSNode` (calculado pelo sistema emissor, ao lado da DPS) |
+| `model_special.go` | imóvel, bens móveis e condomínios |
+| `normalize.go` | preenche o campo atual a partir do nome ou da posição anterior |
+| `party.go` | visão única de prestador, tomador, destinatário e intermediário, usada no desenho: documento, endereço, telefone e complemento do prestador com o emitente quando o documento é o mesmo |
 
-Hierarquia principal das structs:
+- Namespace reconhecido: `http://www.sped.fazenda.gov.br/nfse`
+- Campo lido não é campo impresso: ver [Desenvolvimento & Gotchas](#desenvolvimento--gotchas)
+
+Árvore das structs (`[]` = lista):
 
 ```
 NFSe
 └── InfNFSe
-    ├── Emit        (dados do emitente — CNPJ, endereço, contato)
-    ├── Valores     (valores consolidados da NFS-e)
+    ├── Emit
+    ├── Valores                     valores calculados, inclusive VCalcAjusteBCISSQN
+    ├── IBSCBS                      calculado pelo sistema emissor
+    │   ├── CLocalidadeIncid, XLocalidadeIncid
+    │   ├── Valores                 base, ajustes, receita bruta SN; UF, Mun, Fed
+    │   └── TotCIBS                 VTotNF, GIBS, GCBS, GTribSN
     └── DPS
-        └── InfDPS
-            ├── Prest   (prestador)
-            ├── Toma    (tomador)
-            ├── Interm  (intermediário)
-            ├── Serv    (serviço prestado + localização)
-            ├── IBSCBS  (tributação IBS/CBS — NT 008/2026)
-            └── Valores (valores da DPS)
+        └── InfDPS                  inclusive FinNFSe, TpNFSeDebito, TpNFSeCredito, IndDest
+            ├── Subst
+            ├── Prest               inclusive RegTrib
+            ├── Toma
+            ├── Dest                destinatário
+            ├── Interm
+            ├── Serv
+            │   ├── LocPrest, Obra, CServ
+            │   ├── ComExt          NDUIMP, NDUE
+            │   ├── AtvEvento
+            │   └── InfoCompl       inclusive GItemPed
+            ├── IBSCBS              declarado na DPS
+            │   ├── CIndOp
+            │   ├── Imovel          GLocacao, GUnidImob[]
+            │   ├── BensMoveis[]
+            │   ├── Condominios     GCobranca[], GDesconto[]
+            │   └── Valores, TotCIBS
+            └── Valores
+                ├── VServPrest, VDescCondIncond
+                ├── Trib            TotTrib, TribMun, TribFed
+                ├── VAjusteBC       Documentos.DocAjusteBC[]
+                └── VDedRed         Documentos.DocDedRed[]   (anterior)
 ```
+
+### Nomes e posições anteriores
+
+Caminhos a partir de `infNFSe`. O que `adoptOlderNames` aceita:
+
+| Anterior | Atual | Unidade copiada |
+|---|---|---|
+| `DPS/infDPS/IBSCBS/finNFSe` | `DPS/infDPS/finNFSe` | campo |
+| `DPS/infDPS/IBSCBS/indDest` | `DPS/infDPS/indDest` | campo |
+| `DPS/infDPS/IBSCBS/dest` | `DPS/infDPS/dest` | grupo |
+| `DPS/infDPS/serv/comExt/nDI` | `DPS/infDPS/serv/comExt/nDUIMP` | campo |
+| `DPS/infDPS/serv/comExt/nRE` | `DPS/infDPS/serv/comExt/nDUE` | campo |
+| `DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/CST` | `DPS/infDPS/IBSCBS/valores/trib/CST` | campo |
+| `DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/cClassTrib` | `DPS/infDPS/IBSCBS/valores/trib/cClassTrib` | campo |
+| `DPS/infDPS/valores/vDedRed` (`pDR`, `vDR`, `documentos/docDedRed/tpDedRed`) | `DPS/infDPS/valores/vAjusteBC` (`pAjusteBCISSQN`, `vAjusteBCISSQN`, `documentos/docAjusteBC/tpAjusteBC`) | grupo |
+| `valores/vCalcDR` | `valores/vCalcAjusteBCISSQN` | campo |
+| `IBSCBS/valores/vCalcReeRepRes` | `IBSCBS/valores/vCalcAjusteBCIBSCBS` | campo |
+| `IBSCBS/valores/vCalcDedRedIBSCBS` | `IBSCBS/valores/vCalcAjusteBCLocImoveis` | campo |
+| `DPS/infDPS/IBSCBS/cLocalidadeIncid`, `xLocalidadeIncid` | `IBSCBS/cLocalidadeIncid`, `xLocalidadeIncid` | par |
+| `DPS/infDPS/IBSCBS/valores` (`vBC`, `vCalcReeRepRes`, alíquotas de `uf`, `mun` e `fed`) | `IBSCBS/valores` (`vCalcReeRepRes` vai para `vCalcAjusteBCIBSCBS`) | grupo |
+| `DPS/infDPS/IBSCBS/totCIBS` (`vTotNF`, `vIBSTot`, `vIBSUF`, `vIBSMun`, `vCBS`) | `IBSCBS/totCIBS` | grupo |
+
+| Situação | Resultado |
+|---|---|
+| Só o anterior | o atual recebe o valor; o anterior continua preenchido |
+| Os dois, `campo` | o atual vence |
+| Os dois, `grupo` ou `par` | qualquer campo (ou item de lista) no atual impede a cópia inteira, inclusive do que falta nele |
+| Atual só com espaços ou caracteres invisíveis | conta como ausente |
+| Decimal anterior inválido | não é copiado; `Render` o recusa pelo caminho anterior, mesmo com o atual presente |
+
+O endereço de `dest` e `interm` escrito fora de `end` (`cMun`, `xMun`, `UF`, `CEP`) não passa por `normalize.go`: `party.go` o usa só no desenho, quando `end` não traz endereço nacional nem exterior.
 
 ### 2. Conferência da entrada
 
@@ -95,7 +156,8 @@ Apoio ao desenho:
 |---|---|
 | `pdfwriter.go` | `pageWriter`, único acesso ao `gopdf`: guarda o primeiro erro com o nome da parte desenhada, ignora as chamadas seguintes e troca por `□` o caractere que a fonte não tem |
 | `fit.go` | corte por largura ou por linhas, com reticências (`fitCell`, `truncText`, `limitLines`), e traço do campo ausente (`ouTraco`) |
-| `format.go` | formatação de documentos, endereço e códigos do leiaute |
+| `format.go` | formatação de documentos, CEP, telefone, município e valores |
+| `domains.go` | descrições dos códigos do leiaute |
 
 Funções de formatação internas (não exportadas), em `format.go` salvo indicação:
 
@@ -106,17 +168,16 @@ Funções de formatação internas (não exportadas), em `format.go` salvo indic
 | `formatCEP(cep)` | Formata CEP no padrão `XX.XXX-XXX` |
 | `formatCurrency(val)` | Formata valor em reais (`R$ X.XXX,XX`); texto que não é decimal volta como veio |
 | `formatMunUF(xMun, cMun, uf)` | Resolve nome do município via `xMun` ou fallback para `ibgeCities[cMun]` |
-| `formatTribISSQN(code)` | Decodifica código de tributação ISSQN |
-| `formatRegEspTrib(code)` | Decodifica regime especial de tributação |
-| `formatTpRetISSQN(code)` | Decodifica tipo de retenção ISSQN |
-| `formatTpRetPisCofins(code)` | Decodifica tipo de retenção PIS/COFINS/CSLL |
-| `formatOpSimpNac(code)` | Decodifica opção Simples Nacional |
-| `formatRegApTribSN(code)` | Decodifica regime de apuração Simples Nacional |
-| `formatTpSusp(code)` | Decodifica tipo de suspensão de exigibilidade |
 | `formatTribNac(code)` | Formata o código de tributação nacional no padrão `XX.XX.XX` |
 | `formatPhone(p)` | Formata telefone de 10 ou 11 dígitos |
 | `ufFromIBGE(cMun)` | Deriva a UF do código IBGE do município |
-| `formatTpEmit(code)`, `formatCStat(code)`, `formatFinNFSe(code)` | Decodificam emitente, situação e finalidade; em `situacao.go` |
+
+Descrições de domínio, em `domains.go`. Código fora do domínio volta como veio; campo ausente volta vazio.
+
+| Funções | Uso no PDF hoje |
+|---|---|
+| `formatTpEmit`, `formatCStat`, `formatFinNFSe`, `formatOpSimpNac`, `formatRegApTribSN`, `formatRegEspTrib`, `formatTribISSQN`, `formatTpSusp`, `formatTpRetISSQN`, `formatTpRetPisCofins`, `formatCNaoNIF` | chamadas pelo desenho |
+| `formatTpNFSeDebito`, `formatTpNFSeCredito`, `formatRegApIBSCBSSN`, `formatCAtvSN`, `formatTpImunidade`, `formatTpBM`, `formatAmbGer`, `formatTpAmb`, `formatTpCobranca`, `formatTpDesconto` | ainda não chamadas |
 
 ### 4. Tabela IBGE (`ibge.go`)
 
@@ -152,13 +213,18 @@ Versão mínima do Go: 1.26.0 (`go.mod`).
 2. Escrever o código até ele passar.
 3. Rodar `go test ./...` com `poppler-utils` instalado: sem ele, os testes que leem o PDF falham em vez de pular (ver [runbook.md](runbook.md#3-rodar-os-testes)).
 
-Os testes de `danfse_renderer_test.go`, `parser_test.go` e `abuse_test.go` usam só a API pública (pacote `danfse_test`); os demais da raiz testam funções internas (pacote `danfse`). As fixtures ficam em `testdata/` e são sempre fictícias.
+Os testes de `danfse_renderer_test.go`, `parser_test.go`, `party_test.go` e `abuse_test.go` usam só a API pública (pacote `danfse_test`); os demais da raiz testam funções internas (pacote `danfse`). As fixtures ficam em `testdata/` e são sempre fictícias.
 
 | Arquivo | Cobre |
 |---|---|
 | `danfse_renderer_test.go` | conteúdo e posição dos textos no PDF, marca d'água |
 | `abuse_test.go` | entrada hostil, limites, chamadas simultâneas e fuzz (`FuzzRender`) |
 | `parser_test.go` | leitura da nota em struct |
+| `model_dps_test.go`, `model_ibscbs_test.go`, `model_special_test.go` | grupos da DPS, do IBS/CBS calculado e de imóvel, bens móveis e condomínios: leitura, listas, campo ausente ou vazio, repetição e recusa |
+| `normalize_test.go` | nomes e posições anteriores |
+| `party_test.go` | documentos, endereço, telefone e identificação das quatro pessoas |
+| `domains_test.go` | descrições de domínio |
+| `helpers_test.go` | apoio: leitura das fixtures e do texto do PDF, sem casos de teste |
 | `xmlguard_test.go`, `validate_test.go`, `key_test.go`, `situacao_test.go` | recusas e texto de cada erro |
 | `amount_test.go`, `text_test.go`, `format_test.go`, `uf_test.go` | valores, saneamento de texto e formatação |
 | `fit_test.go`, `pdfwriter_test.go` | corte de texto, erro de desenho e caractere ausente da fonte |
@@ -209,6 +275,9 @@ As decisões de design relevantes estão registradas em `docs/adr/`:
 | Gotcha | Impacto | Ação |
 |---|---|---|
 | Desenho fora do `pageWriter` | erro do `gopdf` se perde e o documento sai incompleto | bloco novo usa só `pageWriter` e chama `begin` com o nome dele |
+| Campo lido não é campo impresso: imóvel, bens móveis, condomínios, `GTribSN` e outros grupos novos | o PDF sai sem eles | campo novo no modelo não implica bloco no desenho |
+| O desenho ainda lê posições anteriores: `block_identification.go` (`finNFSe`), `block_ibscbs.go` e `block_totals.go` (todo o `IBSCBS` de `infDPS`, inclusive valores e `totCIBS`), `block_issqn.go` (`vCalcDR` e `vDedRed/vDR`) | documento que traz só a posição ou o nome atual sai sem esses valores; a normalização copia só do anterior para o atual | ao mexer nesses blocos, ler o campo atual |
+| `normalizeInvoice` (`validate.go`) não é a normalização de `normalize.go` | a primeira confere e saneia; a segunda só copia nomes anteriores | manter `adoptOlderNames` dentro de `ParseXML`, depois do `xml.Unmarshal` |
 | `normalizeInvoice` decide o que é valor pelo nome da tag (`v` ou `p` seguido de maiúscula) | campo novo com esse padrão já nasce conferido como decimal | usar na tag o nome exato do leiaute |
 | `parseAccessKey` roda antes de `normalizeInvoice` | invertida a ordem, chave com caractere invisível seria limpa e aceita | manter a ordem em `Render` |
 | Tipo de evento novo no leiaute | `Render` recusa o evento | incluir em `eventStatus`, com o efeito dele |

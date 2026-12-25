@@ -103,7 +103,7 @@ renderer := danfse.NewDanfseRenderer()
 func ParseXML(data []byte) (*NFSe, error)
 ```
 
-Desserializa o XML da NFS-e na struct tipada `NFSe`. Útil quando o consumidor precisa acessar os campos individualmente sem gerar o PDF. Confere só a estrutura do documento: chave de acesso, valores e `tpAmb` voltam como vieram no XML, mesmo que `Render` os recuse.
+Desserializa o XML da NFS-e na struct tipada `NFSe`. Útil quando o consumidor precisa acessar os campos individualmente sem gerar o PDF. Confere só a estrutura do documento: chave de acesso, valores e `tpAmb` voltam como vieram no XML, mesmo que `Render` os recuse. O campo que falta e que um leiaute anterior trazia com outro nome ou em outra posição recebe o valor de lá; o campo antigo continua preenchido e um decimal antigo inválido não é repassado ([tabela](architecture.md#nomes-e-posições-anteriores)).
 
 **Parâmetros:**
 
