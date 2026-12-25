@@ -179,7 +179,7 @@ func (a partyAddress) foreign() bool {
 // city returns the city with its state or, abroad, with its region and country.
 func (a partyAddress) city() place {
 	if a.foreign() {
-		return place{name: a.EndExt.XCidade, after: joinFilled(placeSeparator, a.EndExt.XEstProvReg, a.EndExt.CPais)}
+		return place{name: a.EndExt.XCidade, region: a.EndExt.XEstProvReg, after: a.EndExt.CPais}
 	}
 	// The city and the state come from the same source: the name of one with the
 	// state of the other would be a city that does not exist.

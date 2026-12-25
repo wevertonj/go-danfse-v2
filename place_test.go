@@ -63,16 +63,24 @@ func TestPlace_LongNames(t *testing.T) {
 		})
 	}
 
-	t.Run("should cut at the end what is after a name when it does not fit (C16)", func(t *testing.T) {
-		t.Parallel()
-		region := strings.Repeat("Region ", 30)
-		invoice := withParties(t, "<NIF>UY-1</NIF><end><endExt><cPais>UY</cPais><xCidade>Montevideo</xCidade><xEstProvReg>"+
-			region+"</xEstProvReg></endExt></end>")
-		words := pdfWords(t, []byte(invoice))
-		for _, party := range partyBlocks {
-			assertNameCut(t, words, 10.51, partyCityTop(t, party), 15.62, "Montevideo / ", region, "")
-		}
-	})
+	region := strings.Repeat("Region ", 30)
+	for name, tc := range map[string]struct{ city, country, before, long, after string }{
+		"the region and keep the country":                      {"Montevideo", "UY", "Montevideo / ", region, " / UY"},
+		"the city and the region and keep the country":         {strings.Repeat("Montevideo ", 30), "UY", "", strings.Repeat("Montevideo ", 30), " / ... / UY"},
+		"the region of an address without a city":              {"", "UY", "", region, " / UY"},
+		"the region of an address without a country":           {"Montevideo", "", "Montevideo / ", region, ""},
+		"the end of the text with a country that does not fit": {"Montevideo", region, "Montevideo / ", region, ""},
+	} {
+		t.Run("should cut "+name+" when the region is long (C13, C16)", func(t *testing.T) {
+			t.Parallel()
+			invoice := withParties(t, "<NIF>UY-1</NIF><end><endExt><cPais>"+tc.country+"</cPais><xCidade>"+tc.city+
+				"</xCidade><xEstProvReg>"+region+"</xEstProvReg></endExt></end>")
+			words := pdfWords(t, []byte(invoice))
+			for _, party := range partyBlocks {
+				assertNameCut(t, words, 10.51, partyCityTop(t, party), 15.62, tc.before, tc.long, tc.after)
+			}
+		})
+	}
 }
 
 // partyCityTop is where the value of the city of a party is on the full page.

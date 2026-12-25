@@ -428,7 +428,7 @@ func TestPlace_Fit(t *testing.T) {
 			require.True(t, end, got)
 			require.True(t, strings.HasPrefix(name, kept), got)
 			_, size := utf8.DecodeRuneInString(name[len(kept):])
-			longer := place{full.before, name[:len(kept)+size] + ellipsis, full.after}.text()
+			longer := place{before: full.before, name: name[:len(kept)+size] + ellipsis, after: full.after}.text()
 			if name[len(kept)] != ' ' { // the blank before the ellipsis is dropped
 				assert.Greater(t, measure(t, pdf, longer), width-0.01, got)
 			}
@@ -440,6 +440,42 @@ func TestPlace_Fit(t *testing.T) {
 		width := measure(t, pdf, "020201 / 3509502 / SP")
 		assert.Equal(t, truncText(pdf, text, width), full.fit(pdf, width))
 		assert.Empty(t, full.fit(pdf, 0.1))
+	})
+
+	t.Run("should give up the name, then the region and never the country (C13)", func(t *testing.T) {
+		pdf := newMeasurePdf(t, 7)
+		abroad := place{name: "Montevideo", region: "Region Centro Sur del Este", after: "UY"}
+		// Each text is what is left at the width it takes; a little less room gives
+		// the one below.
+		for _, tc := range []struct{ text, below string }{
+			{"Montevideo / Region Centro Sur del Este / UY", "Montevid... / Region Centro Sur del Este / UY"},
+			{"M... / Region Centro Sur del Este / UY", "... / Region Centro Sur del Este / UY"},
+			{"... / Region Centro Sur del Este / UY", "Montevideo / Region Centro... / UY"},
+			{"Montevideo / R... / UY", "Montevideo / ... / UY"},
+			{"Montevideo / ... / UY", "Montevid... / ... / UY"},
+			{"M... / ... / UY", "... / ... / UY"},
+			{"... / ... / UY", "Mo... / UY"},
+			{"M... / UY", "... / UY"},
+			{"... / UY", "UY"},
+			{"UY", ""},
+		} {
+			width := measure(t, pdf, tc.text)
+			assert.Equal(t, tc.text, abroad.fit(pdf, width+0.01))
+			assert.Equal(t, tc.below, abroad.fit(pdf, width-0.01), "just below %s", tc.text)
+		}
+		for width := 1000.0; width >= measure(t, pdf, "UY"); width -= 0.5 {
+			long := place{name: strings.Repeat("Montevideo ", 9), region: strings.Repeat("Region ", 9), after: "UY"}
+			got := long.fit(pdf, width)
+			require.LessOrEqual(t, measure(t, pdf, got), width)
+			require.True(t, strings.HasSuffix(got, "UY"), got)
+		}
+	})
+
+	t.Run("should cut the end when the country alone does not fit", func(t *testing.T) {
+		pdf := newMeasurePdf(t, 7)
+		long := place{name: "Montevideo", region: "Centro Sur", after: strings.Repeat("Country ", 9)}
+		width := measure(t, pdf, long.after) - 5
+		assert.Equal(t, truncText(pdf, long.text(), width), long.fit(pdf, width))
 	})
 
 	t.Run("should leave no separator in the place of what is missing (C11)", func(t *testing.T) {

@@ -49,12 +49,16 @@ func servicePlace(nfse *NFSe) place {
 	code := cmp.Or(locPrest.CLocPrestacao, locPrest.CMun)
 	city, known := ibgeCities[code]
 
+	named := locPrest.XMun
+	if locPrest.CMun != "" && locPrest.CMun != code {
+		named = ""
+	}
 	uf, country := "", locPrest.CPaisPrestacao
 	if known && (country == "" || country == "BR") {
 		uf, country = ufFromIBGE(code), "BR"
 	}
 	return place{
-		name:  cmp.Or(nfse.InfNFSe.XLocPrestacao, locPrest.XMun, city, code),
+		name:  cmp.Or(nfse.InfNFSe.XLocPrestacao, named, city, code),
 		after: joinFilled(placeSeparator, uf, country),
 	}
 }

@@ -161,36 +161,67 @@ func truncText(pdf *pageWriter, text string, maxW float64) string {
 }
 
 // place is the name of a place between what comes before it, if anything, and the
-// state and the country it is in.
+// state and the country it is in. The region is the one of a place abroad: unlike
+// the state of a Brazilian one, it is a text of any length.
 type place struct {
-	before, name, after string
+	before, name, region, after string
 }
 
 const placeSeparator = " / "
 
 func (p place) text() string {
-	return joinFilled(placeSeparator, p.before, p.name, p.after)
+	return joinFilled(placeSeparator, p.before, p.name, p.region, p.after)
 }
 
 // fit returns the text of the place shortened to maxW points in the current font
 // of pdf. Only the name is cut: without the state and the country the reader
-// could not tell where the place is. When what is around the name takes all the
-// room, the text is cut at its end like any other.
+// could not tell where the place is. A region that takes all the room is cut in
+// its turn, for the country to stay whole. When not even that is enough, the text
+// is cut at its end like any other.
 func (p place) fit(pdf *pageWriter, maxW float64) string {
 	text := p.text()
-	if _, whole := walkLines(pdf, text, maxW+widthTolerance, 1); whole || p.name == "" {
+	if fitsLine(pdf, text, maxW) {
 		return truncText(pdf, text, maxW)
 	}
-	around := pdf.MeasureTextWidth(text) - pdf.MeasureTextWidth(p.name)
-	short := truncText(pdf, p.name, maxW-around)
-	if short == "" && pdf.MeasureTextWidth(ellipsis) <= maxW-around {
+	if p.shorten(pdf, &p.name, maxW) {
+		return p.text()
+	}
+	if p.region == "" || p.after == "" || !fitsLine(pdf, p.after, maxW) {
+		return truncText(pdf, text, maxW)
+	}
+	if p.shorten(pdf, &p.region, maxW) {
+		return p.text()
+	}
+	for _, region := range []string{ellipsis, ""} {
+		p.region = region
+		if p.shorten(pdf, &p.name, maxW) {
+			return p.text()
+		}
+	}
+	return p.after
+}
+
+// shorten cuts part, one of the fields of p, until the text of the place fits.
+// It changes nothing when there is no room even for the ellipsis.
+func (p *place) shorten(pdf *pageWriter, part *string, maxW float64) bool {
+	if *part == "" {
+		return false
+	}
+	room := maxW - (pdf.MeasureTextWidth(p.text()) - pdf.MeasureTextWidth(*part))
+	short := truncText(pdf, *part, room)
+	if short == "" && fitsLine(pdf, ellipsis, room) {
 		short = ellipsis
 	}
 	if short == "" {
-		return truncText(pdf, text, maxW)
+		return false
 	}
-	p.name = short
-	return p.text()
+	*part = short
+	return true
+}
+
+func fitsLine(pdf *pageWriter, text string, maxW float64) bool {
+	_, whole := walkLines(pdf, text, maxW+widthTolerance, 1)
+	return whole
 }
 
 // limitLines cuts text to the first maxLines lines of the given width (pt),
