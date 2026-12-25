@@ -2,8 +2,11 @@ package danfse
 
 import (
 	"bytes"
+	"math"
 	"strings"
 	"testing"
+	"time"
+	"unicode/utf8"
 
 	"github.com/signintech/gopdf"
 	"github.com/stretchr/testify/assert"
@@ -140,6 +143,12 @@ func TestOuTraco(t *testing.T) {
 		// Espaços vindos do XML imprimem exatamente como o campo vazio.
 		assert.Equal(t, "-", ouTraco("   "))
 	})
+
+	t.Run("should treat invisible characters as absent (C4)", func(t *testing.T) {
+		for _, v := range []string{"\u200b", " \u200b\u00a0\n", "\u202e\u2066", "\x00\x7f", "\u2028\u0085"} {
+			assert.Equal(t, "-", ouTraco(v), "%q", v)
+		}
+	})
 }
 
 // TestFitCell cobre a nota 12 no ponto único por onde passam os 89 campos de
@@ -189,4 +198,167 @@ func TestLinhasInfoCompl(t *testing.T) {
 	t.Run("should never drop below the NT budget of twelve lines", func(t *testing.T) {
 		assert.Equal(t, minLinhasInfoCompl, linhasInfoCompl(10.0))
 	})
+}
+
+// drawnLines draws text with MultiCell at the given width, with height to spare,
+// and returns how many lines reached the page.
+func drawnLines(t *testing.T, pdf *gopdf.GoPdf, text string, width float64) int {
+	t.Helper()
+	height, err := pdf.MeasureCellHeightByText("A")
+	require.NoError(t, err)
+	pdf.SetXY(0, 0)
+	require.NoError(t, pdf.MultiCell(&gopdf.Rect{W: width, H: 1e6}, text))
+	return int(math.Round(pdf.GetY() / height))
+}
+
+func TestTruncText_Edges(t *testing.T) {
+	pdf := newMeasurePdf(t, 7)
+
+	t.Run("should keep whole a text exactly as wide as the cell", func(t *testing.T) {
+		for n := 1; n <= 150; n++ {
+			text := descriptionOf(n)
+			assert.Equal(t, text, truncText(pdf, text, measure(t, pdf, text)), "%d characters", n)
+		}
+	})
+
+	t.Run("should cut with an ellipsis when the last character does not fit", func(t *testing.T) {
+		for n := 10; n <= 150; n++ {
+			text := descriptionOf(n)
+			width := measure(t, pdf, text) - 0.01
+
+			got := truncText(pdf, text, width)
+
+			require.True(t, strings.HasSuffix(got, "..."), "%d characters: %q", n, got)
+			assert.True(t, strings.HasPrefix(text, strings.TrimSuffix(got, "...")))
+			assert.LessOrEqual(t, measure(t, pdf, got), width)
+		}
+	})
+
+	t.Run("should show the value behind leading blanks (C4)", func(t *testing.T) {
+		for _, lead := range []string{" ", "\n", "\u00a0", "\u200b"} {
+			got := truncText(pdf, strings.Repeat(lead, 500)+"EMPRESA DE TESTE", cmToPt(4.83))
+			assert.Equal(t, "EMPRESA DE TESTE", got, "lead %q", lead)
+		}
+	})
+
+	t.Run("should not flag a cut when only trailing blanks pass the width", func(t *testing.T) {
+		assert.Equal(t, "EMPRESA", truncText(pdf, "EMPRESA"+strings.Repeat(" ", 500), cmToPt(4.83)))
+	})
+
+	t.Run("should cut a text whose combining marks take no width", func(t *testing.T) {
+		got := truncText(pdf, "a"+strings.Repeat("\u0301", 5000), cmToPt(4.83))
+
+		assert.True(t, strings.HasSuffix(got, "..."))
+		assert.LessOrEqual(t, utf8.RuneCountInString(got), maxTextChars+len("a..."))
+	})
+
+	t.Run("should return an empty string when the column has no width", func(t *testing.T) {
+		assert.Equal(t, "", truncText(pdf, "EMPRESA", -5))
+	})
+}
+
+// descriptionOf returns n characters that never end in a blank.
+func descriptionOf(n int) string {
+	base := "servico de consultoria, WWW iii lll 100% conforme contrato "
+	text := strings.Repeat(base, n/len(base)+1)[:n]
+	if strings.HasSuffix(text, " ") {
+		return text[:n-1] + "x"
+	}
+	return text
+}
+
+func TestLimitLines(t *testing.T) {
+	pdf := newMeasurePdf(t, 7)
+	const width, maxLines = 150.0, 4
+
+	t.Run("should keep whole what fills the lines and flag one character more", func(t *testing.T) {
+		for name, unit := range map[string]string{
+			"narrow": "i", "wide": "W", "mixed": "servico, WiW lll ", "accented": "cafe\u0301 ação ",
+		} {
+			t.Run(name, func(t *testing.T) {
+				lines, err := pdf.SplitText(strings.Repeat(unit, 500), width)
+				require.NoError(t, err)
+				full := strings.TrimSpace(strings.Join(lines[:maxLines], ""))
+				require.Equal(t, maxLines, drawnLines(t, pdf, full, width))
+
+				assert.Equal(t, full, limitLines(pdf, full, width, maxLines))
+
+				longer := full + "WW"
+				got := limitLines(pdf, longer, width, maxLines)
+				require.True(t, strings.HasSuffix(got, "..."), "got %q", got)
+				assert.True(t, strings.HasPrefix(longer, strings.TrimSuffix(got, "...")))
+				assert.Equal(t, maxLines, drawnLines(t, pdf, got, width),
+					"the ellipsis must be on the last line drawn")
+			})
+		}
+	})
+
+	t.Run("should count the same lines MultiCell draws, at any width", func(t *testing.T) {
+		text := descriptionOf(500)
+		for w := 60.0; w < 400; w += 31.7 {
+			lines := drawnLines(t, pdf, text, w)
+			assert.Equal(t, text, limitLines(pdf, text, w, lines), "width %.1f", w)
+
+			got := limitLines(pdf, text, w, lines-1)
+			assert.True(t, strings.HasSuffix(got, "..."), "width %.1f", w)
+			assert.Equal(t, lines-1, drawnLines(t, pdf, got, w), "width %.1f", w)
+		}
+	})
+
+	t.Run("should agree with MultiCell when a line ends exactly at the width", func(t *testing.T) {
+		// Adding the widths one by one rounds differently from measuring the line,
+		// which only shows when the line fills the width to the last bit.
+		for n := 5; n <= 80; n++ {
+			w := measure(t, pdf, descriptionOf(n))
+			text := strings.Repeat(descriptionOf(n), 4)
+			lines := drawnLines(t, pdf, text, w)
+
+			assert.Equal(t, text, limitLines(pdf, text, w, lines), "%d characters", n)
+			assert.NotEqual(t, text, limitLines(pdf, text, w, lines-1), "%d characters", n)
+		}
+	})
+
+	t.Run("should keep the text that comes after line breaks (C4)", func(t *testing.T) {
+		assert.Equal(t, "Consultoria", limitLines(pdf, strings.Repeat("\n", 8)+"Consultoria", width, maxLines))
+	})
+
+	t.Run("should not lose letters of full lines separated by line breaks (C4)", func(t *testing.T) {
+		line := strings.Repeat("W", 20)
+		width := measure(t, pdf, line)
+		text := strings.Join([]string{line, line, line, line}, "\n")
+
+		got := limitLines(pdf, text, width, maxLines)
+
+		assert.True(t, strings.HasSuffix(got, "..."), "got %q", got)
+		assert.Equal(t, maxLines, drawnLines(t, pdf, got, width))
+	})
+}
+
+// TestFit_HostileText measures the cost of text that did not go through
+// sanitizeText: it has to follow what the cell holds, not the size of the text.
+func TestFit_HostileText(t *testing.T) {
+	texts := map[string]string{
+		"1 MB of text":                strings.Repeat("servico de consultoria ", 1<<20/23),
+		"1 MB of spaces inside":       "a" + strings.Repeat(" ", 1<<20) + "b",
+		"100 thousand U+200B":         strings.Repeat("\u200b", 100_000),
+		"100 thousand U+200B inside":  "a" + strings.Repeat("\u200b", 100_000) + "b",
+		"100 thousand combining mark": "a" + strings.Repeat("\u0301", 100_000),
+	}
+	for name, text := range texts {
+		t.Run("should measure in under a second: "+name, func(t *testing.T) {
+			pdf := newMeasurePdf(t, 7)
+			start := time.Now()
+
+			fitCell(pdf, colX3, text)
+			cell := time.Since(start)
+			got := limitLines(pdf, text, cmToPt(20.00), linhasInfoCompl(0))
+			total := time.Since(start)
+
+			t.Logf("cell %v, block %v", cell, total-cell)
+			assert.Less(t, total, time.Second)
+			// Narrowest glyph of the font over every line, plus the zero-width ones.
+			most := linhasInfoCompl(0)*int(cmToPt(20.00)/measure(t, pdf, "'")+1) + maxTextChars + len(ellipsis)
+			assert.LessOrEqual(t, utf8.RuneCountInString(got), most)
+		})
+	}
 }
