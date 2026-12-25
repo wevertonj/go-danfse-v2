@@ -308,7 +308,7 @@ func TestRenderer_LackOfSpace(t *testing.T) {
 		assert.Equal(t, 1, strings.Count(text, "E-mail "), "only the one of the provider")
 		for _, gone := range []string{
 			"PINHEIROS", "compras@tomadora.example", "IMAGINARY", "billing@recipient.example",
-			"CORRETORES", "contato@intermediario.example", "CIENTIFICAÇÃO:", "ASSINATURA", "Nº",
+			"CORRETORES", "contato@intermediario.example", "CIENTIFICAÇÃO", "ASSINATURA", "Nº",
 		} {
 			assert.Contains(t, pdfText(t, xmlData), gone)
 			assert.NotContains(t, text, gone)

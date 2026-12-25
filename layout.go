@@ -71,6 +71,9 @@ const (
 	authenticityStep = 0.20
 
 	receiptHeight = 0.67
+	// receiptGutter is less than colGutter for the longest number and the key of
+	// the widest alphanumeric CNPJ to stay whole.
+	receiptGutter = 0.05
 )
 
 const (

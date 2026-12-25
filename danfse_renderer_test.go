@@ -202,17 +202,21 @@ func TestRenderer_TextosLongos(t *testing.T) {
 		gigante := []byte(strings.Replace(string(longo),
 			"<xOutInf>", "<xOutInf>"+strings.Repeat("informacao complementar do emitente ", 300), 1))
 
-		// Faixa do bloco: do início do conteúdo (22,69) à linha do canhoto (28,14).
+		// Faixa do bloco: do início do conteúdo (22,69) à linha dos totais dos
+		// tributos, que vem depois do texto e nunca é cortada.
+		palavras := pdfWords(t, gigante)
+		totais := slices.IndexFunc(palavras, func(p palavra) bool { return p.texto == "Alíquota" && p.yMin > 24 })
+		require.Positive(t, totais, "linha dos totais não encontrada")
 		var ultima palavra
-		for _, p := range pdfWords(t, gigante) {
-			if p.yMin > 22.50 && p.yMax <= 28.14 && p.yMin >= ultima.yMin {
+		for _, p := range palavras {
+			if p.yMin > 22.50 && p.yMin < palavras[totais].yMin-0.05 && p.yMin >= ultima.yMin {
 				ultima = p
 			}
 		}
 
 		assert.True(t, strings.HasSuffix(ultima.texto, "..."),
 			"o bloco deve terminar com as reticências da NT, terminou em %q", ultima.texto)
-		assert.LessOrEqual(t, ultima.yMax, 28.14, "as informações complementares invadem o canhoto")
+		assert.LessOrEqual(t, palavras[totais].yMax, 28.14, "as informações complementares invadem o canhoto")
 	})
 
 	t.Run("should keep the neighbouring columns readable", func(t *testing.T) {
@@ -265,12 +269,13 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 			{"Endereço", 5.69, "endereço do prestador"},
 			{"E-mail", 5.69, "e-mail do prestador"},
 			{"Descrição", 9.01, "descrição do serviço"},
-			{"INFORMAÇÕES", 16.85, "informações complementares"},
 		}
 		for _, c := range campos {
 			assert.Equal(t, "-", valorAbaixo(t, palavras, c.rotulo, c.y),
 				"%s deve sair com o traço da nota 12", c.campo)
 		}
+		// The total of the taxes is always in this block, which has no dash alone.
+		assert.Equal(t, "Totais", valorAbaixo(t, palavras, "INFORMAÇÕES", 16.85))
 	})
 
 	t.Run("should fill the header cells that inline label and value", func(t *testing.T) {
@@ -693,7 +698,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 		t.Parallel()
 		y := 0.0
 		for _, p := range palavrasMax {
-			if p.texto == "CIENTIFICAÇÃO:" {
+			if p.texto == "CIENTIFICAÇÃO" {
 				y = p.yMin
 			}
 		}
@@ -732,7 +737,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 		ancoras := map[string]float64{
 			"(ISSQN)":        11.27,
 			"COMPLEMENTARES": 19.13,
-			"CIENTIFICAÇÃO:": 28.21,
+			"CIENTIFICAÇÃO":  28.21,
 		}
 		for texto, esperado := range ancoras {
 			y := 0.0

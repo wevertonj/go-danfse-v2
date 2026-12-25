@@ -3,12 +3,19 @@ package danfse
 import "strings"
 
 // drawComplementaryBlock draws the complementary information, in the lines left
-// above the receipt.
+// above the receipt, and right under it the total of the taxes.
 func drawComplementaryBlock(b blockContext) {
 	b = b.open(blockComplementary, "INFORMAÇÕES COMPLEMENTARES")
-	if row, printed := b.row(rowText); printed {
-		b.paragraph(row.top, complementaryWidth, b.page.complementaryLines, b.nfse.InfNFSe.DPS.InfDPS.Serv.InfoCompl.XOutInf)
+	row, printed := b.row(rowText)
+	if !printed {
+		return
 	}
+	info, top := composeInfo(b.pdf, b.nfse, standardItems(), b.page.complementaryLines), row.top
+	if info.text != "" {
+		b.paragraph(top, complementaryWidth, info.textLines, info.text)
+		top += float64(info.textLines) * lineStep
+	}
+	b.paragraph(top, complementaryWidth, info.totalsLines, info.totals)
 }
 
 // drawReceiptBlock draws the acknowledgement strip (canhoto) at the page foot.
@@ -28,7 +35,7 @@ func drawReceiptBlock(b blockContext) {
 	label := cmToPt(b.page.receiptTop + labelOffset)
 	pdf.SetFont("LiberationSans-Bold", "", 6)
 	pdf.SetXY(cmToPt(colX1+textInset), label)
-	pdf.Cell("DATA CIENTIFICAÇÃO:")
+	pdf.Cell("DATA CIENTIFICAÇÃO")
 	pdf.SetXY(cmToPt(colX2+textInset), label)
 	pdf.Cell("IDENTIFICAÇÃO E ASSINATURA")
 	pdf.SetXY(cmToPt(colX3+textInset), label)
@@ -36,7 +43,7 @@ func drawReceiptBlock(b blockContext) {
 
 	number := ouTraco(b.nfse.InfNFSe.NNFSe)
 	key := ouTraco(strings.TrimPrefix(b.nfse.InfNFSe.ID, "NFS"))
-	pdf.SetFont("LiberationSans", "", 6)
+	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetXY(cmToPt(colX3+textInset), cmToPt(b.page.receiptTop+valueOffset))
-	fitCell(pdf, colXEnd, number+" / "+key)
+	pdf.Cell(truncText(pdf, number+" / "+key, cmToPt(rightEdge-receiptGutter)-pdf.GetX()))
 }

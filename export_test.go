@@ -61,3 +61,24 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	}
 	return pdf.Bytes()
 }
+
+// ComposedInfo is the complementary information as the block composes it.
+type ComposedInfo struct {
+	Text, Totals           string
+	TextLines, TotalsLines int
+}
+
+// ComposeInfo composes it for a block of the given number of lines.
+func ComposeInfo(xmlData []byte, lines int) (ComposedInfo, error) {
+	nfse, err := ParseXML(xmlData)
+	if err != nil {
+		return ComposedInfo{}, err
+	}
+	if err := normalizeInvoice(nfse); err != nil {
+		return ComposedInfo{}, err
+	}
+	pdf := newPageWriter()
+	pdf.AddTTFFont("LiberationSans", embeddedFontReg)
+	info := composeInfo(pdf, nfse, standardItems(), lines)
+	return ComposedInfo{info.text, info.totals, info.textLines, info.totalsLines}, pdf.err
+}
