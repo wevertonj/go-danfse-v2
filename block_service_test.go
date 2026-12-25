@@ -1,6 +1,7 @@
 package danfse_test
 
 import (
+	"fmt"
 	"maps"
 	"strings"
 	"testing"
@@ -97,16 +98,29 @@ func absences(element string) map[string]string {
 	}
 }
 
+// assertNoOverlap checks that no word is over another nor out of the border.
 func assertNoOverlap(t *testing.T, words []palavra) {
 	t.Helper()
+	assert.Empty(t, pageFaults(words))
+}
+
+// pageFaults tells which words are over another or out of the border. The boxes
+// of two lines of the same text already share 0.05 cm of height.
+func pageFaults(words []palavra) []string {
+	var faults []string
 	for i, a := range words {
-		assert.True(t, a.xMin > 0.15 && a.xMax < 20.85, "%q is out of the page", a.texto)
+		if a.xMin < 0.15 || a.xMax > 20.85 || a.yMin < 0.15 || a.yMax > 29.55 {
+			faults = append(faults, fmt.Sprintf("%q at %.2f, %.2f is out of the border", a.texto, a.xMin, a.yMin))
+		}
 		for _, b := range words[i+1:] {
 			width := min(a.xMax, b.xMax) - max(a.xMin, b.xMin)
 			height := min(a.yMax, b.yMax) - max(a.yMin, b.yMin)
-			assert.False(t, width > 0.05 && height > 0.10, "%q at %.2f is over %q at %.2f", a.texto, a.yMin, b.texto, b.yMin)
+			if width > 0.05 && height > 0.10 {
+				faults = append(faults, fmt.Sprintf("%q at %.2f is over %q at %.2f", a.texto, a.yMin, b.texto, b.yMin))
+			}
 		}
 	}
+	return faults
 }
 
 func TestService_Positions(t *testing.T) {
