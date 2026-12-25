@@ -153,7 +153,7 @@ Apoio ao desenho:
 | Arquivo | Papel |
 |---|---|
 | `pdfwriter.go` | `pageWriter`, único acesso ao `gopdf`: guarda o primeiro erro com o nome da parte desenhada, ignora as chamadas seguintes e troca por `□` o caractere que a fonte não tem |
-| `fit.go` | corte por largura ou por linhas, com reticências (`fitCell`, `truncText`, `limitLines`), e traço do campo ausente (`ouTraco`) |
+| `fit.go` | corte por largura ou por linhas, com reticências (`fitCell`, `truncText`, `limitLines`), corte só do nome em campo de lugar (`place`), e traço do campo ausente (`ouTraco`) |
 | `format.go` | formatação de documentos, CEP, telefone, município e valores |
 | `domains.go` | descrições dos códigos do leiaute |
 
@@ -165,7 +165,7 @@ Funções de formatação internas (não exportadas), em `format.go` salvo indic
 | `formatDoc(doc)` | Formata CNPJ (14 posições, inclusive alfanumérico) ou CPF (11 dígitos) com pontuação |
 | `formatCEP(cep)` | Formata CEP no padrão `XX.XXX-XXX` |
 | `formatCurrency(val)` | Formata valor em reais (`R$ X.XXX,XX`); texto que não é decimal volta como veio |
-| `formatMunUF(xMun, cMun, uf)` | Resolve nome do município via `xMun` ou fallback para `ibgeCities[cMun]` |
+| `formatMunUF(xMun, cMun, uf)` | Devolve o lugar (`place`): nome por `xMun` ou `ibgeCities[cMun]`, UF informada ou a do código |
 | `formatTribNac(code)` | Formata o código de tributação nacional no padrão `XX.XX.XX` |
 | `formatPhone(p)` | Formata telefone de 10 ou 11 dígitos |
 | `ufFromIBGE(cMun)` | Deriva a UF do código IBGE do município |
@@ -274,7 +274,7 @@ As decisões de design relevantes estão registradas em `docs/adr/`:
 |---|---|---|
 | Desenho fora do `pageWriter` | erro do `gopdf` se perde e o documento sai incompleto | bloco novo usa só `pageWriter` e chama `begin` com o nome dele |
 | Campo lido não é campo impresso: imóvel, bens móveis, condomínios, `GTribSN` e outros grupos novos | o PDF sai sem eles | campo novo no modelo não implica bloco no desenho |
-| O desenho ainda lê posições anteriores: `block_ibscbs.go` e `block_totals.go` (todo o `IBSCBS` de `infDPS`, inclusive valores e `totCIBS`) | documento que traz só a posição ou o nome atual sai sem esses valores; a normalização copia só do anterior para o atual | ao mexer nesses blocos, ler o campo atual |
+| O desenho ainda lê posições anteriores: `block_totals.go` (`totCIBS/vTotNF` do `IBSCBS` de `infDPS`) | documento que traz só a posição ou o nome atual sai sem esses valores; a normalização copia só do anterior para o atual | ao mexer nesses blocos, ler o campo atual |
 | `normalizeInvoice` (`validate.go`) não é a normalização de `normalize.go` | a primeira confere e saneia; a segunda só copia nomes anteriores | manter `adoptOlderNames` dentro de `ParseXML`, depois do `xml.Unmarshal` |
 | `normalizeInvoice` decide o que é valor pelo nome da tag (`v` ou `p` seguido de maiúscula) | campo novo com esse padrão já nasce conferido como decimal | usar na tag o nome exato do leiaute |
 | `parseAccessKey` roda antes de `normalizeInvoice` | invertida a ordem, chave com caractere invisível seria limpa e aceita | manter a ordem em `Render` |
