@@ -80,7 +80,7 @@ O PDF gerado não prova que a nota é autêntica. Antes de chamar `Render`, quem
 |---|---|
 | Assinatura digital da NFS-e e dos eventos | XML alterado depois de assinado é desenhado normalmente |
 | Existência e autorização da nota na Sefin Nacional | XML que nunca foi autorizado gera um DANFSe |
-| Autenticidade e registro dos eventos | A marca d'água sai com base só no conteúdo do XML recebido, inclusive num `pedRegEvento` ainda não aceito |
+| Autenticidade e registro dos eventos | O pedido sozinho (raiz `pedRegEvento`) é recusado, mas a marca d'água sai com base só no conteúdo do `evento` recebido, sem conferir se ele foi registrado |
 | Validade contra o XSD | Só são recusados os casos listados em [docs/api.md](docs/api.md#recusas) |
 | Dígito verificador da chave de acesso | Só o formato da chave é conferido |
 | Coerência dos valores | Base, alíquota, retenções e total são impressos como vieram, sem conferir se fecham |

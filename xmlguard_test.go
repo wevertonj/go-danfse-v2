@@ -390,13 +390,11 @@ func TestGuardXML_Limits(t *testing.T) {
 
 	t.Run("should apply the description of another document (C5, C10)", func(t *testing.T) {
 		t.Parallel()
-		event := xmlDocument{label: "XML do evento 3", roots: []string{"evento", "pedRegEvento"}, maxBytes: 256 << 10}
+		event := xmlDocument{label: "XML do evento 3", root: "evento", maxBytes: 256 << 10}
 
-		for _, root := range event.roots {
-			assert.NoError(t, guardXML([]byte(`<`+root+` xmlns="http://www.sped.fazenda.gov.br/nfse"/>`), event))
-		}
+		assert.NoError(t, guardXML([]byte(`<evento xmlns="http://www.sped.fazenda.gov.br/nfse"/>`), event))
 		assert.EqualError(t, guardXML([]byte("<x/>"), event),
-			"XML do evento 3 com o elemento raiz 'x'; o esperado é evento ou pedRegEvento: confira se o arquivo enviado é o documento certo")
+			"XML do evento 3 com o elemento raiz 'x'; o esperado é evento: confira se o arquivo enviado é o documento certo")
 		assert.EqualError(t, guardXML(make([]byte, 256<<10+1), event),
 			"XML do evento 3 com 262145 bytes, acima do limite de 256 KiB; confira se o arquivo enviado é o documento certo")
 	})

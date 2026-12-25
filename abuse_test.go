@@ -110,7 +110,7 @@ func TestAbuse_RefusedEvents(t *testing.T) {
 		{
 			"an event under another root (C8, C10)",
 			[][]byte{[]byte(`<x xmlns="http://www.sped.fazenda.gov.br/nfse"><infPedReg>` + key + `<e101101/></infPedReg></x>`)},
-			"pdf: XML do evento 1 com o elemento raiz 'x'; o esperado é evento ou pedRegEvento: confira se o arquivo enviado é o documento certo",
+			"pdf: XML do evento 1 com o elemento raiz 'x'; o esperado é evento: confira se o arquivo enviado é o documento certo",
 		},
 		{
 			"an event with a key of 5,000 letters, quoting only its start (C8, C10)",

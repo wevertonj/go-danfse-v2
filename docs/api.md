@@ -21,7 +21,7 @@ Recebe o XML bruto de uma NFS-e, mais os documentos de evento vinculados a ela, 
 | Nome | Tipo | Descrição |
 |---|---|---|
 | `xmlData` | `[]byte` | Conteúdo completo do arquivo XML da NFS-e no padrão SPED NFS-e v1.01 |
-| `eventos` | `...[]byte` | XMLs de evento vinculados à nota (raiz `<evento>` ou `<pedRegEvento>`), um documento por argumento. Opcional; argumento vazio ou `nil` é erro |
+| `eventos` | `...[]byte` | XMLs dos eventos registrados da nota (raiz `<evento>`), um documento por argumento. O pedido sozinho (raiz `<pedRegEvento>`) é recusado. Opcional; argumento vazio ou `nil` é erro |
 
 **Retorno:**
 
@@ -68,7 +68,7 @@ Da raiz até `infPedReg`, só são aceitos os elementos do leiaute:
 |---|---|
 | `evento` | `infEvento`, `Signature` |
 | `infEvento` | `verAplic`, `ambGer`, `nSeqEvento`, `dhProc`, `nDFSe`, `emitRepres`, `pedRegEvento` |
-| `pedRegEvento` | `infPedReg`, `Signature` |
+| `pedRegEvento`, só dentro de `infEvento` | `infPedReg`, `Signature` |
 | `infPedReg` | `tpAmb`, `verAplic`, `dhEvento`, `CNPJAutor`, `CPFAutor`, `chNFSe`, `nPedRegEvento` e um elemento de tipo de evento |
 
 Do evento só são lidos a chave (`chNFSe`) e o tipo. Os demais elementos aceitos não têm o conteúdo conferido.
@@ -133,7 +133,8 @@ A mensagem começa pelo documento: `XML da NFS-e` ou `XML do evento N`.
 | Nota acima de 4 MiB ou evento acima de 256 KiB | `acima do limite de` |
 | Mais de 64 níveis de elementos | `níveis de elementos, um dentro do outro` |
 | Documento vazio | `vazio, sem elemento raiz; envie o documento completo` |
-| Raiz diferente de `NFSe` (nota) ou de `evento` e `pedRegEvento` (evento) | `confira se o arquivo enviado é o documento certo` |
+| Raiz diferente de `NFSe` (nota) ou de `evento` (evento) | `confira se o arquivo enviado é o documento certo` |
+| Raiz `pedRegEvento` no lugar de um evento | `é só o pedido de registro (raiz pedRegEvento); falta o evento registrado` |
 | Raiz sem namespace ou fora de `http://www.sped.fazenda.gov.br/nfse` | `sem namespace; declare xmlns=` ou `no namespace` |
 | Segundo elemento raiz | `com um segundo elemento raiz` |
 | Texto fora da raiz | `com texto antes do elemento raiz` ou `com texto depois do fim do elemento raiz` |
@@ -214,7 +215,7 @@ Quem chama é responsável por conferir, antes de `Render`:
 |---|---|
 | Assinatura digital | a de `NFSe`, a de `DPS` e a dos eventos são ignoradas, presentes ou não |
 | Autorização na Sefin Nacional | nenhuma consulta de rede é feita; a biblioteca não sabe se a nota existe |
-| Autenticidade e registro dos eventos | a raiz `pedRegEvento` é só o pedido; a biblioteca não sabe se ele foi aceito, e carimba do mesmo jeito |
+| Autenticidade e registro dos eventos | a raiz `evento` não prova o registro: a biblioteca não confere se o evento foi registrado nem se é autêntico, e carimba com base só no conteúdo do XML |
 | Validade contra o XSD | campo obrigatório ausente sai como `-` e elemento desconhecido na nota é ignorado; só se recusa o que está em [Recusas](#recusas) |
 | Dígito verificador da chave | só se conferem o tamanho e os caracteres de cada posição |
 | Coerência dos valores | base, alíquota, tributo, retenções e total líquido são impressos como vieram |

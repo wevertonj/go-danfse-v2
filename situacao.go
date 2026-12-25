@@ -23,9 +23,10 @@ import (
 //     substituída. Usá-lo como gatilho carimbaria a nota errada; seu destino é o
 //     campo de informações complementares (nota 7 do item 2.4.5).
 //
-// Cancelamento e substituição são documentos de EVENTO à parte (esquemas
-// evento_v1.01.xsd e pedRegEvento_v1.01.xsd do padrão nacional), por isso o
-// Render recebe os eventos vinculados à nota como parâmetro variádico.
+// Cancelamento e substituição são documentos de EVENTO à parte (esquema
+// evento_v1.01.xsd do padrão nacional), por isso o Render recebe os eventos
+// vinculados à nota como parâmetro variádico. O documento do esquema
+// pedRegEvento_v1.01.xsd é só o pedido de registro e não vale como evento.
 
 const (
 	maxEvents     = 100
@@ -87,7 +88,13 @@ func situacaoDosEventos(chave string, eventos [][]byte) (situacao, error) {
 
 // readEvent returns what one event says about the invoice of key invoiceKey.
 func readEvent(raw []byte, label, invoiceKey string) (situacao, error) {
-	document := xmlDocument{label: label, roots: []string{"evento", "pedRegEvento"}, maxBytes: maxEventBytes}
+	document := xmlDocument{
+		label: label, root: "evento", maxBytes: maxEventBytes,
+		// The request may still be refused by the tax authority, and the invoice go on valid.
+		refusedRoots: map[string]string{
+			"pedRegEvento": "é só o pedido de registro (raiz pedRegEvento); falta o evento registrado: envie no lugar o XML de raiz evento, gerado no registro do pedido",
+		},
+	}
 	if err := guardXML(raw, document); err != nil {
 		return situacaoNormal, err
 	}

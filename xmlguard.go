@@ -38,14 +38,17 @@ var errOtherEncoding = errors.New("encoding other than UTF-8")
 
 // xmlDocument describes a document guardXML accepts.
 type xmlDocument struct {
-	label    string   // how the error messages call it, as in "XML da NFS-e"
-	roots    []string // accepted root elements, in the NFS-e namespace
+	label    string // how the error messages call it, as in "XML da NFS-e"
+	root     string // accepted root element, in the NFS-e namespace
 	maxBytes int
+
+	// refusedRoots has the cause of each root that is not just a wrong document.
+	refusedRoots map[string]string
 }
 
 var invoiceDocument = xmlDocument{
 	label:    "XML da NFS-e",
-	roots:    []string{"NFSe"},
+	root:     "NFSe",
 	maxBytes: maxInvoiceBytes,
 }
 
@@ -163,9 +166,12 @@ func checkRoot(name xml.Name, rootSeen bool, doc xmlDocument) error {
 	if rootSeen {
 		return fmt.Errorf("%s com um segundo elemento raiz, %s; envie um documento por arquivo", doc.label, quoteReceived(name.Local))
 	}
-	if !slices.Contains(doc.roots, name.Local) {
+	if cause, refused := doc.refusedRoots[name.Local]; refused {
+		return fmt.Errorf("%s %s", doc.label, cause)
+	}
+	if name.Local != doc.root {
 		return fmt.Errorf("%s com o elemento raiz %s; o esperado é %s: confira se o arquivo enviado é o documento certo",
-			doc.label, quoteReceived(name.Local), strings.Join(doc.roots, " ou "))
+			doc.label, quoteReceived(name.Local), doc.root)
 	}
 	if name.Space == "" {
 		return fmt.Errorf("%s com o elemento raiz %s sem namespace; declare xmlns=\"%s\"", doc.label, name.Local, nfseNamespace)
