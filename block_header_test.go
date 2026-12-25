@@ -163,6 +163,19 @@ func TestHeader_Environment(t *testing.T) {
 			assert.Equal(t, "Ambiente Gerador: "+tc.shown, rightCell(pdfWords(t, []byte(invoice)), generatorTop))
 		})
 	}
+	t.Run("should cut a long unknown generator at the end of the page (C11, C16)", func(t *testing.T) {
+		t.Parallel()
+		words := pdfWords(t, []byte(replaced(t, mock, "<ambGer>2<", "<ambGer>"+strings.Repeat("7", 200)+"<")))
+		assert.Regexp(t, `^Ambiente Gerador: 7+\.\.\.$`, rightCell(words, generatorTop))
+		var end float64
+		for _, word := range words {
+			if strings.HasPrefix(word.texto, "777") {
+				end = max(end, word.xMax)
+			}
+		}
+		assert.LessOrEqual(t, end, headerTextLimit)
+		assert.Greater(t, end, headerTextLimit-0.40, "the line is not used up to its end")
+	})
 	for code, shown := range map[string]string{"1": "Produção", "2": "Homologação"} {
 		t.Run("should describe the environment "+code+" (C14)", func(t *testing.T) {
 			t.Parallel()
@@ -237,6 +250,16 @@ func TestHeader_Municipality(t *testing.T) {
 		})
 	}
 
+	t.Run("should keep in the first line a word that ends where the line does (C25)", func(t *testing.T) {
+		t.Parallel()
+		const space = 0.078 // of 8 pt
+		words := pdfWords(t, []byte(replaced(t, mock, "<xLocEmi>São Paulo<", "<xLocEmi>São José do Vale do Verde Paulista<")))
+		assertMunicipality(t, words, "Município: São José do Vale do Verde", "Paulista / SP")
+		last := slices.IndexFunc(words, func(word palavra) bool { return word.texto == "Verde" })
+		require.GreaterOrEqual(t, last, 0)
+		assert.Greater(t, words[last].xMax+space, headerTextLimit-0.15, "there is room for the space after the word")
+	})
+
 	t.Run("should cut a UF that leaves no room for the name (C16)", func(t *testing.T) {
 		t.Parallel()
 		words := pdfWords(t, []byte(replaced(t, mock, "<UF>SP<", "<UF>"+strings.Repeat("S", 200)+"<")))
@@ -281,8 +304,8 @@ func TestHeader_MunicipalityByNationalCode(t *testing.T) {
 	withoutUF := replaced(t, replaced(t, mock, "<UF>SP</UF>", ""), "<cMun>3550308<", "<cMun>9999999<")
 
 	for name, invoice := range map[string]string{"with": mock, "without": withoutUF} {
-		for _, special := range []string{"990101", "99.01.01"} {
-			t.Run("should not print the municipality of the code "+special+" "+name+" a UF (C21, C25)", func(t *testing.T) {
+		for _, special := range []string{"990101", "99.01.01", " 99.01.01 "} {
+			t.Run("should not print the municipality of the code '"+special+"' "+name+" a UF (C21, C25)", func(t *testing.T) {
 				t.Parallel()
 				words := pdfWords(t, []byte(replaced(t, invoice, code, "<cTribNac>"+special+"<")))
 				assertMunicipality(t, words, "", "")
