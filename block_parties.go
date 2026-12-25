@@ -2,7 +2,7 @@ package danfse
 
 // drawProviderBlock draws the service provider (prestador).
 func drawProviderBlock(b blockContext) {
-	pdf, nfse := b.pdf.begin("PRESTADOR / FORNECEDOR"), b.nfse
+	pdf, prest := b.pdf.begin("PRESTADOR / FORNECEDOR"), providerOf(b.nfse)
 
 	// Fundo cinza para a célula de título (Y=4.34, alt=0.63)
 	pdf.SetFillColor(242, 242, 242)
@@ -30,17 +30,13 @@ func drawProviderBlock(b blockContext) {
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(4.71))
 	pdf.SetX(cmToPt(5.41))
-	fitCell(pdf, colX3, formatDoc(nfse.InfNFSe.Emit.CNPJ))
+	fitCell(pdf, colX3, prest.documents.text())
 
 	pdf.SetX(cmToPt(10.51))
-	fitCell(pdf, colX4, nfse.InfNFSe.DPS.InfDPS.Prest.IM)
+	fitCell(pdf, colX4, prest.im)
 
-	fone := nfse.InfNFSe.Emit.Fone
-	if fone == "" {
-		fone = nfse.InfNFSe.DPS.InfDPS.Prest.Fone
-	}
 	pdf.SetX(cmToPt(15.62))
-	fitCell(pdf, colXEnd, formatPhone(fone))
+	fitCell(pdf, colXEnd, formatPhone(prest.phone))
 
 	// Linha 2 do Prestador
 	pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -57,15 +53,13 @@ func drawProviderBlock(b blockContext) {
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(5.35))
 	pdf.SetX(cmToPt(0.40))
-	fitCell(pdf, colX3, nfse.InfNFSe.Emit.XNome)
+	fitCell(pdf, colX3, prest.name)
 
-	munUF := formatMunUF(nfse.InfNFSe.Emit.EnderNac.XMun, nfse.InfNFSe.Emit.EnderNac.CMun, nfse.InfNFSe.Emit.EnderNac.UF)
 	pdf.SetX(cmToPt(10.51))
-	fitCell(pdf, colX4, munUF)
+	fitCell(pdf, colX4, prest.address.city())
 
-	ibgeCep := joinIBGEAndCEP(nfse.InfNFSe.Emit.EnderNac.CMun, nfse.InfNFSe.Emit.EnderNac.CEP)
 	pdf.SetX(cmToPt(15.62))
-	fitCell(pdf, colXEnd, ibgeCep)
+	fitCell(pdf, colXEnd, prest.address.cityCode())
 
 	// Linha 3 do Prestador
 	pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -79,15 +73,10 @@ func drawProviderBlock(b blockContext) {
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(5.99))
 	pdf.SetX(cmToPt(0.40))
-	end := joinAddress(nfse.InfNFSe.Emit.EnderNac.XLgr, nfse.InfNFSe.Emit.EnderNac.Nro, nfse.InfNFSe.Emit.EnderNac.XCpl, nfse.InfNFSe.Emit.EnderNac.XBairro)
-	fitCell(pdf, colX3, end)
+	fitCell(pdf, colX3, prest.address.street())
 
-	email := nfse.InfNFSe.Emit.Email
-	if email == "" {
-		email = nfse.InfNFSe.DPS.InfDPS.Prest.Email
-	}
 	pdf.SetX(cmToPt(10.51))
-	fitCell(pdf, colXEnd, email)
+	fitCell(pdf, colXEnd, prest.email)
 
 	// Linha 4 do Prestador
 	pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -101,17 +90,18 @@ func drawProviderBlock(b blockContext) {
 	pdf.SetFont("LiberationSans", "", 7)
 	pdf.SetY(cmToPt(6.65))
 	pdf.SetX(cmToPt(0.40))
-	opSimp := formatOpSimpNac(nfse.InfNFSe.DPS.InfDPS.Prest.RegTrib.OpSimpNac)
+	regimes := b.nfse.InfNFSe.DPS.InfDPS.Prest.RegTrib
+	opSimp := formatOpSimpNac(regimes.OpSimpNac)
 	fitCell(pdf, colX3, opSimp)
 
 	pdf.SetX(cmToPt(10.51))
-	regAp := formatRegApTribSN(nfse.InfNFSe.DPS.InfDPS.Prest.RegTrib.RegApTribSN)
+	regAp := formatRegApTribSN(regimes.RegApTribSN)
 	fitCell(pdf, colXEnd, regAp)
 }
 
 // drawTakerBlock draws the service taker (tomador).
 func drawTakerBlock(b blockContext) {
-	pdf, nfse := b.pdf.begin("TOMADOR / ADQUIRENTE"), b.nfse
+	pdf, toma := b.pdf.begin("TOMADOR / ADQUIRENTE"), takerOf(b.nfse)
 
 	pdf.SetFillColor(242, 242, 242)
 	pdf.RectFromUpperLeftWithStyle(cmToPt(0.30), cmToPt(6.92), cmToPt(4.90), cmToPt(0.64), "F")
@@ -125,8 +115,7 @@ func drawTakerBlock(b blockContext) {
 	pdf.SetX(cmToPt(0.40))
 	pdf.Cell("TOMADOR / ADQUIRENTE")
 
-	toma := nfse.InfNFSe.DPS.InfDPS.Toma
-	if toma.XNome == "" && toma.CNPJ == "" {
+	if !toma.identified() {
 		// Tomador não identificado
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(7.29))
@@ -146,13 +135,13 @@ func drawTakerBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(7.29))
 		pdf.SetX(cmToPt(5.41))
-		fitCell(pdf, colX3, formatDoc(toma.CNPJ))
+		fitCell(pdf, colX3, toma.documents.text())
 
 		pdf.SetX(cmToPt(10.51))
-		fitCell(pdf, colX4, toma.IM)
+		fitCell(pdf, colX4, toma.im)
 
 		pdf.SetX(cmToPt(15.62))
-		fitCell(pdf, colXEnd, formatPhone(toma.Fone))
+		fitCell(pdf, colXEnd, formatPhone(toma.phone))
 
 		// Linha 2 do Tomador
 		pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -169,15 +158,13 @@ func drawTakerBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(7.93))
 		pdf.SetX(cmToPt(0.40))
-		fitCell(pdf, colX3, toma.XNome)
+		fitCell(pdf, colX3, toma.name)
 
-		munUFToma := formatMunUF(toma.End.EndNac.XMun, toma.End.EndNac.CMun, toma.End.EndNac.UF)
 		pdf.SetX(cmToPt(10.51))
-		fitCell(pdf, colX4, munUFToma)
+		fitCell(pdf, colX4, toma.address.city())
 
-		ibgeCepToma := joinIBGEAndCEP(toma.End.EndNac.CMun, toma.End.EndNac.CEP)
 		pdf.SetX(cmToPt(15.62))
-		fitCell(pdf, colXEnd, ibgeCepToma)
+		fitCell(pdf, colXEnd, toma.address.cityCode())
 
 		// Linha 3 do Tomador
 		pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -191,19 +178,16 @@ func drawTakerBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(8.59))
 		pdf.SetX(cmToPt(0.40))
-		endToma := joinAddress(toma.End.XLgr, toma.End.Nro, toma.End.XCpl, toma.End.XBairro)
-		fitCell(pdf, colX3, endToma)
+		fitCell(pdf, colX3, toma.address.street())
 
 		pdf.SetX(cmToPt(10.51))
-		fitCell(pdf, colXEnd, toma.Email)
+		fitCell(pdf, colXEnd, toma.email)
 	}
 }
 
 // drawRecipientBlock draws the recipient of the operation (destinatário).
 func drawRecipientBlock(b blockContext) {
-	pdf, nfse := b.pdf.begin("DESTINATÁRIO DA OPERAÇÃO"), b.nfse
-
-	dest := nfse.InfNFSe.DPS.InfDPS.IBSCBS.Dest
+	pdf, dest := b.pdf.begin("DESTINATÁRIO DA OPERAÇÃO"), recipientOf(b.nfse)
 
 	pdf.SetFillColor(242, 242, 242)
 	pdf.RectFromUpperLeftWithStyle(cmToPt(0.30), cmToPt(8.86), cmToPt(4.90), cmToPt(0.64), "F")
@@ -217,7 +201,7 @@ func drawRecipientBlock(b blockContext) {
 	pdf.SetX(cmToPt(0.40))
 	pdf.Cell("DESTINATÁRIO DA OPERAÇÃO")
 
-	if dest.XNome == "" && dest.CNPJ == "" {
+	if !dest.identified() {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(9.23))
 		pdf.SetX(cmToPt(5.41))
@@ -232,10 +216,10 @@ func drawRecipientBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(9.23))
 		pdf.SetX(cmToPt(5.41))
-		fitCell(pdf, colX3, formatDoc(dest.CNPJ))
+		fitCell(pdf, colX3, dest.documents.text())
 
 		pdf.SetX(cmToPt(15.62))
-		fitCell(pdf, colXEnd, formatPhone(dest.Fone))
+		fitCell(pdf, colXEnd, formatPhone(dest.phone))
 
 		// Linha 2
 		pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -252,15 +236,13 @@ func drawRecipientBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(9.87))
 		pdf.SetX(cmToPt(0.40))
-		fitCell(pdf, colX3, dest.XNome)
+		fitCell(pdf, colX3, dest.name)
 
-		munUFDest := formatMunUF(dest.XMun, dest.CMun, dest.UF)
 		pdf.SetX(cmToPt(10.51))
-		fitCell(pdf, colX4, munUFDest)
+		fitCell(pdf, colX4, dest.address.city())
 
-		ibgeCepDest := joinIBGEAndCEP(dest.CMun, dest.CEP)
 		pdf.SetX(cmToPt(15.62))
-		fitCell(pdf, colXEnd, ibgeCepDest)
+		fitCell(pdf, colXEnd, dest.address.cityCode())
 
 		// Linha 3
 		pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -274,19 +256,16 @@ func drawRecipientBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(10.53))
 		pdf.SetX(cmToPt(0.40))
-		endD := joinAddress(dest.End.XLgr, dest.End.Nro, dest.End.XCpl, dest.End.XBairro)
-		fitCell(pdf, colX3, endD)
+		fitCell(pdf, colX3, dest.address.street())
 
 		pdf.SetX(cmToPt(10.51))
-		fitCell(pdf, colXEnd, dest.Email)
+		fitCell(pdf, colXEnd, dest.email)
 	}
 }
 
 // drawIntermediaryBlock draws the intermediary of the operation (intermediário).
 func drawIntermediaryBlock(b blockContext) {
-	pdf, nfse := b.pdf.begin("INTERMEDIÁRIO DA OPERAÇÃO"), b.nfse
-
-	interm := nfse.InfNFSe.DPS.InfDPS.Interm
+	pdf, interm := b.pdf.begin("INTERMEDIÁRIO DA OPERAÇÃO"), intermediaryOf(b.nfse)
 
 	pdf.SetFillColor(242, 242, 242)
 	pdf.RectFromUpperLeftWithStyle(cmToPt(0.30), cmToPt(10.80), cmToPt(4.90), cmToPt(0.64), "F")
@@ -300,7 +279,7 @@ func drawIntermediaryBlock(b blockContext) {
 	pdf.SetX(cmToPt(0.40))
 	pdf.Cell("INTERMEDIÁRIO DA OPERAÇÃO")
 
-	if interm.XNome == "" && interm.CNPJ == "" {
+	if !interm.identified() {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(11.17))
 		pdf.SetX(cmToPt(5.41))
@@ -317,13 +296,13 @@ func drawIntermediaryBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(11.17))
 		pdf.SetX(cmToPt(5.41))
-		fitCell(pdf, colX3, formatDoc(interm.CNPJ))
+		fitCell(pdf, colX3, interm.documents.text())
 
 		pdf.SetX(cmToPt(10.51))
-		fitCell(pdf, colX4, interm.IM)
+		fitCell(pdf, colX4, interm.im)
 
 		pdf.SetX(cmToPt(15.62))
-		fitCell(pdf, colXEnd, formatPhone(interm.Fone))
+		fitCell(pdf, colXEnd, formatPhone(interm.phone))
 
 		// Linha 2
 		pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -340,15 +319,13 @@ func drawIntermediaryBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(11.81))
 		pdf.SetX(cmToPt(0.40))
-		fitCell(pdf, colX3, interm.XNome)
+		fitCell(pdf, colX3, interm.name)
 
-		munUFInt := formatMunUF(interm.XMun, interm.CMun, interm.UF)
 		pdf.SetX(cmToPt(10.51))
-		fitCell(pdf, colX4, munUFInt)
+		fitCell(pdf, colX4, interm.address.city())
 
-		ibgeCepInt := joinIBGEAndCEP(interm.CMun, interm.CEP)
 		pdf.SetX(cmToPt(15.62))
-		fitCell(pdf, colXEnd, ibgeCepInt)
+		fitCell(pdf, colXEnd, interm.address.cityCode())
 
 		// Linha 3
 		pdf.SetFont("LiberationSans-Bold", "", 6)
@@ -362,34 +339,9 @@ func drawIntermediaryBlock(b blockContext) {
 		pdf.SetFont("LiberationSans", "", 7)
 		pdf.SetY(cmToPt(12.46))
 		pdf.SetX(cmToPt(0.40))
-		endI := joinAddress(interm.End.XLgr, interm.End.Nro, interm.End.XCpl, interm.End.XBairro)
-		fitCell(pdf, colX3, endI)
+		fitCell(pdf, colX3, interm.address.street())
 
 		pdf.SetX(cmToPt(10.51))
-		fitCell(pdf, colXEnd, interm.Email)
+		fitCell(pdf, colXEnd, interm.email)
 	}
-}
-
-// joinAddress composes the single-line address, skipping the absent parts.
-func joinAddress(xLgr, nro, xCpl, xBairro string) string {
-	end := xLgr
-	if nro != "" {
-		end += ", " + nro
-	}
-	if xCpl != "" {
-		end += ", " + xCpl
-	}
-	if xBairro != "" {
-		end += ", " + xBairro
-	}
-	return end
-}
-
-// joinIBGEAndCEP composes the "Código IBGE / CEP" cell, which only exists when
-// the CEP was informed.
-func joinIBGEAndCEP(cMun, cep string) string {
-	if cep == "" {
-		return "-"
-	}
-	return cMun + " / " + formatCEP(cep)
 }

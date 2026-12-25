@@ -173,10 +173,11 @@ func TestAbuse_DrawnRight(t *testing.T) {
 		assert.NotContains(t, text, "35503083550308 / SP")
 	})
 
-	t.Run("should identify by the name a taker that has no CNPJ (C12)", func(t *testing.T) {
+	t.Run("should print the CPF of a taker that has no CNPJ (C12)", func(t *testing.T) {
 		t.Parallel()
 		text := pdfText(t, []byte(replaced(t, mock, "<CNPJ>58APBW6N000109</CNPJ>", "<CPF>12345678909</CPF>")))
 		assert.Contains(t, text, "TOMADOR DE TESTE LTDA")
+		assert.Contains(t, text, "123.456.789-09")
 		assert.NotContains(t, text, "TOMADOR/ADQUIRENTE DA OPERAÇÃO NÃO IDENTIFICADO")
 	})
 }

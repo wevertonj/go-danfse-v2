@@ -25,6 +25,8 @@ type InfNFSeNode struct {
 
 type EmitNode struct {
 	CNPJ     string       `xml:"http://www.sped.fazenda.gov.br/nfse CNPJ"`
+	CPF      string       `xml:"http://www.sped.fazenda.gov.br/nfse CPF"`
+	IM       string       `xml:"http://www.sped.fazenda.gov.br/nfse IM"`
 	XNome    string       `xml:"http://www.sped.fazenda.gov.br/nfse xNome"`
 	EnderNac EnderNacNode `xml:"http://www.sped.fazenda.gov.br/nfse enderNac"`
 	Fone     string       `xml:"http://www.sped.fazenda.gov.br/nfse fone"`
