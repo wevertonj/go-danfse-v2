@@ -134,7 +134,7 @@ func TestAbuse_DrawnRight(t *testing.T) {
 	t.Parallel()
 	mock := fixture(t, "mock_danfse.xml")
 	const issuer = "<xNome>PRESTADOR DE TESTE LTDA<"
-	const issuerName, issuerNameY = "Nome", 5.05
+	const issuerName, issuerNameY = "Nome", 5.06
 
 	t.Run("should print one substitute for each character the font lacks (C31)", func(t *testing.T) {
 		t.Parallel()
@@ -192,7 +192,7 @@ func TestAbuse_InvisibleDescription(t *testing.T) {
 		words := pdfWords(t, document)
 		elapsed := time.Since(start)
 
-		assert.Equal(t, "-", valorAbaixo(t, words, "Descrição", 13.86), "%d characters (C4, C11)", count)
+		assert.Equal(t, "-", valorAbaixo(t, words, "Descrição", 10.63), "%d characters (C4, C11)", count)
 		assert.Less(t, elapsed, 10*time.Second, "%d characters (C4)", count)
 	}
 }

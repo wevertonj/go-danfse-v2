@@ -20,10 +20,10 @@ const (
 
 // partyRows are the heights (cm) of the three rows of values of each party.
 var partyRows = map[string][3]float64{
-	"prest":  {4.71, 5.35, 5.99},
-	"toma":   {7.29, 7.93, 8.59},
-	"dest":   {9.23, 9.87, 10.53},
-	"interm": {11.17, 11.81, 12.46},
+	"prest":  {4.71, 5.36, 5.99},
+	"toma":   {7.30, 7.94, 8.59},
+	"dest":   {9.24, 9.89, 10.53},
+	"interm": {11.19, 11.83, 12.48},
 }
 
 // partyCells is what the page shows of a party.

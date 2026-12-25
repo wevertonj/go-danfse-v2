@@ -1,10 +1,15 @@
 package danfse_test
 
 import (
+	"bytes"
+	"compress/zlib"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"os/exec"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -192,17 +197,17 @@ func TestRenderer_TextosLongos(t *testing.T) {
 		gigante := []byte(strings.Replace(string(longo),
 			"<xOutInf>", "<xOutInf>"+strings.Repeat("informacao complementar do emitente ", 300), 1))
 
-		// Faixa do bloco: do início do conteúdo (22,68) à linha do canhoto (28,10).
+		// Faixa do bloco: do início do conteúdo (22,69) à linha do canhoto (28,14).
 		var ultima palavra
 		for _, p := range pdfWords(t, gigante) {
-			if p.yMin > 22.50 && p.yMax <= 28.10 && p.yMin >= ultima.yMin {
+			if p.yMin > 22.50 && p.yMax <= 28.14 && p.yMin >= ultima.yMin {
 				ultima = p
 			}
 		}
 
 		assert.True(t, strings.HasSuffix(ultima.texto, "..."),
 			"o bloco deve terminar com as reticências da NT, terminou em %q", ultima.texto)
-		assert.LessOrEqual(t, ultima.yMax, 28.10, "as informações complementares invadem o canhoto")
+		assert.LessOrEqual(t, ultima.yMax, 28.14, "as informações complementares invadem o canhoto")
 	})
 
 	t.Run("should keep the neighbouring columns readable", func(t *testing.T) {
@@ -239,23 +244,23 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 			y      float64
 			campo  string
 		}{
-			{"NÚMERO", 2.35, "número da NFS-e"},
-			{"COMPETÊNCIA", 2.35, "competência da NFS-e"},
-			{"DATA", 2.35, "data e hora da emissão da NFS-e"},
-			{"NÚMERO", 3.05, "número da DPS"},
-			{"SÉRIE", 3.05, "série da DPS"},
-			{"DATA", 3.05, "data e hora da emissão da DPS"},
+			{"NÚMERO", 2.34, "número da NFS-e"},
+			{"COMPETÊNCIA", 2.34, "competência da NFS-e"},
+			{"DATA", 2.34, "data e hora da emissão da NFS-e"},
+			{"NÚMERO", 3.03, "número da DPS"},
+			{"SÉRIE", 3.03, "série da DPS"},
+			{"DATA", 3.03, "data e hora da emissão da DPS"},
 			{"EMITENTE", 3.72, "emitente da NFS-e"},
 			{"SITUAÇÃO", 3.72, "situação da NFS-e"},
 			{"FINALIDADE", 3.72, "finalidade da emissão"},
 			{"CNPJ", 4.41, "CNPJ do prestador"},
 			{"Indicador", 4.41, "inscrição municipal do prestador"},
 			{"Telefone", 4.41, "telefone do prestador"},
-			{"Nome", 5.05, "nome empresarial do prestador"},
+			{"Nome", 5.06, "nome empresarial do prestador"},
 			{"Endereço", 5.69, "endereço do prestador"},
 			{"E-mail", 5.69, "e-mail do prestador"},
-			{"Descrição", 13.86, "descrição do serviço"},
-			{"INFORMAÇÕES", 22.34, "informações complementares"},
+			{"Descrição", 9.01, "descrição do serviço"},
+			{"INFORMAÇÕES", 17.50, "informações complementares"},
 		}
 		for _, c := range campos {
 			assert.Equal(t, "-", valorAbaixo(t, palavras, c.rotulo, c.y),
@@ -267,21 +272,21 @@ func TestRenderer_CamposSemInformacao(t *testing.T) {
 		t.Parallel()
 		palavras := pdfWords(t, minimo)
 
-		assert.Equal(t, "Município: - / SP", linhaEm(palavras, 0.40),
+		assert.Equal(t, "Município: - / SP", cellAt(palavras, 0.30, 15.62, 21),
 			"o município do emitente sem xLocEmi mantém o formato da NT 2.4.5")
-		assert.Equal(t, "Ambiente Gerador: -", linhaEm(palavras, 0.81))
+		assert.Equal(t, "Ambiente Gerador: -", cellAt(palavras, 0.97, 15.62, 21))
 
-		assert.Equal(t, "Tipo de Ambiente: 1", linhaEm(palavras, 1.11))
+		assert.Equal(t, "Tipo de Ambiente: 1", cellAt(palavras, 1.22, 15.62, 21))
 	})
 
 	t.Run("should keep the informed values instead of dashing them out", func(t *testing.T) {
 		t.Parallel()
 		palavras := pdfWords(t, mock)
 
-		assert.Equal(t, "459123", valorAbaixo(t, palavras, "NÚMERO", 2.35))
-		assert.Equal(t, "PRESTADOR", valorAbaixo(t, palavras, "Nome", 5.05))
-		assert.Equal(t, "Município: São Paulo / SP", linhaEm(palavras, 0.40))
-		assert.Equal(t, "Ambiente Gerador: 2", linhaEm(palavras, 0.81))
+		assert.Equal(t, "459123", valorAbaixo(t, palavras, "NÚMERO", 2.34))
+		assert.Equal(t, "PRESTADOR", valorAbaixo(t, palavras, "Nome", 5.06))
+		assert.Equal(t, "Município: São Paulo / SP", cellAt(palavras, 0.30, 15.62, 21))
+		assert.Equal(t, "Ambiente Gerador: 2", cellAt(palavras, 0.97, 15.62, 21))
 	})
 }
 
@@ -459,20 +464,20 @@ func TestRenderer_DomainDescriptions(t *testing.T) {
 			"4": "4",
 			"":  "-",
 		}},
-		{"tribISSQN", 5.41, 14.80, 10.51, map[string]string{
+		{"tribISSQN", 5.41, 11.57, 10.51, map[string]string{
 			"1": "Operação tributável", "2": "Imunidade", "3": "Exportação de serviço", "4": "Não Incidência", "5": "5", "": "-",
 		}},
-		{"regEspTrib", 0.40, 15.45, 5.41, map[string]string{
+		{"regEspTrib", 0.40, 12.21, 5.41, map[string]string{
 			"1": "Ato Cooperado (Cooperativa)", "3": "Microempresa Municipal", "4": "Notário ou Registrador",
 			"5": "Profissional Autônomo", "6": "Sociedade de Profissionais", "7": "7", "": "-",
 		}},
-		{"tpSusp", 10.51, 15.45, 15.62, map[string]string{
+		{"tpSusp", 10.51, 12.21, 15.62, map[string]string{
 			"1": "Exigibilidade Suspensa por Decisão Judicial", "2": "Exigibilidade Suspensa por Processo Admi...", "0": "0", "": "-",
 		}},
-		{"tpRetISSQN", 10.51, 16.74, 15.62, map[string]string{
+		{"tpRetISSQN", 10.51, 13.51, 15.62, map[string]string{
 			"2": "Retido pelo tomador", "3": "Retido pelo Intermediário", "4": "4", "": "-",
 		}},
-		{"tpRetPisCofins", 10.51, 18.04, 20.60, map[string]string{
+		{"tpRetPisCofins", 10.51, 14.81, 20.60, map[string]string{
 			"0": "PIS/COFINS/CSLL Não Retidos", "1": "PIS/COFINS Retido", "2": "PIS/COFINS Não Retido",
 			"4": "PIS/COFINS Retidos, CSLL Não Retido", "10": "10", "": "-",
 		}},
@@ -549,7 +554,7 @@ func TestRenderer_ServicoPrestado_DescricaoELocal(t *testing.T) {
 // de 1.297 caracteres que a NT 008/2026 v1.02 (tabela 2.4.5) dá ao xDescServ —
 // deslocando os blocos seguintes para baixo (item 2.1: mais de uma linha é
 // permitido) e devolvendo o espaço que sobrar às informações complementares.
-// O canhoto não desloca: fica fixo na linha de 28,10 cm.
+// O canhoto não desloca: fica fixo na linha de 28,14 cm.
 func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 	mock, err := os.ReadFile("testdata/mock_danfse.xml")
 	require.NoError(t, err)
@@ -562,9 +567,9 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 		return strings.Join(strings.Fields(s), "")
 	}
 
-	// passoLinha é o avanço de uma linha de 7 pt (0,2313 cm); com a descrição no
+	// 0,2318 cm é o avanço de uma linha de 7 pt (lineStep); com a descrição no
 	// teto de 8 linhas, os blocos seguintes descem 7 passos.
-	const descontoMaximo = 7 * 0.2313
+	const descontoMaximo = 7 * 0.2318
 
 	t.Run("should render the full NT budget of 1297 characters", func(t *testing.T) {
 		t.Parallel()
@@ -621,7 +626,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 		truncada := false
 		yISSQN := 0.0
 		for _, p := range palavras {
-			if strings.HasSuffix(p.texto, "...") && p.yMin > 14.00 && p.yMin < 16.30 {
+			if strings.HasSuffix(p.texto, "...") && p.yMin > 10.70 && p.yMin < 13.00 {
 				truncada = true
 			}
 			if p.texto == "(ISSQN)" {
@@ -629,7 +634,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 			}
 		}
 		assert.True(t, truncada, "o excedente do orçamento deve terminar nas reticências da NT")
-		assert.InDelta(t, 14.50+descontoMaximo, yISSQN, 0.12,
+		assert.InDelta(t, 11.27+descontoMaximo, yISSQN, 0.05,
 			"o bloco ISSQN deve descer exatamente 7 passos de linha")
 	})
 
@@ -649,12 +654,11 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 			}
 		}
 		require.Greater(t, yTitulo, 0.0, "título das informações complementares não encontrado")
-		assert.InDelta(t, 22.34+descontoMaximo, yTitulo, 0.12,
+		assert.InDelta(t, 22.36+descontoMaximo, yTitulo, 0.05,
 			"o bloco deve descer junto com a descrição máxima")
 
 		// Conta as linhas do conteúdo (grupos de yMin) entre o título e o canhoto:
-		// mesmo cedendo espaço à descrição, o bloco preserva o orçamento da NT
-		// para o xOutInf (1.997 chars = 12 linhas).
+		// mesmo cedendo espaço à descrição, o texto de 2.000 caracteres sai inteiro.
 		var linhas []float64
 		for _, p := range palavrasMax {
 			if p.yMin <= yTitulo+0.20 || p.yMin >= 28.05 {
@@ -672,7 +676,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 			}
 		}
 		assert.GreaterOrEqual(t, len(linhas), 12,
-			"as informações complementares nunca ficam com menos de 12 linhas")
+			"as informações complementares de 2.000 caracteres ocupam 12 linhas")
 	})
 
 	t.Run("should keep the signature strip fixed even with a maximal description", func(t *testing.T) {
@@ -684,7 +688,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 			}
 		}
 		require.Greater(t, y, 0.0, "canhoto não encontrado")
-		assert.InDelta(t, 28.17, y, 0.10, "o canhoto não desloca: a linha é fixa em 28,10")
+		assert.InDelta(t, 28.21, y, 0.05, "o canhoto não desloca: a linha é fixa em 28,14")
 	})
 
 	t.Run("should not overlap any pair of words", func(t *testing.T) {
@@ -711,12 +715,13 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 		t.Parallel()
 		palavras := pdfWords(t, mock)
 
-		// Âncoras do grid sem deslocamento (Δ=0): topo do bloco ISSQN, das
-		// informações complementares e do canhoto, nas posições de hoje.
+		// Âncoras do grid com a descrição em uma linha: topo do bloco ISSQN, das
+		// informações complementares e do canhoto. O mock não tem destinatário nem
+		// intermediário, então os dois primeiros sobem.
 		ancoras := map[string]float64{
-			"(ISSQN)":        14.50,
-			"COMPLEMENTARES": 22.34,
-			"CIENTIFICAÇÃO:": 28.17,
+			"(ISSQN)":        11.27,
+			"COMPLEMENTARES": 19.12,
+			"CIENTIFICAÇÃO:": 28.21,
 		}
 		for texto, esperado := range ancoras {
 			y := 0.0
@@ -726,7 +731,240 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 				}
 			}
 			require.Greater(t, y, 0.0, "palavra %q não encontrada", texto)
-			assert.InDelta(t, esperado, y, 0.10, "%q fora do grid original", texto)
+			assert.InDelta(t, esperado, y, 0.05, "%q fora do grid original", texto)
 		}
+	})
+}
+
+// absentPart is a stretch of the full page that the document does not have: the
+// rows from top to end give way to what is left of them, and those below move up.
+type absentPart struct {
+	top, end, left float64
+}
+
+var (
+	noActivity     = absentPart{13.80, 14.46, 0}
+	noSimples      = absentPart{21.57, 22.87, 0}
+	noTaker        = absentPart{6.93, 8.87, 0.32}
+	noRecipient    = absentPart{8.87, 10.82, 0.32}
+	noIntermediary = absentPart{10.82, 12.75, 0.32}
+)
+
+// TestRenderer_RowPositions measures every row of the documents against the
+// tables of item 2.4.5 of the NT.
+func TestRenderer_RowPositions(t *testing.T) {
+	t.Parallel()
+	const labelOffset, valueOffset, tolerance = 0.07, 0.37, 0.05
+	rows := []struct {
+		top    float64
+		labels map[float64]string // first word of each label, by its left edge
+	}{
+		{1.48, map[float64]string{0.40: "CHAVE"}},
+		{2.27, map[float64]string{0.40: "NÚMERO", 5.41: "COMPETÊNCIA", 10.51: "DATA"}},
+		{2.96, map[float64]string{0.40: "NÚMERO", 5.41: "SÉRIE", 10.51: "DATA"}},
+		{3.65, map[float64]string{0.40: "EMITENTE", 5.41: "SITUAÇÃO", 10.51: "FINALIDADE"}},
+		{4.34, map[float64]string{0.40: "PRESTADOR", 5.41: "CNPJ", 10.51: "Indicador", 15.62: "Telefone"}},
+		{4.99, map[float64]string{0.40: "Nome", 10.51: "Município", 15.62: "Código"}},
+		{5.62, map[float64]string{0.40: "Endereço", 10.51: "E-mail"}},
+		{6.28, map[float64]string{0.40: "Simples", 10.51: "Regime"}},
+		{6.93, map[float64]string{0.40: "TOMADOR", 5.41: "CNPJ", 10.51: "Indicador", 15.62: "Telefone"}},
+		{7.57, map[float64]string{0.40: "Nome", 10.51: "Município", 15.62: "Código"}},
+		{8.22, map[float64]string{0.40: "Endereço", 10.51: "E-mail"}},
+		{8.87, map[float64]string{0.40: "DESTINATÁRIO", 5.41: "CNPJ", 15.62: "Telefone"}},
+		{9.52, map[float64]string{0.40: "Nome", 10.51: "Município", 15.62: "Código"}},
+		{10.16, map[float64]string{0.40: "Endereço", 10.51: "E-mail"}},
+		{10.82, map[float64]string{0.40: "INTERMEDIÁRIO", 5.41: "CNPJ", 10.51: "Indicador", 15.62: "Telefone"}},
+		{11.46, map[float64]string{0.40: "Nome", 10.51: "Município", 15.62: "Código"}},
+		{12.11, map[float64]string{0.40: "Endereço", 10.51: "E-mail"}},
+		{12.75, map[float64]string{0.40: "SERVIÇO", 5.41: "Código", 10.51: "Código", 15.62: "Local"}},
+		{14.46, map[float64]string{0.40: "Descrição"}},
+		{15.10, map[float64]string{0.40: "TRIBUTAÇÃO", 5.41: "Tipo", 10.51: "Município"}},
+		{15.74, map[float64]string{0.40: "Regime", 5.41: "Tipo", 10.51: "Suspensão", 15.62: "Número"}},
+		{16.40, map[float64]string{0.40: "Benefício", 5.41: "Cálculo", 10.51: "Total", 15.62: "Desconto"}},
+		{17.04, map[float64]string{0.40: "BC", 5.41: "Alíquota", 10.51: "Retenção", 15.62: "ISSQN"}},
+		{17.69, map[float64]string{0.40: "TRIBUTAÇÃO", 5.41: "IRRF", 10.51: "Contribuição", 15.62: "Contribuições"}},
+		{18.34, map[float64]string{0.40: "PIS", 5.41: "COFINS", 10.51: "Descrição"}},
+		{18.99, map[float64]string{0.40: "TRIBUTAÇÃO", 5.41: "CST", 10.51: "Indicador"}},
+		{19.63, map[float64]string{0.40: "Exclusões", 5.41: "Base", 10.51: "Red.", 15.62: "Alíquota"}},
+		{20.28, map[float64]string{0.40: "Alíq.", 5.41: "Valor", 10.51: "Alíq.", 15.62: "Valor"}},
+		{20.93, map[float64]string{0.40: "Valor", 5.41: "Alíquota", 10.51: "Alíquota", 15.62: "Valor"}},
+		{22.87, map[float64]string{0.40: "VALOR", 5.41: "Valor", 10.51: "Desconto", 15.62: "Desconto"}},
+		{23.56, map[float64]string{0.40: "Total", 5.41: "Valor", 10.51: "Total", 15.62: "Valor"}},
+		{24.25, map[float64]string{0.40: "INFORMAÇÕES"}},
+	}
+	titles := []string{"PRESTADOR", "TOMADOR", "DESTINATÁRIO", "INTERMEDIÁRIO", "SERVIÇO", "TRIBUTAÇÃO", "VALOR", "INFORMAÇÕES"}
+	// textAt returns the words whose capitals start at top. pdftotext gives the
+	// box of the font, which starts higher by a fixed share of its height.
+	textAt := func(words []palavra, x, top float64) []string {
+		var found []string
+		for _, word := range words {
+			capitals := word.yMin + 0.158*(word.yMax-word.yMin)
+			if math.Abs(capitals-top) <= tolerance && math.Abs(word.xMin-x) <= tolerance {
+				found = append(found, word.texto)
+			}
+		}
+		return found
+	}
+
+	for _, tc := range []struct {
+		fixture          string
+		descriptionLines int
+		absent           []absentPart
+	}{
+		{"nfse_v102_padrao.xml", 1, []absentPart{noActivity, noSimples}},
+		{"mock_danfse_textos_longos.xml", 5, []absentPart{noActivity, noSimples}},
+		{"mock_danfse.xml", 1, []absentPart{noRecipient, noIntermediary, noActivity, noSimples}},
+		{"mock_danfse_minimo.xml", 1, []absentPart{noTaker, noRecipient, noIntermediary, noActivity, noSimples}},
+	} {
+		t.Run("should print each row of "+tc.fixture+" at its height (C16, C17)", func(t *testing.T) {
+			t.Parallel()
+			words := pdfWords(t, []byte(fixture(t, tc.fixture)))
+			for _, row := range rows {
+				top, printed, collapsed := row.top, true, false
+				for _, part := range tc.absent {
+					switch {
+					case row.top == part.top && part.left > 0:
+						collapsed = true
+					case row.top >= part.top && row.top < part.end:
+						printed = false
+					case row.top >= part.end:
+						top -= part.end - part.top - part.left
+					}
+				}
+				if !printed {
+					continue
+				}
+				if row.top > 14.46 {
+					top += float64(tc.descriptionLines-1) * 0.2318
+				}
+				for x, label := range row.labels {
+					if collapsed && x != 0.40 {
+						continue
+					}
+					assert.Contains(t, textAt(words, x, top+labelOffset), label, "row %.2f, column %.2f", row.top, x)
+					if !collapsed && !slices.Contains(titles, label) {
+						assert.NotEmpty(t, textAt(words, x, top+valueOffset), "value of %q, row %.2f", label, row.top)
+					}
+				}
+				if collapsed {
+					assert.Contains(t, textAt(words, 5.41, top+labelOffset), row.labels[0.40]+map[bool]string{true: "/ADQUIRENTE"}[row.top == 6.93])
+				}
+			}
+			assert.Contains(t, textAt(words, 0.40, 28.14+labelOffset), "DATA", "the receipt does not move")
+			assert.NotEmpty(t, textAt(words, 10.61, 28.14+valueOffset))
+			assert.Contains(t, textAt(words, 15.62, 0.30), "Município:")
+			assert.Contains(t, textAt(words, 15.62, 0.97), "Ambiente")
+			assert.Contains(t, textAt(words, 15.62, 1.22), "Tipo")
+			assert.Contains(t, textAt(words, 15.80, 3.36), "A")
+		})
+	}
+}
+
+// pageDrawing returns the operators that draw the page, uncompressed.
+func pageDrawing(t *testing.T, xmlData []byte) string {
+	t.Helper()
+	pdf, err := danfse.NewDanfseRenderer().Render(xmlData)
+	require.NoError(t, err)
+	for _, part := range bytes.Split(pdf, []byte("stream\n"))[1:] {
+		reader, err := zlib.NewReader(bytes.NewReader(part))
+		if err != nil {
+			continue
+		}
+		content, err := io.ReadAll(reader)
+		if err == nil && bytes.Contains(content, []byte(" re S")) {
+			return string(content)
+		}
+	}
+	require.Fail(t, "the drawing of the page was not found")
+	return ""
+}
+
+// TestRenderer_LinesAndShading reads the lines and the grey areas from the
+// drawing of the page, since no text tells where they are.
+func TestRenderer_LinesAndShading(t *testing.T) {
+	t.Parallel()
+	const pageHeight, ptPerCm = 842.0, 28.34645669
+	drawing := pageDrawing(t, []byte(fixture(t, "nfse_v102_padrao.xml")))
+	// numbers returns the numbers of each match in cm, from the top of the page.
+	numbers := func(pattern string) [][4]float64 {
+		var all [][4]float64
+		for _, match := range regexp.MustCompile(pattern).FindAllStringSubmatch(drawing, -1) {
+			var got [4]float64
+			for i := range got {
+				value, err := strconv.ParseFloat(match[i+1], 64)
+				require.NoError(t, err)
+				got[i] = value / ptPerCm
+			}
+			got[1] = pageHeight/ptPerCm - got[1]
+			all = append(all, got)
+		}
+		return all
+	}
+	assertAll := func(t *testing.T, want, got [][4]float64) {
+		t.Helper()
+		require.Len(t, got, len(want))
+		for i := range want {
+			for j := range want[i] {
+				assert.InDelta(t, want[i][j], got[i][j], 0.002, "item %d: want %v, got %v", i, want[i], got[i])
+			}
+		}
+	}
+	const number = `([\d.]+)`
+
+	t.Run("should draw a border of 1 pt and every other line with 0.5 pt (C16)", func(t *testing.T) {
+		border := regexp.MustCompile(`(?s)^1\.00 w\nq\n[\d. ]+ re S\nQ\n0\.50 w\n`)
+		assert.Regexp(t, border, drawing)
+		assert.Equal(t, 2, strings.Count(drawing, " w\n"), "no other width")
+		assertAll(t, [][4]float64{{0.15, 29.55, 20.70, 29.40}}, numbers(number+" "+number+" "+number+" "+number+` re S`))
+	})
+
+	t.Run("should shade in 5% the header, the titles, the issuer and the final amount (C16)", func(t *testing.T) {
+		// Left, bottom, width and height, in the order they are drawn.
+		assertAll(t, [][4]float64{
+			{0.30, 1.46, 20.40, 1.16},
+			{0.30, 4.34, 5.09, 0.69},
+			{0.30, 4.99, 5.09, 0.65},
+			{0.30, 7.57, 5.09, 0.64},
+			{0.30, 9.52, 5.09, 0.65},
+			{0.30, 11.46, 5.09, 0.64},
+			{0.30, 13.40, 5.09, 0.65},
+			{0.30, 15.08, 5.09, 0.64},
+			{0.30, 17.68, 5.09, 0.65},
+			{0.30, 18.97, 5.09, 0.64},
+			{0.30, 21.60, 5.09, 0.69},
+			{15.62, 22.29, 5.08, 0.69},
+			{0.30, 22.69, 5.09, 0.40},
+		}, numbers(number+" "+number+" "+number+" "+number+` re f`))
+		assert.Equal(t, 13, strings.Count(drawing, "0.949 0.949 0.949 rg"))
+	})
+
+	t.Run("should draw a line on top of each block and the box of the receipt (C16)", func(t *testing.T) {
+		var tops []float64
+		for _, line := range numbers(number + " " + number + " m " + number + " " + number + " l S") {
+			fromX, y, toX, toY := line[0], line[1], line[2], pageHeight/ptPerCm-line[3]
+			if y == toY {
+				assert.InDelta(t, 0.30, fromX, 0.002)
+				assert.InDelta(t, 20.70, toX, 0.002)
+				tops = append(tops, y)
+				continue
+			}
+			assert.InDelta(t, 28.14, y, 0.002)
+			assert.InDelta(t, 28.81, toY, 0.002)
+		}
+		assert.InDeltaSlice(t, []float64{
+			1.48, 4.34, 6.93, 8.87, 10.82, 12.75, 14.44, 17.03, 18.33, 20.91, 22.29, 28.14, 28.81,
+		}, tops, 0.002)
+	})
+
+	t.Run("should put the logo and the QR code in their boxes (C16)", func(t *testing.T) {
+		images := numbers(`\s` + number + ` 0 0\s+` + number + ` ` + number + ` ` + number + ` cm /I`)
+		require.Len(t, images, 2)
+		logo, code := images[0], images[1]
+		assert.InDelta(t, 4.00, logo[0], 0.002)
+		assert.InDelta(t, 0.49, logo[2], 0.002)
+		assert.InDelta(t, 1.52, code[0], 0.002)
+		assert.InDelta(t, 1.52, pageHeight/ptPerCm-code[1], 0.002)
+		assert.InDelta(t, 17.48, code[2], 0.002)
+		assert.InDelta(t, 1.67+1.52, pageHeight/ptPerCm-code[3], 0.002)
 	})
 }

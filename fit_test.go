@@ -11,6 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// complementaryLines is the room of the complementary information on the full
+// page.
+const complementaryLines = 15
+
 // newMeasurePdf devolve um PDF com a fonte de conteúdo carregada no tamanho
 // pedido, para medir larguras de texto como o renderer faz.
 func newMeasurePdf(t *testing.T, size int) *pageWriter {
@@ -93,20 +97,20 @@ func TestTruncText(t *testing.T) {
 	t.Run("should keep the original text when it already fits the line budget", func(t *testing.T) {
 		curto := "Inf. Cont.: contrato 4472/2026 | Totais Aproximados dos Tributos: R$ 1.234,56"
 
-		assert.Equal(t, curto, limitLines(pdf, curto, cmToPt(20.00), linhasInfoCompl(0)))
+		assert.Equal(t, curto, limitLines(pdf, curto, cmToPt(20.00), complementaryLines))
 	})
 
 	t.Run("should cut the block text to the lines that fit, ending with an ellipsis", func(t *testing.T) {
 		longo := strings.Repeat("informacao complementar do emitente para conferencia fiscal ", 200)
 
-		got := limitLines(pdf, longo, cmToPt(20.00), linhasInfoCompl(0))
+		got := limitLines(pdf, longo, cmToPt(20.00), complementaryLines)
 
 		assert.True(t, strings.HasSuffix(got, "..."))
 		assert.True(t, strings.HasPrefix(longo, strings.TrimSuffix(got, "...")),
 			"should keep the original text, without re-joining the split lines")
 		linhas := pdf.SplitText(got, cmToPt(20.00))
 		require.NoError(t, pdf.err)
-		assert.LessOrEqual(t, len(linhas), linhasInfoCompl(0))
+		assert.LessOrEqual(t, len(linhas), complementaryLines)
 	})
 
 	t.Run("should measure with the current font size", func(t *testing.T) {
@@ -173,27 +177,35 @@ func TestFitCell(t *testing.T) {
 	})
 }
 
-// TestLinhasInfoCompl cobre a repartição do pool de linhas entre os dois campos
-// elásticos (issue #2, parte 2): a descrição do serviço desloca os blocos para
-// baixo e as informações complementares ficam com o espaço que resta até o
-// canhoto (fixo em 28,10 cm) — nunca menos que as 12 linhas do orçamento da NT
-// para o xOutInf (1.997 chars).
+// TestLinhasInfoCompl covers how the two elastic texts share the page (issue #2,
+// part 2): the service description pushes the blocks down and the complementary
+// information keeps what is left above the receipt, 8 lines at least.
 func TestLinhasInfoCompl(t *testing.T) {
+	lines := func(description int) int {
+		return standardSheet().arrange(pageContent{descriptionLines: description}).complementaryLines
+	}
+
 	t.Run("should use every idle line when the description keeps one line", func(t *testing.T) {
-		// Sem deslocamento o bloco absorve as 6 linhas ociosas do rodapé: as 17
-		// que cabiam nos 4,00 cm do Rect original mais o vão até o canhoto.
-		assert.Equal(t, 23, linhasInfoCompl(0))
+		assert.Equal(t, 15, lines(1))
 	})
 
 	t.Run("should give back one line per description line", func(t *testing.T) {
-		for extra := 1; extra <= maxLinhasDescServ-1; extra++ {
-			assert.Equal(t, 23-extra, linhasInfoCompl(float64(extra)*passoLinha),
-				"descrição com %d linha(s) extra", extra)
+		for extra := 1; extra <= maxDescriptionLines-1; extra++ {
+			assert.Equal(t, 15-extra, lines(1+extra), "%d extra lines", extra)
 		}
 	})
 
-	t.Run("should never drop below the NT budget of twelve lines", func(t *testing.T) {
-		assert.Equal(t, minLinhasInfoCompl, linhasInfoCompl(10.0))
+	t.Run("should never drop below eight lines (C17)", func(t *testing.T) {
+		assert.Equal(t, 8, lines(1000))
+	})
+}
+
+func TestLineStep(t *testing.T) {
+	t.Run("should be the height of a line of MultiCell, rounded up", func(t *testing.T) {
+		height, err := newMeasurePdf(t, 7).gp.MeasureCellHeightByText("A")
+		require.NoError(t, err)
+		assert.GreaterOrEqual(t, cmToPt(lineStep), height)
+		assert.InDelta(t, height, cmToPt(lineStep), cmToPt(0.0001))
 	})
 }
 
@@ -263,6 +275,23 @@ func descriptionOf(n int) string {
 		return text[:n-1] + "x"
 	}
 	return text
+}
+
+func TestCountLines(t *testing.T) {
+	pdf := newMeasurePdf(t, 7)
+	const width = 200.0
+
+	t.Run("should count the lines MultiCell draws", func(t *testing.T) {
+		for _, size := range []int{1, 40, 60, 200, 1000} {
+			text := descriptionOf(size)
+			assert.Equal(t, drawnLines(t, pdf, text, width), countLines(pdf, text, width), "%d characters", size)
+		}
+	})
+
+	t.Run("should not count the blanks at the ends (C4)", func(t *testing.T) {
+		assert.Equal(t, 1, countLines(pdf, "servico"+strings.Repeat(" ", 1000), width))
+		assert.Equal(t, 0, countLines(pdf, strings.Repeat(" ", 1000), width))
+	})
 }
 
 func TestLimitLines(t *testing.T) {
@@ -349,13 +378,13 @@ func TestFit_HostileText(t *testing.T) {
 
 			fitCell(pdf, colX3, text)
 			cell := time.Since(start)
-			got := limitLines(pdf, text, cmToPt(20.00), linhasInfoCompl(0))
+			got := limitLines(pdf, text, cmToPt(20.00), complementaryLines)
 			total := time.Since(start)
 
 			t.Logf("cell %v, block %v", cell, total-cell)
 			assert.Less(t, total, time.Second)
 			// Narrowest glyph of the font over every line, plus the zero-width ones.
-			most := linhasInfoCompl(0)*int(cmToPt(20.00)/measure(t, pdf, "'")+1) + maxTextChars + len(ellipsis)
+			most := complementaryLines*int(cmToPt(20.00)/measure(t, pdf, "'")+1) + maxTextChars + len(ellipsis)
 			assert.LessOrEqual(t, utf8.RuneCountInString(got), most)
 		})
 	}

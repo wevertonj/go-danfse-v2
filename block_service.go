@@ -1,134 +1,72 @@
 package danfse
 
-// drawServiceBlock draws the service and returns how far (cm) its description
-// grew past one line, which is how much every block below has to move down.
-func drawServiceBlock(b blockContext) float64 {
-	pdf, nfse := b.pdf.begin("SERVIÇO PRESTADO"), b.nfse
+// drawServiceBlock draws the service.
+func drawServiceBlock(b blockContext) {
+	b = b.open(blockService, "SERVIÇO PRESTADO")
+	serv := b.nfse.InfNFSe.DPS.InfDPS.Serv
 
-	serv := nfse.InfNFSe.DPS.InfDPS.Serv
-
-	pdf.SetFillColor(242, 242, 242)
-	pdf.RectFromUpperLeftWithStyle(cmToPt(0.30), cmToPt(12.74), cmToPt(4.90), cmToPt(0.64), "F")
-	pdf.SetFillColor(0, 0, 0)
-
-	// LINHA DIVISÓRIA ABAIXO DO INTERMEDIÁRIO (já sobrepõe fundos anteriores e o atual)
-	pdf.Line(cmToPt(0.30), cmToPt(12.74), cmToPt(20.70), cmToPt(12.74))
-
-	pdf.SetFont("LiberationSans-Bold", "", 7)
-	pdf.SetY(cmToPt(12.81))
-	pdf.SetX(cmToPt(0.40))
-	pdf.Cell("SERVIÇO PRESTADO")
-
-	pdf.SetFont("LiberationSans-Bold", "", 6)
-	pdf.SetY(cmToPt(12.81))
-	pdf.SetX(cmToPt(5.41))
-	pdf.Cell("Código de Tributação Nacional / Municipal")
-
-	pdf.SetX(cmToPt(10.51))
-	pdf.Cell("Código da NBS")
-
-	pdf.SetX(cmToPt(15.62))
-	pdf.Cell("Local da Prestação / Sigla UF / País")
-
-	pdf.SetFont("LiberationSans", "", 7)
-	pdf.SetY(cmToPt(13.11))
-
-	tribNac := serv.CServ.CTribNac
-	tribMun := serv.CServ.CTribMun
-	tribCode := formatTribNac(tribNac)
-	if tribMun != "" {
-		tribCode += " / " + tribMun
+	code := formatTribNac(serv.CServ.CTribNac)
+	if serv.CServ.CTribMun != "" {
+		code += " / " + serv.CServ.CTribMun
 	}
-	if tribCode == "" {
-		tribCode = "-"
-	}
-	pdf.SetX(cmToPt(5.41))
-	fitCell(pdf, colX3, tribCode)
+	b.fields(rowTitle,
+		field{2, 1, "Código de Tributação Nacional / Municipal", code},
+		field{3, 1, "Código da NBS", serv.CServ.CNBS},
+		field{4, 1, "Local da Prestação / Sigla UF / País", servicePlace(b.nfse)},
+	)
 
-	nbs := serv.CServ.CNBS
-	if nbs == "" {
-		nbs = "-"
-	}
-	pdf.SetX(cmToPt(10.51))
-	fitCell(pdf, colX4, nbs)
-
-	// O local da prestação na NFS-e autorizada vem do nível infNFSe
-	// (<xLocPrestacao>, preenchido pela SEFIN); o <serv><locPrest> da DPS
-	// normalmente só traz <cLocPrestacao>.
-	loc := nfse.InfNFSe.XLocPrestacao
-	if loc == "" {
-		loc = serv.LocPrest.XMun
-	}
-	if loc == "" {
-		loc = ibgeCities[serv.LocPrest.CMun]
-	}
-	if loc == "" {
-		loc = serv.LocPrest.CMun
-	}
-	if loc != "" {
-		// Coluna "Local da Prestação / Sigla UF / País": a UF é derivada do código
-		// IBGE do local de incidência do ISSQN (a NFS-e não traz a sigla direta).
-		if uf := ufFromIBGE(nfse.InfNFSe.CLocIncid); uf != "" {
-			loc += " / " + uf
-		}
-		if serv.LocPrest.CPaisPrestacao != "" {
-			loc += " / " + serv.LocPrest.CPaisPrestacao
-		}
-	} else {
-		loc = "-"
-	}
-	pdf.SetX(cmToPt(15.62))
-	fitCell(pdf, colXEnd, loc)
-
-	// Descrição do Código de Tributação (Y=13.39 no PDF original)
-	pdf.SetFont("LiberationSans", "", 7)
-	pdf.SetY(cmToPt(13.46)) // 13.39 + 0.07
-	pdf.SetX(cmToPt(0.40))
-	descTrib := serv.CServ.XTribMun
-	if descTrib == "" {
-		descTrib = serv.CServ.XTribNac
-	}
-	if descTrib == "" {
-		// Na NFS-e autorizada, a descrição do código de tributação nacional é
-		// preenchida pela SEFIN no nível infNFSe (<xTribNac>), não no <serv>.
-		descTrib = nfse.InfNFSe.XTribNac
-	}
-	if descTrib == "" {
-		descTrib = "-"
-	}
-	fitCell(pdf, colXEnd, descTrib)
-
-	// Descrição do Serviço (Y=13.79 no PDF original)
-	pdf.SetFont("LiberationSans-Bold", "", 6)
-	pdf.SetY(cmToPt(13.86)) // 13.79 + 0.07
-	pdf.SetX(cmToPt(0.40))
-	pdf.Cell("Descrição do Serviço")
-
-	pdf.SetFont("LiberationSans", "", 7)
-	descServ := serv.CServ.XDescServ
-	// Campo elástico (NT, item 2.1: mais de uma linha é permitido): cresce até
-	// maxLinhasDescServ linhas — o orçamento de 1.297 chars da tabela 2.4.5 —
-	// e o que passar disso sai com as reticências. Cada linha além da primeira
-	// desloca em um passoLinha tudo entre o bloco ISSQN (Y=14,43) e o canhoto,
-	// que é fixo (yCanhoto): o saldo volta às informações complementares.
-	descW := cmToPt(colXEnd - colGutter - 0.40)
-	linhasDesc := 1
-	if linhas := pdf.SplitText(descServ, descW); len(linhas) > 1 {
-		linhasDesc = len(linhas)
-		if linhasDesc > maxLinhasDescServ {
-			linhasDesc = maxLinhasDescServ
-			descServ = limitLines(pdf, descServ, descW, maxLinhasDescServ)
-		}
-	}
-	desloc := float64(linhasDesc-1) * passoLinha
-
-	pdf.SetY(cmToPt(14.16))
-	pdf.SetX(cmToPt(0.40))
-	if linhasDesc == 1 {
-		fitCell(pdf, colXEnd, descServ)
-	} else {
-		pdf.MultiCell(descW, cmToPt(14.43+desloc)-cmToPt(14.16), descServ)
+	if row, printed := b.row(rowCodeText); printed {
+		b.pdf.SetFont("LiberationSans", "", 7)
+		b.pdf.SetXY(cmToPt(textX(1)), cmToPt(row.top))
+		fitCell(b.pdf, colXEnd, serviceCodeText(b.nfse))
 	}
 
-	return desloc
+	if row, printed := b.row(rowDescription); printed {
+		b.pdf.SetFont("LiberationSans-Bold", "", 6)
+		b.pdf.SetXY(cmToPt(textX(1)), cmToPt(row.top+labelOffset))
+		b.pdf.Cell("Descrição do Serviço")
+		b.paragraph(row.top+valueOffset, descriptionWidth, b.page.descriptionLines, serv.CServ.XDescServ)
+	}
+}
+
+// servicePlace returns where the service was provided. In the authorized NFS-e
+// it comes in <infNFSe><xLocPrestacao>; the <locPrest> of the DPS usually has
+// only the code of the city.
+func servicePlace(nfse *NFSe) string {
+	locPrest := nfse.InfNFSe.DPS.InfDPS.Serv.LocPrest
+	place := nfse.InfNFSe.XLocPrestacao
+	if place == "" {
+		place = locPrest.XMun
+	}
+	if place == "" {
+		place = ibgeCities[locPrest.CMun]
+	}
+	if place == "" {
+		place = locPrest.CMun
+	}
+	if place == "" {
+		return ""
+	}
+	// The NFS-e has no state here: it is taken from the IBGE code of the place
+	// of incidence of the ISSQN.
+	if uf := ufFromIBGE(nfse.InfNFSe.CLocIncid); uf != "" {
+		place += " / " + uf
+	}
+	if locPrest.CPaisPrestacao != "" {
+		place += " / " + locPrest.CPaisPrestacao
+	}
+	return place
+}
+
+// serviceCodeText returns the description of the municipal code or, without it,
+// of the national one, which the authorized NFS-e has in <infNFSe><xTribNac>.
+func serviceCodeText(nfse *NFSe) string {
+	code := nfse.InfNFSe.DPS.InfDPS.Serv.CServ
+	if code.XTribMun != "" {
+		return code.XTribMun
+	}
+	if code.XTribNac != "" {
+		return code.XTribNac
+	}
+	return nfse.InfNFSe.XTribNac
 }

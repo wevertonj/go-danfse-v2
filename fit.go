@@ -31,54 +31,7 @@ const (
 
 	// colGutter é a folga (cm) entre o fim do texto e a borda da coluna vizinha.
 	colGutter = 0.15
-
-	// Bordas (cm) usadas como limite direito das colunas do grid.
-	colX2   = 5.41
-	colX3   = 10.51
-	colX4   = 15.62
-	colXEnd = 20.60 // margem interna direita da página
-	colXQR  = 17.48 // início do quadro do QR code, na faixa da chave de acesso
-
-	// passoLinha é o avanço vertical (cm) de uma linha de MultiCell a 7 pt,
-	// medido no bloco de informações complementares (17 linhas de 22,640 a
-	// 26,340 cm de yMin).
-	passoLinha = 0.2313
-
-	// maxLinhasDescServ acomoda o orçamento da NT para o xDescServ (1.297
-	// chars, tabela 2.4.5) na largura útil da página (~170 chars por linha de
-	// 7 pt). A descrição do serviço é elástica (item 2.1 permite mais de uma
-	// linha) e desloca os blocos seguintes para baixo até este teto.
-	maxLinhasDescServ = 8
-
-	// minLinhasInfoCompl preserva o orçamento da NT para o xOutInf (1.997
-	// chars): mesmo cedendo espaço à descrição, as informações complementares
-	// nunca ficam com menos linhas que isto.
-	minLinhasInfoCompl = 12
-
-	// yInfoCompl e yCanhoto delimitam o bloco de informações complementares no
-	// grid sem deslocamento: conteúdo em 22,68 cm e canhoto fixo em 28,10 cm
-	// (o canhoto nunca desloca — o DANFSe é de página única).
-	yInfoCompl = 22.68
-	yCanhoto   = 28.10
-
-	// folgaInfoCompl é o respiro (cm) entre a última linha possível das
-	// informações complementares e a linha superior do canhoto.
-	folgaInfoCompl = 0.10
 )
-
-// linhasInfoCompl devolve quantas linhas de 7 pt as informações complementares
-// comportam depois de descerem desloc cm (o crescimento da descrição do
-// serviço): o que sobra até o canhoto, nunca menos que o orçamento da NT. O
-// MultiCell do gopdf descarta em silêncio as linhas que não couberem no Rect;
-// cortar por esta conta é o que permite marcar a supressão com reticências
-// (NT, item 2.1).
-func linhasInfoCompl(desloc float64) int {
-	linhas := int((yCanhoto-(yInfoCompl+desloc)-folgaInfoCompl)/passoLinha + 1e-9)
-	if linhas < minLinhasInfoCompl {
-		return minLinhasInfoCompl
-	}
-	return linhas
-}
 
 // ouTraco devolve o traço da nota 12 quando o campo não veio no XML. Campo em
 // branco no DANFSe impresso não se distingue de campo que o emissor deixou de
@@ -158,12 +111,12 @@ func (l *textLine) cut(maxW float64, drop int) string {
 	return strings.TrimRightFunc(l.text[:end], isBlank) + ellipsis
 }
 
-// layout walks text as gopdf breaks it (by width, mid-word included) for at most
+// walkLines walks text as gopdf breaks it (by width, mid-word included) for at most
 // maxLines lines of maxW points. It returns the last line reached and whether
 // the text ended there, always false when the measuring fails. Zero-width
 // characters take no room, so the width alone would not stop a text made of
 // them: they count against maxTextChars, which no sanitized text exceeds.
-func layout(pdf *pageWriter, text string, maxW float64, maxLines int) (*textLine, bool) {
+func walkLines(pdf *pageWriter, text string, maxW float64, maxLines int) (*textLine, bool) {
 	line := &textLine{pdf: pdf, text: text}
 	lines, zeroWidth := 1, 0
 	for i, r := range text {
@@ -196,7 +149,7 @@ func layout(pdf *pageWriter, text string, maxW float64, maxLines int) (*textLine
 func truncText(pdf *pageWriter, text string, maxW float64) string {
 	text = strings.TrimFunc(text, isBlank)
 	// The tolerance keeps whole a text exactly as wide as the cell.
-	line, whole := layout(pdf, text, maxW+widthTolerance, 1)
+	line, whole := walkLines(pdf, text, maxW+widthTolerance, 1)
 	if whole {
 		return text
 	}
@@ -216,7 +169,7 @@ func truncText(pdf *pageWriter, text string, maxW float64) string {
 // one more character.
 func limitLines(pdf *pageWriter, text string, width float64, maxLines int) string {
 	text = strings.TrimFunc(text, isBlank)
-	line, whole := layout(pdf, text, width, maxLines)
+	line, whole := walkLines(pdf, text, width, maxLines)
 	if whole {
 		return text
 	}
@@ -224,6 +177,12 @@ func limitLines(pdf *pageWriter, text string, width float64, maxLines int) strin
 	// they are narrow: without room for it the last line would break again and
 	// MultiCell would drop the end.
 	return line.cut(width, len(ellipsis))
+}
+
+// countLines returns how many lines of the given width (pt) text takes when
+// nothing is cut, the same ones limitLines and MultiCell count.
+func countLines(pdf *pageWriter, text string, width float64) int {
+	return len(pdf.SplitText(strings.TrimFunc(text, isBlank), width))
 }
 
 // fitCell escreve text na posição corrente do cursor, truncado para não passar

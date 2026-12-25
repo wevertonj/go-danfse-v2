@@ -134,7 +134,7 @@ func TestPageWriter_PartNames(t *testing.T) {
 		"TOMADOR / ADQUIRENTE":                drawTakerBlock,
 		"DESTINATÁRIO DA OPERAÇÃO":            drawRecipientBlock,
 		"INTERMEDIÁRIO DA OPERAÇÃO":           drawIntermediaryBlock,
-		"SERVIÇO PRESTADO":                    func(b blockContext) { drawServiceBlock(b) },
+		"SERVIÇO PRESTADO":                    drawServiceBlock,
 		"TRIBUTAÇÃO MUNICIPAL (ISSQN)":        drawISSQNBlock,
 		"TRIBUTAÇÃO FEDERAL (EXCETO CBS)":     drawFederalBlock,
 		"TRIBUTAÇÃO IBS / CBS":                drawIBSCBSBlock,
@@ -146,7 +146,7 @@ func TestPageWriter_PartNames(t *testing.T) {
 		t.Run("should name "+part+" when its font is not loaded (C30)", func(t *testing.T) {
 			pdf := newPageWriter()
 
-			draw(blockContext{pdf: pdf, nfse: nfse})
+			draw(blockContext{pdf: pdf, nfse: nfse, page: standardSheet().arrange(pageContent{})})
 			data, err := pdf.Bytes()
 
 			assert.Nil(t, data)

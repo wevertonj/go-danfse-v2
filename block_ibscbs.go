@@ -2,194 +2,52 @@ package danfse
 
 // drawIBSCBSBlock draws the IBS and CBS taxation.
 func drawIBSCBSBlock(b blockContext) {
-	pdf, nfse := b.pdf.begin("TRIBUTAÇÃO IBS / CBS"), b.nfse
+	b = b.open(blockIBSCBS, "TRIBUTAÇÃO IBS / CBS")
+	ibscbs := b.nfse.InfNFSe.DPS.InfDPS.IBSCBS
+	uf, mun, fed := ibscbs.Valores.UF, ibscbs.Valores.Mun, ibscbs.Valores.Fed
+	totals := ibscbs.TotCIBS
 
-	ibscbs := nfse.InfNFSe.DPS.InfDPS.IBSCBS
-
-	pdf.SetFillColor(242, 242, 242)
-	pdf.RectFromUpperLeftWithStyle(cmToPt(0.30), b.dy(18.32), cmToPt(4.90), cmToPt(0.64), "F")
-	pdf.SetFillColor(0, 0, 0)
-
-	// LINHA DIVISÓRIA ABAIXO DA TRIBUTAÇÃO FEDERAL (Y=18.32)
-	pdf.Line(cmToPt(0.30), b.dy(18.32), cmToPt(20.70), b.dy(18.32))
-
-	// Linha 1 (Y=18.32)
-	pdf.SetFont("LiberationSans-Bold", "", 7)
-	pdf.SetY(b.dy(18.39))
-	pdf.SetX(cmToPt(0.40))
-	pdf.Cell("TRIBUTAÇÃO IBS / CBS")
-
-	pdf.SetFont("LiberationSans-Bold", "", 6)
-	pdf.SetX(cmToPt(5.41))
-	pdf.Cell("CST / CCLASS TRIB")
-
-	pdf.SetX(cmToPt(10.51))
-	pdf.Cell("Indicador Op. / IBGE Incidência / Município Incidência / UF")
-
-	pdf.SetFont("LiberationSans", "", 7)
-	pdf.SetY(b.dy(18.69))
-
-	cstCclass := ibscbs.Valores.Trib.GIBSCBS.CClassTrib
-	if cstCclass == "" {
-		cstCclass = "-"
-	}
-	pdf.SetX(cmToPt(5.41))
-	fitCell(pdf, colX3, cstCclass)
-
-	locIbs := ibscbs.CIndOp
+	place := ibscbs.CIndOp
 	if ibscbs.CLocalidadeIncid != "" {
-		locIbs += " / " + ibscbs.CLocalidadeIncid
+		place += " / " + ibscbs.CLocalidadeIncid
 	}
 	if ibscbs.XLocalidadeIncid != "" {
-		locIbs += " / " + ibscbs.XLocalidadeIncid
+		place += " / " + ibscbs.XLocalidadeIncid
 	}
-	if locIbs == "" {
-		locIbs = "-"
+	b.fields(rowTitle,
+		field{2, 1, "CST / CCLASS TRIB", ibscbs.Valores.Trib.GIBSCBS.CClassTrib},
+		field{3, 2, "Indicador Op. / IBGE Incidência / Município Incidência / UF", place},
+	)
+
+	reductions := uf.PRedAliqUF
+	if mun.PRedAliqMun != "" {
+		reductions += " / " + mun.PRedAliqMun
 	}
-	pdf.SetX(cmToPt(10.51))
-	fitCell(pdf, colXEnd, locIbs)
-
-	// Linha 2 (Y=18.96)
-	pdf.SetFont("LiberationSans-Bold", "", 6)
-	pdf.SetY(b.dy(19.03))
-	pdf.SetX(cmToPt(0.40))
-	pdf.Cell("Exclusões e Reduções da Base de Cálculo")
-
-	pdf.SetX(cmToPt(5.41))
-	pdf.Cell("Base de Cálculo Após Exclusões e Reduções")
-
-	pdf.SetX(cmToPt(10.51))
-	pdf.Cell("Red. Alíquota IBS / Red. Alíquota CBS")
-
-	pdf.SetX(cmToPt(15.62))
-	pdf.Cell("Alíquota - IBS UF / IBS MUN")
-
-	pdf.SetFont("LiberationSans", "", 7)
-	pdf.SetY(b.dy(19.33))
-
-	excl := "-" // Somatório
-	pdf.SetX(cmToPt(0.40))
-	fitCell(pdf, colX2, excl)
-
-	bcIbscbs := ibscbs.Valores.VBC
-	if bcIbscbs == "" {
-		bcIbscbs = "-"
+	if fed.PRedAliqCBS != "" {
+		reductions += " / " + fed.PRedAliqCBS
 	}
-	pdf.SetX(cmToPt(5.41))
-	fitCell(pdf, colX3, bcIbscbs)
-
-	redAliq := ibscbs.Valores.UF.PRedAliqUF
-	if ibscbs.Valores.Mun.PRedAliqMun != "" {
-		redAliq += " / " + ibscbs.Valores.Mun.PRedAliqMun
+	rates := uf.PIBSUF
+	if mun.PIBSMun != "" {
+		rates += " / " + mun.PIBSMun
 	}
-	if ibscbs.Valores.Fed.PRedAliqCBS != "" {
-		redAliq += " / " + ibscbs.Valores.Fed.PRedAliqCBS
-	}
-	if redAliq == "" {
-		redAliq = "-"
-	}
-	pdf.SetX(cmToPt(10.51))
-	fitCell(pdf, colX4, redAliq)
+	b.fields(rowSecond,
+		field{1, 1, "Exclusões e Reduções da Base de Cálculo", ""},
+		field{2, 1, "Base de Cálculo Após Exclusões e Reduções", ibscbs.Valores.VBC},
+		field{3, 1, "Red. Alíquota IBS / Red. Alíquota CBS", reductions},
+		field{4, 1, "Alíquota - IBS UF / IBS MUN", rates},
+	)
 
-	aliqIbs := ibscbs.Valores.UF.PIBSUF
-	if ibscbs.Valores.Mun.PIBSMun != "" {
-		aliqIbs += " / " + ibscbs.Valores.Mun.PIBSMun
-	}
-	if aliqIbs == "" {
-		aliqIbs = "-"
-	}
-	pdf.SetX(cmToPt(15.62))
-	fitCell(pdf, colXEnd, aliqIbs)
+	b.fields(rowThird,
+		field{1, 1, "Alíq. Efetiva Municipal - IBS", mun.PAliqEfetMun},
+		field{2, 1, "Valor Apurado Municipal - IBS", totals.GIBS.GIBSMunTot.VIBSMun},
+		field{3, 1, "Alíq. Efetiva Estadual - IBS", uf.PAliqEfetUF},
+		field{4, 1, "Valor Apurado Estadual - IBS", totals.GIBS.GIBSUFTot.VIBSUF},
+	)
 
-	// Linha 3 (Y=19.61)
-	pdf.SetFont("LiberationSans-Bold", "", 6)
-	pdf.SetY(b.dy(19.68))
-	pdf.SetX(cmToPt(0.40))
-	pdf.Cell("Alíq. Efetiva Municipal - IBS")
-
-	pdf.SetX(cmToPt(5.41))
-	pdf.Cell("Valor Apurado Municipal - IBS")
-
-	pdf.SetX(cmToPt(10.51))
-	pdf.Cell("Alíq. Efetiva Estadual - IBS")
-
-	pdf.SetX(cmToPt(15.62))
-	pdf.Cell("Valor Apurado Estadual - IBS")
-
-	pdf.SetFont("LiberationSans", "", 7)
-	pdf.SetY(b.dy(19.98))
-
-	aliqEfetMun := ibscbs.Valores.Mun.PAliqEfetMun
-	if aliqEfetMun == "" {
-		aliqEfetMun = "-"
-	}
-	pdf.SetX(cmToPt(0.40))
-	fitCell(pdf, colX2, aliqEfetMun)
-
-	vIbsMun := ibscbs.TotCIBS.GIBS.GIBSMunTot.VIBSMun
-	if vIbsMun == "" {
-		vIbsMun = "-"
-	}
-	pdf.SetX(cmToPt(5.41))
-	fitCell(pdf, colX3, vIbsMun)
-
-	aliqEfetUf := ibscbs.Valores.UF.PAliqEfetUF
-	if aliqEfetUf == "" {
-		aliqEfetUf = "-"
-	}
-	pdf.SetX(cmToPt(10.51))
-	fitCell(pdf, colX4, aliqEfetUf)
-
-	vIbsUf := ibscbs.TotCIBS.GIBS.GIBSUFTot.VIBSUF
-	if vIbsUf == "" {
-		vIbsUf = "-"
-	}
-	pdf.SetX(cmToPt(15.62))
-	fitCell(pdf, colXEnd, vIbsUf)
-
-	// Linha 4 (Y=20.26)
-	pdf.SetFont("LiberationSans-Bold", "", 6)
-	pdf.SetY(b.dy(20.33))
-	pdf.SetX(cmToPt(0.40))
-	pdf.Cell("Valor Total Apurado - IBS")
-
-	pdf.SetX(cmToPt(5.41))
-	pdf.Cell("Alíquota - CBS")
-
-	pdf.SetX(cmToPt(10.51))
-	pdf.Cell("Alíquota Efetiva - CBS")
-
-	pdf.SetX(cmToPt(15.62))
-	pdf.Cell("Valor Total Apurado - CBS")
-
-	pdf.SetFont("LiberationSans", "", 7)
-	pdf.SetY(b.dy(20.63))
-
-	vIbsTot := ibscbs.TotCIBS.GIBS.VIBSTot
-	if vIbsTot == "" {
-		vIbsTot = "-"
-	}
-	pdf.SetX(cmToPt(0.40))
-	fitCell(pdf, colX2, vIbsTot)
-
-	pCbs := ibscbs.Valores.Fed.PCBS
-	if pCbs == "" {
-		pCbs = "-"
-	}
-	pdf.SetX(cmToPt(5.41))
-	fitCell(pdf, colX3, pCbs)
-
-	aliqEfetCbs := ibscbs.Valores.Fed.PAliqEfetCBS
-	if aliqEfetCbs == "" {
-		aliqEfetCbs = "-"
-	}
-	pdf.SetX(cmToPt(10.51))
-	fitCell(pdf, colX4, aliqEfetCbs)
-
-	vCbs := ibscbs.TotCIBS.GCBS.VCBS
-	if vCbs == "" {
-		vCbs = "-"
-	}
-	pdf.SetX(cmToPt(15.62))
-	fitCell(pdf, colXEnd, vCbs)
+	b.fields(rowFourth,
+		field{1, 1, "Valor Total Apurado - IBS", totals.GIBS.VIBSTot},
+		field{2, 1, "Alíquota - CBS", fed.PCBS},
+		field{3, 1, "Alíquota Efetiva - CBS", fed.PAliqEfetCBS},
+		field{4, 1, "Valor Total Apurado - CBS", totals.GCBS.VCBS},
+	)
 }

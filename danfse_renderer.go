@@ -43,16 +43,31 @@ func cmToPt(cm float64) float64 {
 // blockContext is what a block needs to draw itself. Each Render builds its own
 // and hands it over by value, so simultaneous renderings share nothing.
 type blockContext struct {
-	pdf  *pageWriter
-	nfse *NFSe
-	// desloc is the growth (cm) of the service description, which pushes down
-	// the blocks below it.
-	desloc float64
+	pdf   *pageWriter
+	nfse  *NFSe
+	page  pageLayout
+	block blockID // block being drawn, set by open
 }
 
-// dy desloca uma coordenada Y do grid base pelo crescimento da descrição.
-func (b blockContext) dy(cm float64) float64 {
-	return cmToPt(cm + b.desloc)
+// contentOf measures what the layout needs to know about the invoice.
+func contentOf(pdf *pageWriter, nfse *NFSe) pageContent {
+	serv := nfse.InfNFSe.DPS.InfDPS.Serv
+	pdf.begin("SERVIÇO PRESTADO").SetFont("LiberationSans", "", 7)
+	descriptionLines := countLines(pdf, serv.CServ.XDescServ, cmToPt(descriptionWidth))
+	pdf.begin("INFORMAÇÕES COMPLEMENTARES")
+	return pageContent{
+		absentBlocks: map[blockID]bool{
+			blockTaker:        !takerOf(nfse).identified(),
+			blockRecipient:    !recipientOf(nfse).identified(),
+			blockIntermediary: !intermediaryOf(nfse).identified(),
+			blockSimples:      true, // not drawn yet
+		},
+		absentRows: map[rowKey]bool{
+			{blockService, rowActivity}: true, // not drawn yet
+		},
+		descriptionLines:   descriptionLines,
+		complementaryLines: countLines(pdf, serv.InfoCompl.XOutInf, cmToPt(complementaryWidth)),
+	}
 }
 
 func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
@@ -77,6 +92,8 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	pdf.AddTTFFont("LiberationSans", r.fontRegData)
 	pdf.AddTTFFont("LiberationSans-Bold", r.fontBoldData)
 
+	page := standardSheet().arrange(contentOf(pdf, nfse))
+
 	// Marca d'água da nota cancelada/substituída antes de todo o resto: o
 	// conteúdo do DANFSe é impresso por cima dela (NT, item 2.5).
 	drawMarcaDagua(pdf, sit.marcaDagua())
@@ -84,12 +101,12 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	// Borda da Página (1 pt)
 	pdf.begin("borda da página")
 	pdf.SetLineWidth(1.0)
-	pdf.RectFromUpperLeftWithStyle(cmToPt(0.15), cmToPt(0.15), cmToPt(20.70), cmToPt(29.40), "D")
+	pdf.RectFromUpperLeftWithStyle(cmToPt(pageEdge), cmToPt(pageEdge), cmToPt(pageWidth), cmToPt(pageHeight), "D")
 
 	// Linhas internas (0.5 pt)
 	pdf.SetLineWidth(0.5)
 
-	b := blockContext{pdf: pdf, nfse: nfse}
+	b := blockContext{pdf: pdf, nfse: nfse, page: page}
 	drawHeaderBlock(b, r.logoData)
 	drawAccessKeyBlock(b, chaveAcesso)
 	drawIdentificationBlock(b)
@@ -97,7 +114,7 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	drawTakerBlock(b)
 	drawRecipientBlock(b)
 	drawIntermediaryBlock(b)
-	b.desloc = drawServiceBlock(b)
+	drawServiceBlock(b)
 	drawISSQNBlock(b)
 	drawFederalBlock(b)
 	drawIBSCBSBlock(b)
@@ -106,4 +123,95 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	drawReceiptBlock(b)
 
 	return pdf.Bytes()
+}
+
+// open names the block being drawn and draws its title cell: the shading, the
+// line above it and the title. It returns the context the block draws with.
+func (b blockContext) open(block blockID, title string) blockContext {
+	b.pdf.begin(title)
+	b.block = block
+	b.shade(rowTitle, 1)
+	b.divider(rowTitle)
+	if row, printed := b.row(rowTitle); printed {
+		b.pdf.SetFont("LiberationSans-Bold", "", 7)
+		b.pdf.SetXY(cmToPt(textX(1)), cmToPt(row.top+labelOffset))
+		b.pdf.Cell(title)
+	}
+	return b
+}
+
+// row returns the place of a row of the block, false when it is not printed.
+func (b blockContext) row(row rowID) (placedRow, bool) {
+	placed, printed := b.page.rows[rowKey{b.block, row}]
+	return placed, printed
+}
+
+// collapsed tells whether the block is absent and has a single line.
+func (b blockContext) collapsed() bool {
+	return b.page.collapsed[b.block]
+}
+
+// sentence writes what stands for the fields of a collapsed block.
+func (b blockContext) sentence(text string) {
+	if row, printed := b.row(rowTitle); printed {
+		b.pdf.SetFont("LiberationSans", "", 7)
+		b.pdf.SetXY(cmToPt(textX(2)), cmToPt(row.top+labelOffset))
+		b.pdf.Cell(text)
+	}
+}
+
+// shade fills one column of a row with the 5% grey.
+func (b blockContext) shade(row rowID, column int) {
+	if placed, printed := b.row(row); printed {
+		x := columnX(column)
+		b.pdf.SetFillColor(242, 242, 242)
+		b.pdf.RectFromUpperLeftWithStyle(cmToPt(x), cmToPt(placed.top), cmToPt(min(columnWidth, rightEdge-x)), cmToPt(placed.height), "F")
+		b.pdf.SetFillColor(0, 0, 0)
+	}
+}
+
+// divider draws the line across the page on top of a row.
+func (b blockContext) divider(row rowID) {
+	if placed, printed := b.row(row); printed {
+		b.pdf.Line(cmToPt(colX1), cmToPt(placed.top), cmToPt(rightEdge), cmToPt(placed.top))
+	}
+}
+
+// field is a label and, under it, its value, cut at the end of the last of the
+// columns it spans.
+type field struct {
+	column, span int
+	label, value string
+}
+
+// fields draws the fields of a row, or nothing when the row is not printed.
+func (b blockContext) fields(row rowID, fields ...field) {
+	placed, printed := b.row(row)
+	if !printed {
+		return
+	}
+	labelSize := 6.0
+	if b.block == blockIdentification {
+		labelSize = 7
+	}
+	b.pdf.SetFont("LiberationSans-Bold", "", labelSize)
+	for _, f := range fields {
+		b.pdf.SetXY(cmToPt(textX(f.column)), cmToPt(placed.top+labelOffset))
+		b.pdf.Cell(f.label)
+	}
+	b.pdf.SetFont("LiberationSans", "", 7)
+	for _, f := range fields {
+		b.pdf.SetXY(cmToPt(textX(f.column)), cmToPt(placed.top+valueOffset))
+		fitCell(b.pdf, textLimit(f.column+f.span-1), f.value)
+	}
+}
+
+// paragraph writes text from top (cm) down, cut at the given number of lines.
+func (b blockContext) paragraph(top, width float64, lines int, text string) {
+	b.pdf.SetFont("LiberationSans", "", 7)
+	b.pdf.SetXY(cmToPt(textX(1)), cmToPt(top))
+	// MultiCell drops what passes the height; half a line more keeps the
+	// rounding from taking the last one.
+	height := cmToPt((float64(lines) + 0.5) * lineStep)
+	b.pdf.MultiCell(cmToPt(width), height, limitLines(b.pdf, ouTraco(text), cmToPt(width), lines))
 }
