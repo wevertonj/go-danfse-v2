@@ -1,13 +1,5 @@
 # Política de segurança
 
-## Versões atendidas
-
-Só a versão mais recente (`v0.x.y`) recebe correção de segurança. Atualize antes de relatar:
-
-```bash
-go get github.com/wevertonj/go-danfse-v2@latest
-```
-
 ## Como relatar uma vulnerabilidade
 
 Use o canal privado do GitHub: [Report a vulnerability](https://github.com/wevertonj/go-danfse-v2/security/advisories/new), na aba **Security** do repositório. Só quem mantém o projeto lê o relato.
