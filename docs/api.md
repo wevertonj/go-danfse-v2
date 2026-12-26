@@ -39,7 +39,9 @@ pdfBytes, err := renderer.Render(xmlData)
 if err != nil {
     log.Fatal(err)
 }
-os.WriteFile("danfse.pdf", pdfBytes, 0644)
+if err := os.WriteFile("danfse.pdf", pdfBytes, 0o600); err != nil {
+    log.Fatal(err)
+}
 ```
 
 #### Escolha do modelo
@@ -230,6 +232,10 @@ Quem chama é responsável por conferir, antes de `Render`:
 | Validade contra o XSD | campo obrigatório ausente sai como `-` e elemento desconhecido na nota é ignorado; só se recusa o que está em [Recusas](#recusas) |
 | Dígito verificador da chave | só se conferem o tamanho e os caracteres de cada posição |
 | Coerência dos valores | base, alíquota, tributo, retenções e total líquido são impressos como vieram, sem conferir se fecham; as somas que o XML não traz prontas (contribuições retidas, ajustes da base e total de IBS/CBS) são feitas com os valores recebidos |
+| Coerência entre a chave e o conteúdo | a chave traz a inscrição do emitente e o número da nota, mas não são comparados com `emit`, `prest` nem `nNFSe` |
+| Ambiente do evento | o `tpAmb` do evento não é comparado com o da nota: cancelamento de homologação com a mesma chave carimba a nota de produção |
+| Nome e código do município | no local da prestação e no de incidência do ISSQN, o nome vem do campo de nome e a UF, do código; se forem de municípios diferentes, saem lado a lado |
+| Namespace dos elementos da nota | só o da raiz é conferido; elemento de outro namespace é ignorado e o campo sai como ausente (tomador fora do namespace sai como não identificado) |
 
 ---
 

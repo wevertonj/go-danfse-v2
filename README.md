@@ -58,7 +58,9 @@ func main() {
 		log.Fatalf("Erro ao gerar DANFSe: %v", err)
 	}
 
-	os.WriteFile("danfse.pdf", pdfBytes, 0644)
+	if err := os.WriteFile("danfse.pdf", pdfBytes, 0o600); err != nil {
+		log.Fatalf("Falha ao gravar o PDF: %v", err)
+	}
 }
 ```
 
@@ -84,6 +86,7 @@ O PDF gerado não prova que a nota é autêntica. Antes de chamar `Render`, quem
 | Validade contra o XSD | Só são recusados os casos listados em [docs/api.md](docs/api.md#recusas) |
 | Dígito verificador da chave de acesso | Só o formato da chave é conferido |
 | Coerência dos valores | Base, alíquota, retenções e total são impressos como vieram, sem conferir se fecham; as somas que o XML não traz prontas usam os valores recebidos |
+| Coerência entre os campos | Número ou prestador diferentes dos que estão na chave de acesso, evento de homologação numa nota de produção e nome de município que não é o do código saem impressos sem erro |
 
 ## 🚧 Limites e recusas
 
