@@ -122,3 +122,14 @@ go run examples/basic/main.go
 ## 📄 Licença
 
 Este projeto é distribuído sob a licença BSD 3-Clause. Veja o arquivo `LICENSE` para mais detalhes.
+
+Dois recursos de terceiros vão embutidos no binário de quem usa a biblioteca:
+
+| Recurso | Origem | Condição de uso |
+|---|---|---|
+| `fonts/LiberationSans-*.ttf` | [Liberation Fonts 2.1.5](https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5), os arquivos do pacote `fonts-liberation` 2.1.5-3 | SIL Open Font License 1.1, em [`fonts/LICENSE`](fonts/LICENSE); inclua esse aviso ao distribuir o seu programa |
+| `assets/logo-nfse.png` | [Logos da NFS-e](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/logos-da-nfs-e), no portal nacional: a versão horizontal, sem alteração, que o item 2.4.3 da NT 008 manda usar no cabeçalho | marca oficial da NFS-e, fora da licença deste projeto; serve só para identificar o DANFSe |
+
+## 🛡️ Segurança
+
+Para relatar uma vulnerabilidade, siga [SECURITY.md](SECURITY.md).

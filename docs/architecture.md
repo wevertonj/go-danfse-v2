@@ -273,6 +273,7 @@ As decisões de design relevantes estão registradas em `docs/adr/`:
 
 - [ADR-001](adr/001-gopdf-renderizacao.md) — Escolha do `gopdf` para geração do PDF
 - [ADR-002](adr/002-ibge-mapa-embutido.md) — Tabela IBGE embutida no binário
+- [ADR-003](adr/003-go-qrcode.md) — Permanência do `go-qrcode` para o QR Code
 
 ---
 
