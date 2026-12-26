@@ -71,10 +71,22 @@ check_branch() {
 
 check_clean_tree() {
   local changes
-  changes="$(git status --porcelain --untracked-files=all)" ||
+  # core.fsmonitor=false: a faulty monitor could hide a change.
+  changes="$(git -c core.fsmonitor=false status --porcelain --untracked-files=all)" ||
     fail "o git não conseguiu ler o estado da árvore (a causa está acima)."
   if [[ -n "$changes" ]]; then
     fail "a árvore não está limpa (?? marca arquivo não rastreado). Faça commit ou retire estes arquivos:"$'\n'"$changes"
+  fi
+
+  # git status says nothing about files marked assume-unchanged (lowercase tag in
+  # ls-files -v) or skip-worktree (S), even when their content differs from the commit.
+  local listing marked
+  listing="$(git ls-files -v)" ||
+    fail "o git não conseguiu listar os arquivos versionados (a causa está acima), e sem isso não dá para saber se há alteração escondida."
+  marked="$(sed -n 's/^[[:lower:]S] //p' <<<"$listing")"
+  if [[ -n "$marked" ]]; then
+    # Two commands: given both options at once, git applies only the first kind.
+    fail "o git não avisa se estes arquivos mudaram, porque estão marcados com assume-unchanged ou skip-worktree. Em cada um, rode git update-index --no-assume-unchanged <arquivo> e depois git update-index --no-skip-worktree <arquivo>, em dois comandos; se a marca vem do sparse-checkout, rode git sparse-checkout disable:"$'\n'"$marked"
   fi
 }
 
@@ -126,7 +138,7 @@ is_ancestor() {
 
 check_main_matches_origin() {
   if ! grep -Fxq refs/heads/main <<<"$remote_refs"; then
-    fail "o origin não tem a branch main. Envie-a com git push origin main."
+    fail "o origin não tem a branch main. Envie-a com git push --no-follow-tags origin main."
   fi
   # --no-tags: the fetch must not create tags here.
   git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main ||
@@ -142,7 +154,7 @@ check_main_matches_origin() {
     fail "a main está atrás da origin/main. Rode git pull --ff-only origin main."
   fi
   if is_ancestor "$remote" "$head"; then
-    fail "a main tem commits que não estão na origin/main. Envie-os com git push origin main."
+    fail "a main tem commits que não estão na origin/main. Envie-os com git push --no-follow-tags origin main."
   fi
   fail "a main e a origin/main divergiram. Junte as duas antes de publicar."
 }
