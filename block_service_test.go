@@ -341,9 +341,8 @@ func TestService_Description(t *testing.T) {
 	t.Run("should print one line of a description of eight when the page lacks space (C17)", func(t *testing.T) {
 		t.Parallel()
 		invoice := serviceInvoice(t, map[string]string{description: "<xDescServ>" + strings.Repeat(line, 8) + "</xDescServ>"})
-		// More than what eight lines leave to the complementary information, and
-		// less than what one does.
-		pdf, err := danfse.RenderChanged(invoice, danfse.PageChange{MinComplementaryLines: 14})
+		// All that a single line leaves to the complementary information.
+		pdf, err := danfse.RenderChanged(invoice, danfse.PageChange{MinComplementaryLines: 15})
 		require.NoError(t, err)
 		words := wordsOf(t, pdf)
 		assertService(t, words, map[string]string{"description": line[3:] + "..."})

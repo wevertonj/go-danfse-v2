@@ -305,6 +305,7 @@ func TestSpecialSheet_EveryCombination(t *testing.T) {
 					end = got.top + got.height
 				}
 				require.InDelta(t, officialReceipt, end, 1e-9)
+				assertDescriptionGrown(t, specialSheet(), content, page)
 				require.GreaterOrEqual(t, page.complementaryLines, 3)
 				require.True(t, page.receipt)
 				require.Empty(t, page.droppedRows)
@@ -369,40 +370,72 @@ func TestSpecialSheet_LackOfSpace(t *testing.T) {
 	all := []rowKey{intermediary, recipient, taker}
 
 	for _, tc := range []struct {
-		name          string
-		lists         [4]int
-		dropped       []rowKey
-		receipt       bool
-		shown         [4]int
-		complementary int
+		name        string
+		lists       [4]int
+		dropped     []rowKey
+		receipt     bool
+		shown       [4]int
+		description int // with what the last step frees beyond the minimum
 	}{
-		{"only the description", [4]int{1, 1, 1, 1}, nil, true, [4]int{1, 1, 1, 1}, 3},
-		{"the address of the intermediary", [4]int{2, 1, 1, 1}, all[:1], true, [4]int{2, 1, 1, 1}, 5},
-		{"the address of the intermediary and nothing else", [4]int{1, 4, 1, 1}, all[:1], true, [4]int{1, 4, 1, 1}, 3},
-		{"then the address of the recipient", [4]int{1, 5, 1, 1}, all[:2], true, [4]int{1, 5, 1, 1}, 5},
-		{"then the address of the taker", [4]int{1, 8, 1, 1}, all, true, [4]int{1, 8, 1, 1}, 5},
-		{"nothing after the address of the taker", [4]int{6, 5, 1, 1}, all, true, [4]int{6, 5, 1, 1}, 3},
-		{"then the receipt", [4]int{1, 11, 1, 1}, all, false, [4]int{1, 11, 1, 1}, 5},
-		{"nothing after the receipt", [4]int{3, 11, 1, 1}, all, false, [4]int{3, 11, 1, 1}, 3},
-		{"then a line of the longest list", [4]int{4, 11, 1, 1}, all, false, [4]int{4, 10, 1, 1}, 3},
-		{"then lines of the longest list until it is as long as the others", [4]int{6, 11, 4, 1}, all, false, [4]int{6, 5, 4, 1}, 3},
-		{"a line of the discounts before one of the charges as long", [4]int{4, 1, 6, 6}, all, false, [4]int{4, 1, 6, 5}, 3},
-		{"a line of the charges before one of the goods as long", [4]int{2, 7, 7, 1}, all, false, [4]int{2, 7, 6, 1}, 3},
-		{"a line of the goods before one of the units as long", [4]int{6, 6, 4, 1}, all, false, [4]int{6, 5, 4, 1}, 3},
-		{"lines of every list when all are full", [4]int{6, 11, 6, 6}, all, false, [4]int{4, 4, 4, 4}, 3},
+		{"only the description", [4]int{1, 1, 1, 1}, nil, true, [4]int{1, 1, 1, 1}, 1},
+		{"the address of the intermediary", [4]int{2, 1, 1, 1}, all[:1], true, [4]int{2, 1, 1, 1}, 3},
+		{"the address of the intermediary and nothing else", [4]int{1, 4, 1, 1}, all[:1], true, [4]int{1, 4, 1, 1}, 1},
+		{"then the address of the recipient", [4]int{1, 5, 1, 1}, all[:2], true, [4]int{1, 5, 1, 1}, 3},
+		{"then the address of the taker", [4]int{1, 8, 1, 1}, all, true, [4]int{1, 8, 1, 1}, 3},
+		{"nothing after the address of the taker", [4]int{6, 5, 1, 1}, all, true, [4]int{6, 5, 1, 1}, 1},
+		{"then the receipt", [4]int{1, 11, 1, 1}, all, false, [4]int{1, 11, 1, 1}, 3},
+		{"nothing after the receipt", [4]int{3, 11, 1, 1}, all, false, [4]int{3, 11, 1, 1}, 1},
+		{"then a line of the longest list", [4]int{4, 11, 1, 1}, all, false, [4]int{4, 10, 1, 1}, 1},
+		{"then lines of the longest list until it is as long as the others", [4]int{6, 11, 4, 1}, all, false, [4]int{6, 5, 4, 1}, 1},
+		{"a line of the discounts before one of the charges as long", [4]int{4, 1, 6, 6}, all, false, [4]int{4, 1, 6, 5}, 1},
+		{"a line of the charges before one of the goods as long", [4]int{2, 7, 7, 1}, all, false, [4]int{2, 7, 6, 1}, 1},
+		{"a line of the goods before one of the units as long", [4]int{6, 6, 4, 1}, all, false, [4]int{6, 5, 4, 1}, 1},
+		{"lines of every list when all are full", [4]int{6, 11, 6, 6}, all, false, [4]int{4, 4, 4, 4}, 1},
 	} {
 		t.Run("should give up "+tc.name+" (C17)", func(t *testing.T) {
 			t.Parallel()
 			page := specialSheet().arrange(withLists(fullPage(9), tc.lists))
 
-			assert.Equal(t, 1, page.descriptionLines)
+			assert.Equal(t, tc.description, page.descriptionLines)
 			assert.True(t, page.descriptionCut)
 			assert.Equal(t, tc.dropped, page.droppedRows)
 			assert.Equal(t, tc.receipt, page.receipt)
 			assert.Equal(t, tc.shown, listsOf(page))
-			assert.Equal(t, tc.complementary, page.complementaryLines)
+			assert.Equal(t, 3, page.complementaryLines)
 		})
 	}
+
+	t.Run("should give the description what is left above the minimum, up to what it asks for (C17)", func(t *testing.T) {
+		t.Parallel()
+		// The recipient that is the acquirer leaves 1.63 cm: 10 lines with the 0.89
+		// of the text, 5 of them for the lists.
+		for wanted, given := range map[int]int{1: 1, 2: 2, 3: 3, 4: 3, 8: 3, 9: 3} {
+			content := withLists(without(blockRecipient), [4]int{2, 2, 3, 2})
+			content.descriptionLines = wanted
+
+			page := specialSheet().arrange(content)
+
+			assert.Equal(t, given, page.descriptionLines, "%d lines asked for", wanted)
+			assert.Equal(t, given < wanted, page.descriptionCut)
+			assert.Equal(t, 6-given, page.complementaryLines)
+			assert.Empty(t, page.droppedRows)
+			assert.True(t, page.receipt)
+			assert.Equal(t, [4]int{2, 2, 3, 2}, listsOf(page))
+		}
+	})
+
+	t.Run("should bring nothing else back when the description grows (C17)", func(t *testing.T) {
+		t.Parallel()
+		content := withLists(fullPage(2), [4]int{1, 11, 1, 1})
+
+		page := specialSheet().arrange(content)
+
+		assert.Equal(t, 2, page.descriptionLines, "all it asks for")
+		assert.False(t, page.descriptionCut)
+		assert.Equal(t, 4, page.complementaryLines)
+		assert.Equal(t, all, page.droppedRows)
+		assert.False(t, page.receipt)
+	})
 
 	t.Run("should leave the lists that are not printed out of the cuts (C17)", func(t *testing.T) {
 		t.Parallel()
@@ -498,6 +531,7 @@ func assertCuts(t *testing.T, content pageContent, asked [4]int, parties int, pa
 	}
 
 	// Each thing left out, given back alone, leaves less than the minimum.
+	assertDescriptionGrown(t, specialSheet(), content, page)
 	short := func(content pageContent) bool { return specialSheet().place(content).complementaryLines < 3 }
 	whole := min(content.descriptionLines, 8)
 	require.Equal(t, page.descriptionLines < content.descriptionLines, page.descriptionCut)
@@ -519,9 +553,6 @@ func assertCuts(t *testing.T, content pageContent, asked [4]int, parties int, pa
 		require.True(t, short(content), at("a list was cut without need"))
 		require.False(t, page.receipt, at("a list was cut before the receipt left"))
 		require.Equal(t, 3, page.complementaryLines, at("a list was cut more than it had to"))
-	}
-	if page.descriptionLines < whole || len(page.droppedRows) > 0 || !page.receipt || listCut {
-		require.Equal(t, 1, page.descriptionLines, at("the description is the first to give up"))
 	}
 }
 

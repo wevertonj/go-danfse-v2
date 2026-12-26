@@ -260,7 +260,8 @@ type pageLayout struct {
 // arrange places content on the sheet. While the complementary information lacks
 // its minimum of lines, the page gives up one thing at a time: the description
 // goes back to one line, the address rows of the parties leave, then the receipt
-// does and then the lists lose their last lines.
+// does and then the lists lose their last lines. The description then grows back,
+// line by line, in what the last step freed beyond the minimum.
 func (s sheet) arrange(content pageContent) pageLayout {
 	wanted := max(content.descriptionLines, 1)
 	content.descriptionLines = min(wanted, maxDescriptionLines)
@@ -298,34 +299,18 @@ func (s sheet) arrange(content pageContent) pageLayout {
 	for page.complementaryLines < s.minComplementaryLines && s.shortenLongestList(content) {
 		page = s.place(content)
 	}
+	for content.descriptionLines < min(wanted, maxDescriptionLines) {
+		content.descriptionLines++
+		taller := s.place(content)
+		if taller.complementaryLines < s.minComplementaryLines {
+			break
+		}
+		page = taller
+	}
 
 	page.descriptionCut = wanted > page.descriptionLines
 	page.droppedRows = dropped
 	return page
-}
-
-// shortenLongestList takes a line from the longest list on the page, false when
-// none has a line to spare: each keeps a record and the line that tells there are
-// others. Of lists as long as each other, the lowest on the page is shortened.
-func (s sheet) shortenLongestList(content pageContent) bool {
-	var longest rowKey
-	lines := 2
-	for _, block := range s.blocks {
-		for _, row := range block.rows {
-			key := rowKey{block.id, row.row}
-			if content.absentBlocks[block.id] || content.absentRows[key] {
-				continue
-			}
-			if own := linesAt(content.listLines, key); own >= lines {
-				longest, lines = key, own
-			}
-		}
-	}
-	if lines == 2 {
-		return false
-	}
-	content.listLines[longest]--
-	return true
 }
 
 // linesAt is how many lines the row has. One that is not in listLines has one.

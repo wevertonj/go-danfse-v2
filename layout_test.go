@@ -2,6 +2,7 @@ package danfse
 
 import (
 	"fmt"
+	"maps"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -261,31 +262,32 @@ func TestArrange_LackOfSpace(t *testing.T) {
 	for _, tc := range []struct {
 		name           string
 		first, last    int // minimums of lines that ask for this step and no other
-		description    int
+		grown          int // lines of description that the first of them leaves room for
+		description    int // and the last one
 		dropped        []rowKey
 		receipt        bool
-		complementary  int
+		complementary  int // with the description of the last one
 		serviceMovedUp float64
 	}{
-		{"nothing", 1, 8, 8, nil, true, 8, 0},
-		{"the description", 9, 15, 1, nil, true, 15, 0},
-		{"then the address of the intermediary", 16, 17, 1, []rowKey{intermediary}, true, 17, 0.64},
-		{"then the address of the recipient", 18, 20, 1, []rowKey{intermediary, recipient}, true, 20, 1.30},
-		{"then the address of the taker", 21, 23, 1, []rowKey{intermediary, recipient, taker}, true, 23, 1.95},
-		{"then the receipt", 24, 26, 1, []rowKey{intermediary, recipient, taker}, false, 26, 1.95},
+		{"nothing", 1, 8, 8, 8, nil, true, 8, 0},
+		{"the description", 9, 15, 7, 1, nil, true, 15, 0},
+		{"then the address of the intermediary", 16, 17, 2, 1, []rowKey{intermediary}, true, 17, 0.64},
+		{"then the address of the recipient", 18, 20, 3, 1, []rowKey{intermediary, recipient}, true, 20, 1.30},
+		{"then the address of the taker", 21, 23, 3, 1, []rowKey{intermediary, recipient, taker}, true, 23, 1.95},
+		{"then the receipt", 24, 26, 3, 1, []rowKey{intermediary, recipient, taker}, false, 26, 1.95},
 	} {
 		t.Run("should give up "+tc.name+" for the minimum of lines (C17)", func(t *testing.T) {
-			for _, minimum := range []int{tc.first, tc.last} {
+			for minimum, description := range map[int]int{tc.first: tc.grown, tc.last: tc.description} {
 				page := arrange(minimum)
 
-				assert.Equal(t, tc.description, page.descriptionLines, "minimum %d", minimum)
-				assert.Equal(t, tc.description < 8, page.descriptionCut, "minimum %d", minimum)
+				assert.Equal(t, description, page.descriptionLines, "minimum %d", minimum)
+				assert.Equal(t, description < 8, page.descriptionCut, "minimum %d", minimum)
 				assert.Equal(t, tc.dropped, page.droppedRows, "minimum %d", minimum)
 				for _, key := range tc.dropped {
 					assert.NotContains(t, page.rows, key)
 				}
 				assert.Equal(t, tc.receipt, page.receipt, "minimum %d", minimum)
-				assert.Equal(t, tc.complementary, page.complementaryLines, "minimum %d", minimum)
+				assert.Equal(t, tc.complementary-(description-tc.description), page.complementaryLines, "minimum %d", minimum)
 				assert.InDelta(t, 12.75-tc.serviceMovedUp, page.rows[rowKey{blockService, rowTitle}].top, 1e-9)
 			}
 		})
@@ -309,7 +311,7 @@ func TestArrange_LackOfSpace(t *testing.T) {
 		assert.Equal(t, 26, page.complementaryLines)
 	})
 
-	t.Run("should shorten the description when one line too many leaves 7 (C17)", func(t *testing.T) {
+	t.Run("should shorten the description by the one line that would leave 7 (C17)", func(t *testing.T) {
 		longer := standardSheet()
 		for i := range longer.blocks {
 			for j := range longer.blocks[i].rows {
@@ -321,9 +323,21 @@ func TestArrange_LackOfSpace(t *testing.T) {
 
 		page := longer.arrange(fullPage(8))
 
-		assert.Equal(t, 1, page.descriptionLines)
-		assert.Equal(t, 14, page.complementaryLines)
+		assert.Equal(t, 7, page.descriptionLines)
+		assert.True(t, page.descriptionCut)
+		assert.Equal(t, 8, page.complementaryLines)
 		assert.Empty(t, page.droppedRows)
+	})
+
+	t.Run("should give the description every line it asks for that the minimum leaves (C17)", func(t *testing.T) {
+		for minimum := 1; minimum <= 27; minimum++ {
+			for wanted := 1; wanted <= 10; wanted++ {
+				tight := standardSheet()
+				tight.minComplementaryLines = minimum
+				content := fullPage(wanted)
+				assertDescriptionGrown(t, tight, content, tight.arrange(content))
+			}
+		}
 	})
 
 	t.Run("should not change the content it was given", func(t *testing.T) {
@@ -336,6 +350,31 @@ func TestArrange_LackOfSpace(t *testing.T) {
 
 		assert.Empty(t, content.absentRows)
 	})
+}
+
+// assertDescriptionGrown checks that the description has no more lines than it asks
+// for nor than 8, and that, when it has less, another one would leave the
+// complementary information without its minimum.
+func assertDescriptionGrown(t *testing.T, s sheet, content pageContent, page pageLayout) {
+	t.Helper()
+	wanted := content.descriptionLines
+	require.LessOrEqual(t, page.descriptionLines, min(wanted, 8))
+	require.Equal(t, page.descriptionLines < wanted, page.descriptionCut)
+	if page.descriptionLines == min(wanted, 8) {
+		return
+	}
+	content.descriptionLines = page.descriptionLines + 1
+	content.listLines = page.listLines
+	content.withoutReceipt = !page.receipt
+	content.absentRows = maps.Clone(content.absentRows)
+	if content.absentRows == nil {
+		content.absentRows = map[rowKey]bool{}
+	}
+	for _, dropped := range page.droppedRows {
+		content.absentRows[dropped] = true
+	}
+	require.Less(t, s.place(content).complementaryLines, s.minComplementaryLines,
+		"%d of the %d lines of description, with room for one more", page.descriptionLines, wanted)
 }
 
 func TestStandardSheet_EveryCombination(t *testing.T) {

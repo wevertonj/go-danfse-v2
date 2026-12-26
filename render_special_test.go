@@ -226,6 +226,34 @@ func TestRenderSpecial_NothingLost(t *testing.T) {
 	})
 }
 
+func TestRenderSpecial_DescriptionThatPartlyFits(t *testing.T) {
+	t.Parallel()
+	t.Run("should print the 3 lines that fit of a description of 640 characters and lose nothing else (C17)", func(t *testing.T) {
+		text := strings.Repeat("Locação ", 80)
+		pdf := rendered(t, string(comXDescServ([]byte(fixture(t, "nfse_v102_especial.xml")), text)))
+		words := wordsOf(t, pdf)
+		assertSinglePage(t, pdf)
+		assertNoOverlap(t, words)
+
+		top := descriptionTop - 1.63 + valueInset
+		lines := textLines(t, words, top, top+3*descriptionStep, textEnd)
+		require.Len(t, lines, 3)
+		kept, cut := strings.CutSuffix(strings.Join(lines, ""), "...")
+		assert.True(t, cut, lines[2])
+		assert.True(t, strings.HasPrefix(withoutBlanks(text), kept), kept)
+		assertTextAt(t, words, propertyTitle, 0.40, propertyTop+2*descriptionStep+labelInset, 5.41)
+
+		lines = infoLines(t, words, specialInfoTextTop-1.63+7*descriptionStep, receiptRowTop)
+		assert.Len(t, lines, 3)
+		assert.Equal(t, withoutBlanks(specialItemsText+specialTotals), strings.Join(lines, ""))
+		page := joined(words)
+		assert.NotContains(t, page, "(...)")
+		for _, kept := range []string{"adquirente@souza.example", "contato@imobiliaria.example", "CIENTIFICAÇÃO"} {
+			assert.Contains(t, page, kept)
+		}
+	})
+}
+
 func TestRenderSpecial_WorstPage(t *testing.T) {
 	t.Parallel()
 	pdf := rendered(t, worstPage(t))

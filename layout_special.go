@@ -36,6 +36,30 @@ func recordsIn(lines, records, limit int) int {
 	return max(min(lines-1, limit), 0)
 }
 
+// shortenLongestList takes a line from the longest list on the page, false when
+// none has a line to spare: each keeps a record and the line that tells there are
+// others. Of lists as long as each other, the lowest on the page is shortened.
+func (s sheet) shortenLongestList(content pageContent) bool {
+	var longest rowKey
+	lines := 2
+	for _, block := range s.blocks {
+		for _, row := range block.rows {
+			key := rowKey{block.id, row.row}
+			if content.absentBlocks[block.id] || content.absentRows[key] {
+				continue
+			}
+			if own := linesAt(content.listLines, key); own >= lines {
+				longest, lines = key, own
+			}
+		}
+	}
+	if lines == 2 {
+		return false
+	}
+	content.listLines[longest]--
+	return true
+}
+
 // anyFilled tells whether any record has something to show, even past the ones the
 // page has room for.
 func anyFilled[T comparable](records []T) bool {
