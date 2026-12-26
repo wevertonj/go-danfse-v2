@@ -66,6 +66,22 @@ func (m danfseModel) sheet() sheet {
 	return standardSheet()
 }
 
+// operationTitle is the title of the block with the description.
+func (m danfseModel) operationTitle() string {
+	if m == modelSpecial {
+		return "OPERAÇÃO / FORNECIMENTO"
+	}
+	return "SERVIÇO PRESTADO"
+}
+
+// complementaryItems is what the complementary information shows.
+func (m danfseModel) complementaryItems() []infoItem {
+	if m == modelSpecial {
+		return specialItems()
+	}
+	return standardItems()
+}
+
 // blockContext is what a block needs to draw itself. Each Render builds its own
 // and hands it over by value, so simultaneous renderings share nothing.
 type blockContext struct {
@@ -81,7 +97,7 @@ type blockContext struct {
 // of a model ignores the blocks and the rows that it does not have.
 func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 	serv := nfse.InfNFSe.DPS.InfDPS.Serv
-	pdf.begin("SERVIÇO PRESTADO").SetFont("LiberationSans", "", 7)
+	pdf.begin(modelOf(nfse).operationTitle()).SetFont("LiberationSans", "", 7)
 	descriptionLines := countLines(pdf, serv.CServ.XDescServ, cmToPt(descriptionWidth))
 	group := nfse.InfNFSe.DPS.InfDPS.IBSCBS
 	property, goods, condominium := group.Imovel, group.BensMoveis, group.Condominios
@@ -309,7 +325,7 @@ func (b blockContext) list(row rowID, records, limit int, columns ...listColumn)
 	if !printed {
 		return
 	}
-	shown := recordsIn(b.page.listLines[rowKey{b.block, row}], records, limit)
+	shown := recordsIn(linesAt(b.page.listLines, rowKey{b.block, row}), records, limit)
 	b.pdf.SetFont("LiberationSans-Bold", "", 6)
 	for _, c := range columns {
 		b.pdf.SetXY(cmToPt(textX(c.column)), cmToPt(placed.top+labelOffset))

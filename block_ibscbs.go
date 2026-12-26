@@ -12,13 +12,18 @@ func drawIBSCBSBlock(b blockContext) {
 	uf, mun, fed := calculated.Valores.UF, calculated.Valores.Mun, calculated.Valores.Fed
 	totals := calculated.TotCIBS
 
+	adjustments := b.calc.baseAdjustments
+	if b.model == modelSpecial {
+		adjustments = b.calc.baseAdjustmentsSpecial
+	}
+
 	b.fields(rowTitle,
 		field{2, 1, "CST / cClassTrib", joinFilled(" / ", class.CST, class.CClassTrib)},
 		field{3, 2, "Indicador de Operação / Código IBGE Incidência / Município Incidência / Sigla UF",
 			b.placeValue(3, 2, ibscbsPlace(b.nfse))},
 	)
 	b.fields(rowSecond,
-		field{1, 1, "Ajustes da Base de Cálculo", b.calc.baseAdjustments.String()},
+		field{1, 1, "Ajustes da Base de Cálculo", adjustments.String()},
 		field{2, 1, "Base de Cálculo Após Ajustes", formatCurrency(calculated.Valores.VBC)},
 		field{3, 1, "Red. Alíquota IBS / Red. Alíquota CBS", joinPercents(uf.PRedAliqUF, mun.PRedAliqMun, fed.PRedAliqCBS)},
 		field{4, 1, "Alíquota – IBS UF / IBS Mun", joinPercents(uf.PIBSUF, mun.PIBSMun)},

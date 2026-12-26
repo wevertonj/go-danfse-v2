@@ -1,6 +1,8 @@
 package danfse
 
 import (
+	"fmt"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -335,4 +337,310 @@ func TestContentOf_SpecialBlocks(t *testing.T) {
 			assert.NotEqual(t, blockISSQN, key.block)
 		}
 	})
+}
+
+// spaceLists are the four lists of the sheet, from the top of the page down.
+var spaceLists = [4]rowKey{
+	{blockProperty, rowUnits}, {blockGoods, rowGoods}, {blockCondominium, rowCharges}, {blockCondominium, rowDiscounts},
+}
+
+func withLists(content pageContent, lines [4]int) pageContent {
+	content.listLines = map[rowKey]int{}
+	for i, key := range spaceLists {
+		content.listLines[key] = lines[i]
+	}
+	return content
+}
+
+func listsOf(page pageLayout) (lines [4]int) {
+	for i, key := range spaceLists {
+		lines[i] = page.listLines[key]
+	}
+	return lines
+}
+
+// TestSpecialSheet_LackOfSpace has the four parties and every row, with a
+// description of more than 8 lines and longer and longer lists.
+func TestSpecialSheet_LackOfSpace(t *testing.T) {
+	t.Parallel()
+	intermediary := rowKey{blockIntermediary, rowAddress}
+	recipient := rowKey{blockRecipient, rowAddress}
+	taker := rowKey{blockTaker, rowAddress}
+	all := []rowKey{intermediary, recipient, taker}
+
+	for _, tc := range []struct {
+		name          string
+		lists         [4]int
+		dropped       []rowKey
+		receipt       bool
+		shown         [4]int
+		complementary int
+	}{
+		{"only the description", [4]int{1, 1, 1, 1}, nil, true, [4]int{1, 1, 1, 1}, 3},
+		{"the address of the intermediary", [4]int{2, 1, 1, 1}, all[:1], true, [4]int{2, 1, 1, 1}, 5},
+		{"the address of the intermediary and nothing else", [4]int{1, 4, 1, 1}, all[:1], true, [4]int{1, 4, 1, 1}, 3},
+		{"then the address of the recipient", [4]int{1, 5, 1, 1}, all[:2], true, [4]int{1, 5, 1, 1}, 5},
+		{"then the address of the taker", [4]int{1, 8, 1, 1}, all, true, [4]int{1, 8, 1, 1}, 5},
+		{"nothing after the address of the taker", [4]int{6, 5, 1, 1}, all, true, [4]int{6, 5, 1, 1}, 3},
+		{"then the receipt", [4]int{1, 11, 1, 1}, all, false, [4]int{1, 11, 1, 1}, 5},
+		{"nothing after the receipt", [4]int{3, 11, 1, 1}, all, false, [4]int{3, 11, 1, 1}, 3},
+		{"then a line of the longest list", [4]int{4, 11, 1, 1}, all, false, [4]int{4, 10, 1, 1}, 3},
+		{"then lines of the longest list until it is as long as the others", [4]int{6, 11, 4, 1}, all, false, [4]int{6, 5, 4, 1}, 3},
+		{"a line of the discounts before one of the charges as long", [4]int{4, 1, 6, 6}, all, false, [4]int{4, 1, 6, 5}, 3},
+		{"a line of the charges before one of the goods as long", [4]int{2, 7, 7, 1}, all, false, [4]int{2, 7, 6, 1}, 3},
+		{"a line of the goods before one of the units as long", [4]int{6, 6, 4, 1}, all, false, [4]int{6, 5, 4, 1}, 3},
+		{"lines of every list when all are full", [4]int{6, 11, 6, 6}, all, false, [4]int{4, 4, 4, 4}, 3},
+	} {
+		t.Run("should give up "+tc.name+" (C17)", func(t *testing.T) {
+			t.Parallel()
+			page := specialSheet().arrange(withLists(fullPage(9), tc.lists))
+
+			assert.Equal(t, 1, page.descriptionLines)
+			assert.True(t, page.descriptionCut)
+			assert.Equal(t, tc.dropped, page.droppedRows)
+			assert.Equal(t, tc.receipt, page.receipt)
+			assert.Equal(t, tc.shown, listsOf(page))
+			assert.Equal(t, tc.complementary, page.complementaryLines)
+		})
+	}
+
+	t.Run("should leave the lists that are not printed out of the cuts (C17)", func(t *testing.T) {
+		t.Parallel()
+		content := withLists(without(blockGoods), [4]int{6, 11, 6, 6})
+		content.absentRows = map[rowKey]bool{spaceLists[3]: true}
+		narrow := specialSheet()
+		narrow.minComplementaryLines = 15
+
+		page := narrow.arrange(content)
+
+		assert.Equal(t, [4]int{5, 11, 5, 6}, listsOf(page))
+	})
+
+	t.Run("should leave one record and what tells there are more in every list, and never cut one of two lines (C17)", func(t *testing.T) {
+		t.Parallel()
+		narrow := specialSheet()
+		narrow.minComplementaryLines = 100
+
+		page := narrow.arrange(withLists(fullPage(9), [4]int{6, 11, 2, 1}))
+
+		assert.Equal(t, [4]int{2, 2, 2, 1}, listsOf(page))
+		assert.Equal(t, 12, page.complementaryLines, "what is left of the page")
+	})
+
+	t.Run("should not change the lists it was given", func(t *testing.T) {
+		t.Parallel()
+		content := withLists(fullPage(9), [4]int{6, 11, 6, 6})
+		specialSheet().arrange(content)
+		assert.Equal(t, withLists(fullPage(9), [4]int{6, 11, 6, 6}), content)
+	})
+}
+
+// TestSpecialSheet_EveryListSize goes through the sizes that decide something in
+// each list, with fewer and fewer parties.
+func TestSpecialSheet_EveryListSize(t *testing.T) {
+	t.Parallel()
+	parties := []blockID{blockIntermediary, blockRecipient, blockTaker}
+
+	t.Run("should cut only for the minimum of 3 lines, in the order of the note, and always fit above the border (C17)", func(t *testing.T) {
+		for present := range len(parties) + 1 {
+			for _, units := range []int{1, 2, 3, 6} {
+				for _, goods := range []int{1, 2, 7, 10, 11} {
+					for _, charges := range []int{1, 2, 5, 6} {
+						for _, discounts := range []int{1, 2, 4, 6} {
+							for _, wanted := range []int{1, 3, 9} {
+								asked := [4]int{units, goods, charges, discounts}
+								content := withLists(without(parties[present:]...), asked)
+								content.descriptionLines = wanted
+								assertCuts(t, content, asked, present, specialSheet().arrange(content))
+							}
+						}
+					}
+				}
+			}
+		}
+	})
+}
+
+// assertCuts checks that whatever the page left out was the next thing to leave
+// and that nothing of it would fit.
+func assertCuts(t *testing.T, content pageContent, asked [4]int, parties int, page pageLayout) {
+	t.Helper()
+	at := func(message string) string {
+		return message + ": " + fmt.Sprint(asked, parties, content.descriptionLines)
+	}
+	bottom := officialReceipt
+	if !page.receipt {
+		bottom += 0.67
+	}
+	end := 1.48
+	for _, row := range specialRows {
+		if got, printed := page.rows[row.key()]; printed {
+			require.InDelta(t, end, got.top, 1e-9, at("a gap or a row over another"))
+			end = got.top + got.height
+		}
+	}
+	require.InDelta(t, bottom, end, 1e-9, at("the text does not end at the receipt"))
+	text := page.rows[rowKey{blockComplementary, rowText}]
+	require.LessOrEqual(t, text.top+float64(page.complementaryLines)*0.2318, bottom, at("the text is over the receipt"))
+	require.GreaterOrEqual(t, page.complementaryLines, 3, at("less than the minimum"))
+
+	shown, longest, listCut := listsOf(page), 0, false
+	for _, lines := range shown {
+		longest = max(longest, lines)
+	}
+	for i := range shown {
+		require.LessOrEqual(t, shown[i], asked[i], at("lines nobody asked for"))
+		if shown[i] < asked[i] {
+			listCut = true
+			require.GreaterOrEqual(t, shown[i], 2, at("a list without any record"))
+			require.GreaterOrEqual(t, shown[i], longest-1, at("a shorter list was cut before a longer one"))
+		}
+	}
+
+	// Each thing left out, given back alone, leaves less than the minimum.
+	short := func(content pageContent) bool { return specialSheet().place(content).complementaryLines < 3 }
+	whole := min(content.descriptionLines, 8)
+	require.Equal(t, page.descriptionLines < content.descriptionLines, page.descriptionCut)
+	content.descriptionLines = whole
+	require.Equal(t, short(content), page.descriptionLines < whole || len(page.droppedRows) > 0 || !page.receipt || listCut,
+		at("something was cut with room for everything, or nothing without it"))
+	content.descriptionLines = 1
+	content.absentRows = map[rowKey]bool{}
+	for _, dropped := range page.droppedRows {
+		require.True(t, short(content), at("an address left without need"))
+		content.absentRows[dropped] = true
+	}
+	if !page.receipt {
+		require.True(t, short(content), at("the receipt left without need"))
+		require.Len(t, page.droppedRows, parties, at("the receipt left before an address"))
+		content.withoutReceipt = true
+	}
+	if listCut {
+		require.True(t, short(content), at("a list was cut without need"))
+		require.False(t, page.receipt, at("a list was cut before the receipt left"))
+		require.Equal(t, 3, page.complementaryLines, at("a list was cut more than it had to"))
+	}
+	if page.descriptionLines < whole || len(page.droppedRows) > 0 || !page.receipt || listCut {
+		require.Equal(t, 1, page.descriptionLines, at("the description is the first to give up"))
+	}
+}
+
+func TestLinesOfLists(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ limit, records, lines, shown int }{
+		{5, 0, 0, 0}, {5, 1, 1, 1}, {5, 4, 4, 4}, {5, 5, 5, 5}, {5, 6, 6, 5}, {5, 100_000, 6, 5},
+		{10, 0, 0, 0}, {10, 1, 1, 1}, {10, 9, 9, 9}, {10, 10, 10, 10}, {10, 11, 11, 10}, {10, 100_000, 11, 10},
+	} {
+		t.Run(fmt.Sprintf("should show %d of %d records in %d lines, %d at most (C22)", tc.shown, tc.records, tc.lines, tc.limit), func(t *testing.T) {
+			assert.Equal(t, tc.lines, linesOf(tc.records, tc.limit))
+			assert.Equal(t, tc.shown, recordsIn(tc.lines, tc.records, tc.limit))
+		})
+	}
+
+	for _, tc := range []struct{ limit, records, lines, shown int }{
+		{5, 1, 0, 0}, {5, 1, 1, 1}, {5, 2, 1, 0}, {5, 5, 4, 3}, {5, 6, 5, 4}, {5, 6, 2, 1}, {5, 6, 9, 5}, {5, 100_000, 3, 2},
+		{10, 10, 9, 8}, {10, 11, 10, 9}, {10, 11, 2, 1}, {10, 11, 1, 0}, {10, 11, 20, 10}, {10, 100_000, 5, 4},
+	} {
+		t.Run(fmt.Sprintf("should leave a line to tell there are more with %d records, %d at most, in %d lines (C17)", tc.records, tc.limit, tc.lines), func(t *testing.T) {
+			assert.Equal(t, tc.shown, recordsIn(tc.lines, tc.records, tc.limit))
+		})
+	}
+}
+
+// drawingContext is a page ready for a block, with room for these lines of lists.
+func drawingContext(nfse *NFSe, lines map[rowKey]int) blockContext {
+	pdf := newPageWriter()
+	pdf.AddTTFFont("LiberationSans", embeddedFontReg)
+	pdf.AddTTFFont("LiberationSans-Bold", embeddedFontBold)
+	page := specialSheet().place(pageContent{descriptionLines: 1, listLines: lines})
+	return blockContext{pdf: pdf, nfse: nfse, model: modelSpecial, page: page}
+}
+
+func TestList_Reads(t *testing.T) {
+	t.Parallel()
+	key := spaceLists[1]
+	for _, tc := range []struct {
+		name           string
+		lines          map[rowKey]int
+		records, limit int
+		read           []int
+	}{
+		{"every record of a short list", map[rowKey]int{key: 3}, 3, 10, []int{0, 1, 2}},
+		{"the first 5 of a million", map[rowKey]int{key: 6}, 1_000_000, 5, []int{0, 1, 2, 3, 4}},
+		{"the first 10 of a million", map[rowKey]int{key: 11}, 1_000_000, 10, []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}},
+		{"the first 2 of a million in 3 lines", map[rowKey]int{key: 3}, 1_000_000, 10, []int{0, 1}},
+		{"the only record with no lines given to the list", nil, 1, 10, []int{0}},
+		{"the only record with zero lines given to the list", map[rowKey]int{key: 0}, 1, 10, []int{0}},
+	} {
+		t.Run("should read "+tc.name+", each once (C5, C17, C22)", func(t *testing.T) {
+			t.Parallel()
+			b := drawingContext(&NFSe{}, tc.lines)
+			b.block = key.block
+			var read []int
+			b.list(key.row, tc.records, tc.limit, listColumn{1, 1, "Label", func(record int) string {
+				read = append(read, record)
+				return "Value"
+			}})
+			require.NoError(t, b.pdf.err)
+			assert.Equal(t, tc.read, read)
+		})
+	}
+}
+
+// TestSpecialBlocks_ReadOnlyWhatIsShown counts allocations, which every record that
+// is read makes, so it does not run in parallel.
+func TestSpecialBlocks_ReadOnlyWhatIsShown(t *testing.T) {
+	const few, many = 12, 50_000
+	for name, tc := range map[string]struct {
+		draw func(blockContext)
+		fill func(group *IBSCBSNode, records int)
+	}{
+		"units": {drawPropertyBlock, func(group *IBSCBSNode, records int) {
+			unit := UnidImobNode{InscImobFisc: "IMOB-1"}
+			unit.End.XLgr, unit.End.Nro = "Rua Inventada", "7"
+			group.Imovel.GUnidImob = slices.Repeat([]UnidImobNode{unit}, records)
+		}},
+		"goods": {drawGoodsBlock, func(group *IBSCBSNode, records int) {
+			group.BensMoveis = slices.Repeat([]BemMovelNode{{CNCMBemMovel: "84713012", XNCMBemMovel: "Notebook", QtdNCMBemMovel: "7"}}, records)
+		}},
+		"charges and discounts": {drawCondominiumBlock, func(group *IBSCBSNode, records int) {
+			group.Condominios.GCobranca = slices.Repeat([]CobrancaCondominioNode{{TpCobranca: "99", XTpCobranca: "Taxa", VCobranca: "1234.50"}}, records)
+			group.Condominios.GDesconto = slices.Repeat([]DescontoCondominioNode{{TpDesconto: "1", XTpDesconto: "Abatimento", VDesconto: "1234.50"}}, records)
+		}},
+	} {
+		t.Run("should draw as much for 50,000 "+name+" as for 12 (C5, C22)", func(t *testing.T) {
+			allocations := func(records int) float64 {
+				nfse := &NFSe{}
+				tc.fill(&nfse.InfNFSe.DPS.InfDPS.IBSCBS, records)
+				pdf := newPageWriter()
+				pdf.AddTTFFont("LiberationSans", embeddedFontReg)
+				lines := contentOf(pdf, nfse, calculation{}).listLines
+				b := drawingContext(nfse, lines)
+				tc.draw(b)
+				require.NoError(t, b.pdf.err)
+				return testing.AllocsPerRun(3, func() {
+					contentOf(pdf, nfse, calculation{})
+					tc.draw(b)
+				})
+			}
+			assert.InDelta(t, allocations(few), allocations(many), 200)
+		})
+	}
+}
+
+func TestContentOf_PartOfTheError(t *testing.T) {
+	t.Parallel()
+	for code, part := range map[string]string{"990301": "OPERAÇÃO / FORNECIMENTO", "070201": "SERVIÇO PRESTADO"} {
+		t.Run("should name the block that the model of "+code+" has when measuring fails (C10)", func(t *testing.T) {
+			t.Parallel()
+			nfse := &NFSe{}
+			nfse.InfNFSe.DPS.InfDPS.Serv.CServ.CTribNac = code
+			pdf := newPageWriter() // without the font
+
+			contentOf(pdf, nfse, calculation{})
+
+			require.Error(t, pdf.err)
+			assert.Contains(t, pdf.err.Error(), "pdf: falha ao gerar o DANFSe ("+part+"): ")
+		})
+	}
 }

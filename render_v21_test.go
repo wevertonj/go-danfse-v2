@@ -151,15 +151,27 @@ func (r modelRow) cells(visit func(label string, x, limit float64, hasValue bool
 	}
 }
 
-// assertModel checks that every label of the model is where newTop puts its row.
-// The rows that newTop does not have are the ones the page leaves out, with every
-// label that no printed row has.
+// pageModel is what a model of DANFSe has in bold on every page.
+type pageModel struct {
+	rows   []modelRow
+	titles map[float64]string // of the header, by height
+	fixed  []modelText
+}
+
 func assertModel(t *testing.T, words []palavra, newTop func(top float64) (float64, bool)) {
 	t.Helper()
-	for _, text := range fixedTexts {
+	pageModel{modelRows, headerTitles, fixedTexts}.assertOn(t, words, newTop)
+}
+
+// assertOn checks that every label of the model is where newTop puts its row. The
+// rows that newTop does not have are the ones the page leaves out, with every label
+// that no printed row has.
+func (m pageModel) assertOn(t *testing.T, words []palavra, newTop func(top float64) (float64, bool)) {
+	t.Helper()
+	for _, text := range m.fixed {
 		assertTextAt(t, words, text.text, text.x, text.top, text.limit)
 	}
-	for top, title := range headerTitles {
+	for top, title := range m.titles {
 		var line []palavra
 		for _, word := range wordsBetween(words, top-0.05, top+0.05) {
 			if word.xMin > 5.41 && word.xMax < 15.60 {
@@ -172,7 +184,7 @@ func assertModel(t *testing.T, words []palavra, newTop func(top float64) (float6
 		}
 	}
 	var present, leftOut []string
-	for _, row := range modelRows {
+	for _, row := range m.rows {
 		top, printed := newTop(row.top)
 		row.cells(func(label string, x, limit float64, _ bool) {
 			if !printed {
@@ -382,7 +394,13 @@ func widestInvoice(t *testing.T) string {
 		// Their states have to be in the cells, beside the names.
 		"cLocPrestacao": "3509502", "cLocIncid": "3509502", "cLocalidadeIncid": "3509502",
 	}
-	invoice, signature, found := strings.Cut(fixture(t, "nfse_v102_padrao.xml"), "<Signature")
+	return widest(t, fixture(t, "nfse_v102_padrao.xml"), fixed)
+}
+
+// widest does it to any invoice, with these elements as they are given.
+func widest(t *testing.T, invoice string, fixed map[string]string) string {
+	t.Helper()
+	invoice, signature, found := strings.Cut(invoice, "<Signature")
 	require.True(t, found)
 	element := regexp.MustCompile(`<(\w+)>[^<>]+</\w+>`)
 	amount, percentage := regexp.MustCompile(`^v[A-Z]`), regexp.MustCompile(`^p[A-Z]`)

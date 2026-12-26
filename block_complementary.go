@@ -10,7 +10,7 @@ func drawComplementaryBlock(b blockContext) {
 	if !printed {
 		return
 	}
-	info, top := composeInfo(b.pdf, b.nfse, standardItems(), b.page.complementaryLines), row.top
+	info, top := composeInfo(b.pdf, b.nfse, b.model.complementaryItems(), b.page.complementaryLines), row.top
 	if info.text != "" {
 		b.paragraph(top, complementaryWidth, info.textLines, info.text)
 		top += float64(info.textLines) * lineStep

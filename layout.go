@@ -259,8 +259,8 @@ type pageLayout struct {
 
 // arrange places content on the sheet. While the complementary information lacks
 // its minimum of lines, the page gives up one thing at a time: the description
-// goes back to one line, the address rows of the parties leave and then the
-// receipt does.
+// goes back to one line, the address rows of the parties leave, then the receipt
+// does and then the lists lose their last lines.
 func (s sheet) arrange(content pageContent) pageLayout {
 	wanted := max(content.descriptionLines, 1)
 	content.descriptionLines = min(wanted, maxDescriptionLines)
@@ -269,6 +269,7 @@ func (s sheet) arrange(content pageContent) pageLayout {
 		absent = map[rowKey]bool{}
 	}
 	content.absentRows = absent
+	content.listLines = maps.Clone(content.listLines)
 
 	var dropped []rowKey
 	drop := func(block blockID) func() {
@@ -294,10 +295,42 @@ func (s sheet) arrange(content pageContent) pageLayout {
 		giveUp()
 		page = s.place(content)
 	}
+	for page.complementaryLines < s.minComplementaryLines && s.shortenLongestList(content) {
+		page = s.place(content)
+	}
 
 	page.descriptionCut = wanted > page.descriptionLines
 	page.droppedRows = dropped
 	return page
+}
+
+// shortenLongestList takes a line from the longest list on the page, false when
+// none has a line to spare: each keeps a record and the line that tells there are
+// others. Of lists as long as each other, the lowest on the page is shortened.
+func (s sheet) shortenLongestList(content pageContent) bool {
+	var longest rowKey
+	lines := 2
+	for _, block := range s.blocks {
+		for _, row := range block.rows {
+			key := rowKey{block.id, row.row}
+			if content.absentBlocks[block.id] || content.absentRows[key] {
+				continue
+			}
+			if own := linesAt(content.listLines, key); own >= lines {
+				longest, lines = key, own
+			}
+		}
+	}
+	if lines == 2 {
+		return false
+	}
+	content.listLines[longest]--
+	return true
+}
+
+// linesAt is how many lines the row has. One that is not in listLines has one.
+func linesAt(listLines map[rowKey]int, key rowKey) int {
+	return max(listLines[key], 1)
 }
 
 // place stacks the rows of content, each as high as on the full page.
@@ -333,7 +366,7 @@ func (s sheet) place(content pageContent) pageLayout {
 			if content.absentRows[key] {
 				continue
 			}
-			height := s.rowEnd(i, j) - row.top + float64(max(content.listLines[key], 1)-1)*lineStep
+			height := s.rowEnd(i, j) - row.top + float64(linesAt(content.listLines, key)-1)*lineStep
 			switch key {
 			case rowKey{blockService, rowDescription}:
 				height += float64(content.descriptionLines-1) * lineStep

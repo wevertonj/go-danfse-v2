@@ -94,6 +94,6 @@ func ComposeInfo(xmlData []byte, lines int) (ComposedInfo, error) {
 	}
 	pdf := newPageWriter()
 	pdf.AddTTFFont("LiberationSans", embeddedFontReg)
-	info := composeInfo(pdf, nfse, standardItems(), lines)
+	info := composeInfo(pdf, nfse, modelOf(nfse).complementaryItems(), lines)
 	return ComposedInfo{info.text, info.totals, info.textLines, info.totalsLines}, pdf.err
 }

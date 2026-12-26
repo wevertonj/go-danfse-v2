@@ -76,6 +76,15 @@ func standardItems() []infoItem {
 	}
 }
 
+// specialItems is in the order they are printed. What the DANFSe Especial shows in
+// blocks of its own, or has no place for, is not here.
+func specialItems() []infoItem {
+	return []infoItem{
+		itemIssuerText, itemReplacedInvoice, itemReferencedDocument,
+		itemTechnicalDocument, itemOrder, itemOrderItems,
+	}
+}
+
 func ofUnits(inf *InfNFSeNode, value func(UnidImobNode) string) []string {
 	var values []string
 	for _, unit := range inf.DPS.InfDPS.IBSCBS.Imovel.GUnidImob {
