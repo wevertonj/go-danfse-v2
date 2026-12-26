@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nota fictícia do leiaute v1.02 com todos os grupos que o DANFSe Padrão imprime.
+  Pessoas, documentos, chaves, alíquotas e assinatura são inventados.
+
+  Os valores fecham entre si pelas fórmulas do leiaute para competência de 2026,
+  em que o total da nota é o valor líquido. Para que nenhum campo fique sem
+  exercício, a nota reúne grupos que não andam juntos numa emissão real, como
+  imunidade, exigibilidade suspensa e benefício municipal, ou obra e imóvel.
+
+  cAtvSN, regApIBSCBSSN, gTribSN e vReceitaBrutaSN são da NT 009 v1.02 e ainda não
+  existem no XSD v1.02.
+-->
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">
+  <infNFSe Id="NFS42054072298765432000198000000000120726120001273510">
+    <xLocEmi>Florianópolis</xLocEmi>
+    <xLocPrestacao>Campinas</xLocPrestacao>
+    <nNFSe>1207</nNFSe>
+    <cLocIncid>3509502</cLocIncid>
+    <xLocIncid>Campinas</xLocIncid>
+    <xTribNac>Execução, por empreitada, de obras de construção civil.</xTribNac>
+    <xTribMun>Reforma de edificação não residencial.</xTribMun>
+    <xNBS>Serviços de construção de edificações não residenciais.</xNBS>
+    <verAplic>SefinFicticia_1.0</verAplic>
+    <ambGer>2</ambGer>
+    <verCalcIBSCBS>1.2.0</verCalcIBSCBS>
+    <tpEmis>1</tpEmis>
+    <procEmi>1</procEmi>
+    <cStat>100</cStat>
+    <dhProc>2026-12-10T09:15:42-03:00</dhProc>
+    <nDFSe>880123</nDFSe>
+    <emit>
+      <CNPJ>98765432000198</CNPJ>
+      <IM>4412087</IM>
+      <xNome>CONSTRUTORA FICTICIA DO SUL LTDA</xNome>
+      <xFant>FICTICIA OBRAS</xFant>
+      <enderNac>
+        <xLgr>RUA DAS FIGUEIRAS INVENTADAS</xLgr>
+        <nro>250</nro>
+        <xCpl>SALA 1204</xCpl>
+        <xBairro>CENTRO</xBairro>
+        <cMun>4205407</cMun>
+        <UF>SC</UF>
+        <CEP>88010000</CEP>
+      </enderNac>
+      <fone>4830000001</fone>
+      <email>fiscal@emitente.example</email>
+    </emit>
+    <valores>
+      <vCalcAjusteBCISSQN>1200.00</vCalcAjusteBCISSQN>
+      <tpBM>2</tpBM>
+      <vCalcBM>800.00</vCalcBM>
+      <vBC>7200.00</vBC>
+      <pAliqAplic>5.00</pAliqAplic>
+      <vISSQN>360.00</vISSQN>
+      <vTotalRet>1642.50</vTotalRet>
+      <vLiq>7657.50</vLiq>
+    </valores>
+    <xOutInf>Nota sujeita à fiscalização do município de incidência.</xOutInf>
+    <IBSCBS>
+      <cLocalidadeIncid>3509502</cLocalidadeIncid>
+      <xLocalidadeIncid>Campinas</xLocalidadeIncid>
+      <valores>
+        <vBC>8293.25</vBC>
+        <vCalcAjusteBCIBSCBS>400.00</vCalcAjusteBCIBSCBS>
+        <vReceitaBrutaSN>9100.00</vReceitaBrutaSN>
+        <uf>
+          <pIBSUF>0.10</pIBSUF>
+          <pRedAliqUF>40.00</pRedAliqUF>
+          <pAliqEfetUF>0.06</pAliqEfetUF>
+        </uf>
+        <mun>
+          <pIBSMun>0.20</pIBSMun>
+          <pRedAliqMun>50.00</pRedAliqMun>
+          <pAliqEfetMun>0.10</pAliqEfetMun>
+        </mun>
+        <fed>
+          <pCBS>0.90</pCBS>
+          <pRedAliqCBS>30.00</pRedAliqCBS>
+          <pAliqEfetCBS>0.63</pAliqEfetCBS>
+        </fed>
+      </valores>
+      <totCIBS>
+        <vTotNF>7657.50</vTotNF>
+        <gIBS>
+          <vIBSTot>13.27</vIBSTot>
+          <gIBSUFTot>
+            <vIBSUF>4.98</vIBSUF>
+          </gIBSUFTot>
+          <gIBSMunTot>
+            <vIBSMun>8.29</vIBSMun>
+          </gIBSMunTot>
+        </gIBS>
+        <gCBS>
+          <vCBS>52.25</vCBS>
+        </gCBS>
+        <gTribSN>
+          <pIBSSN>0.15</pIBSSN>
+          <vIBSSN>13.65</vIBSSN>
+          <pCBSSN>1.20</pCBSSN>
+          <vCBSSN>109.20</vCBSSN>
+        </gTribSN>
+      </totCIBS>
+    </IBSCBS>
+    <DPS versao="1.02">
+      <infDPS Id="DPS420540729876543200019800012000000000003045">
+        <tpAmb>1</tpAmb>
+        <dhEmi>2026-12-10T09:15:30-03:00</dhEmi>
+        <verAplic>ErpFicticio_4.2</verAplic>
+        <serie>12</serie>
+        <nDPS>3045</nDPS>
+        <dCompet>2026-12-09</dCompet>
+        <tpEmit>1</tpEmit>
+        <finNFSe>0</finNFSe>
+        <cLocEmi>4205407</cLocEmi>
+        <subst>
+          <chSubstda>42054072298765432000198000000000119826120001240960</chSubstda>
+          <cMotivo>99</cMotivo>
+          <xMotivo>Correção da descrição do serviço prestado.</xMotivo>
+        </subst>
+        <prest>
+          <CNPJ>98765432000198</CNPJ>
+          <IM>4412087</IM>
+          <xNome>CONSTRUTORA FICTICIA DO SUL LTDA</xNome>
+          <end>
+            <endNac>
+              <cMun>4205407</cMun>
+              <CEP>88010000</CEP>
+            </endNac>
+            <xLgr>RUA DAS FIGUEIRAS INVENTADAS</xLgr>
+            <nro>250</nro>
+            <xCpl>SALA 1204</xCpl>
+            <xBairro>CENTRO</xBairro>
+          </end>
+          <fone>4830000002</fone>
+          <email>contato@prestador.example</email>
+          <regTrib>
+            <opSimpNac>3</opSimpNac>
+            <regApTribSN>1</regApTribSN>
+            <regApIBSCBSSN>2</regApIBSCBSSN>
+            <regEspTrib>2</regEspTrib>
+          </regTrib>
+        </prest>
+        <toma>
+          <CNPJ>12ABC34501DE35</CNPJ>
+          <IM>778899</IM>
+          <xNome>TOMADORA FICTICIA DE EVENTOS SA</xNome>
+          <end>
+            <endNac>
+              <cMun>4106902</cMun>
+              <CEP>80010000</CEP>
+            </endNac>
+            <xLgr>AVENIDA DOS PINHEIROS IMAGINARIOS</xLgr>
+            <nro>1800</nro>
+            <xCpl>ANDAR 7</xCpl>
+            <xBairro>BATEL</xBairro>
+          </end>
+          <fone>4130000003</fone>
+          <email>compras@tomadora.example</email>
+        </toma>
+        <indDest>1</indDest>
+        <dest>
+          <NIF>US-FICT-000417</NIF>
+          <xNome>FICTITIOUS EVENTS INC</xNome>
+          <end>
+            <endExt>
+              <cPais>US</cPais>
+              <cEndPost>62704</cEndPost>
+              <xCidade>Springfield</xCidade>
+              <xEstProvReg>Illinois</xEstProvReg>
+            </endExt>
+            <xLgr>IMAGINARY STREET</xLgr>
+            <nro>742</nro>
+            <xCpl>SUITE 5</xCpl>
+            <xBairro>DOWNTOWN</xBairro>
+          </end>
+          <fone>12175550104</fone>
+          <email>billing@recipient.example</email>
+        </dest>
+        <interm>
+          <CPF>52998224725</CPF>
+          <IM>556677</IM>
+          <xNome>INTERMEDIARIO FICTICIO DA SILVA</xNome>
+          <end>
+            <endNac>
+              <cMun>3550308</cMun>
+              <CEP>01001000</CEP>
+            </endNac>
+            <xLgr>PRACA DOS CORRETORES INVENTADOS</xLgr>
+            <nro>33</nro>
+            <xCpl>CONJUNTO 41</xCpl>
+            <xBairro>SE</xBairro>
+          </end>
+          <fone>1130000004</fone>
+          <email>contato@intermediario.example</email>
+        </interm>
+        <serv>
+          <locPrest>
+            <cLocPrestacao>3509502</cLocPrestacao>
+          </locPrest>
+          <cServ>
+            <cTribNac>070202</cTribNac>
+            <cTribMun>015</cTribMun>
+            <cNBS>101021100</cNBS>
+            <cIntContrib>OBRA2026A</cIntContrib>
+            <cAtvSN>12</cAtvSN>
+            <xDescServ>Reforma do pavilhão de exposições, com fornecimento de materiais, conforme contrato 58/2026.</xDescServ>
+          </cServ>
+          <comExt>
+            <mdPrestacao>2</mdPrestacao>
+            <vincPrest>0</vincPrest>
+            <tpMoeda>220</tpMoeda>
+            <nFatura>20260058</nFatura>
+            <vFatura>2000.00</vFatura>
+            <mecAFComexP>01</mecAFComexP>
+            <mecAFComexT>01</mecAFComexT>
+            <movTempBens>2</movTempBens>
+            <nDUIMP>26BR00001234567</nDUIMP>
+            <nDUE>26BR0007654321</nDUE>
+            <mdic>1</mdic>
+            <nContCambio>4500098</nContCambio>
+          </comExt>
+          <obra>
+            <inscImobFisc>IMOB-0042-7</inscImobFisc>
+            <cObra>900000000175</cObra>
+          </obra>
+          <atvEvento>
+            <xNome>Feira Fictícia de Construção</xNome>
+            <dtIni>2026-12-14</dtIni>
+            <dtFim>2026-12-18</dtFim>
+            <cMun>3304557</cMun>
+            <idAtvEvt>EVT-2026-031</idAtvEvt>
+          </atvEvento>
+          <infoCompl>
+            <idDocTec>ART-2026-5501</idDocTec>
+            <docRef>Contrato 58/2026</docRef>
+            <xPed>PED-7710</xPed>
+            <gItemPed>
+              <xItemPed>10</xItemPed>
+              <xItemPed>20</xItemPed>
+            </gItemPed>
+            <xInfComp>Medição única da obra, aceita em 08/12/2026.</xInfComp>
+          </infoCompl>
+        </serv>
+        <valores>
+          <vServPrest>
+            <vReceb>9800.00</vReceb>
+            <vServ>10000.00</vServ>
+          </vServPrest>
+          <vDescCondIncond>
+            <vDescIncond>500.00</vDescIncond>
+            <vDescCond>200.00</vDescCond>
+          </vDescCondIncond>
+          <vAjusteBC>
+            <vAjusteBCISSQN>300.00</vAjusteBCISSQN>
+            <documentos>
+              <docAjusteBC>
+                <tpAjusteBC>2</tpAjusteBC>
+                <vTotDoc>900.00</vTotDoc>
+                <vAjusteAplic>700.00</vAjusteAplic>
+                <dtEmiDoc>2026-11-20</dtEmiDoc>
+                <dtCompDoc>2026-11-20</dtCompDoc>
+                <dFeNacional>
+                  <tipoChaveDFe>2</tipoChaveDFe>
+                  <chaveDFe>35261111222333000181550010000043101208173640</chaveDFe>
+                </dFeNacional>
+                <fornec>
+                  <CNPJ>11222333000181</CNPJ>
+                  <xNome>MATERIAIS FICTICIOS LTDA</xNome>
+                </fornec>
+              </docAjusteBC>
+              <docAjusteBC>
+                <tpAjusteBC>199</tpAjusteBC>
+                <xTpAjusteBC>Reembolso de taxa de vistoria.</xTpAjusteBC>
+                <vTotDoc>400.00</vTotDoc>
+                <vAjusteAplic>400.00</vAjusteAplic>
+                <docFiscalOutro>
+                  <cMunDocFiscal>3509502</cMunDocFiscal>
+                  <nDocFiscal>8841</nDocFiscal>
+                  <xDocFiscal>Nota municipal de vistoria.</xDocFiscal>
+                </docFiscalOutro>
+              </docAjusteBC>
+              <docAjusteBC>
+                <tpAjusteBC>99</tpAjusteBC>
+                <xTpAjusteBC>Descarte de entulho.</xTpAjusteBC>
+                <vTotDoc>100.00</vTotDoc>
+                <vAjusteAplic>100.00</vAjusteAplic>
+                <docOutro>
+                  <nDoc>REC-309</nDoc>
+                  <xDoc>Recibo de descarte.</xDoc>
+                </docOutro>
+              </docAjusteBC>
+            </documentos>
+            <vAjusteBCIBSCBSComExt>-100.00</vAjusteBCIBSCBSComExt>
+          </vAjusteBC>
+          <trib>
+            <tribMun>
+              <tribISSQN>1</tribISSQN>
+              <cPaisResult>US</cPaisResult>
+              <tpImunidade>1</tpImunidade>
+              <exigSusp>
+                <tpSusp>1</tpSusp>
+                <nProcesso>000000050012026826011400000001</nProcesso>
+              </exigSusp>
+              <BM>
+                <nBM>35095020400001</nBM>
+                <pRedBCBM>10.00</pRedBCBM>
+              </BM>
+              <tpRetISSQN>2</tpRetISSQN>
+              <pAliq>5.00</pAliq>
+            </tribMun>
+            <tribFed>
+              <piscofins>
+                <CST>01</CST>
+                <vBCPisCofins>9500.00</vBCPisCofins>
+                <pAliqPis>0.65</pAliqPis>
+                <pAliqCofins>3.00</pAliqCofins>
+                <vPis>61.75</vPis>
+                <vCofins>285.00</vCofins>
+                <tpRetPisCofins>8</tpRetPisCofins>
+              </piscofins>
+              <vRetCP>1045.00</vRetCP>
+              <vRetIRRF>142.50</vRetIRRF>
+              <vRetCSLL>95.00</vRetCSLL>
+            </tribFed>
+            <totTrib>
+              <vTotTrib>
+                <vTotTribFed>1345.60</vTotTribFed>
+                <vTotTribEst>4.98</vTotTribEst>
+                <vTotTribMun>368.29</vTotTribMun>
+              </vTotTrib>
+            </totTrib>
+          </trib>
+        </valores>
+        <IBSCBS>
+          <indFinal>0</indFinal>
+          <cIndOp>020201</cIndOp>
+          <gRefNFSe>
+            <refNFSe>42054072298765432000198000000000110126110001222809</refNFSe>
+            <refNFSe>42054072298765432000198000000000110226110001259145</refNFSe>
+          </gRefNFSe>
+          <imovel>
+            <cMun>3509502</cMun>
+            <gUnidImob>
+              <inscImobFisc>IMOB-0058-3</inscImobFisc>
+              <cCIB>FICT0058</cCIB>
+            </gUnidImob>
+          </imovel>
+          <valores>
+            <trib>
+              <CST>200</CST>
+              <cClassTrib>200052</cClassTrib>
+              <gIBSCBS/>
+            </trib>
+          </valores>
+        </IBSCBS>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+    <SignedInfo>
+      <CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+      <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+      <Reference URI="#NFS42054072298765432000198000000000120726120001273510">
+        <Transforms>
+          <Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+          <Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+        </Transforms>
+        <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+        <DigestValue>LOp05mplzh7PTUsB1pMIJ1/eQOw=</DigestValue>
+      </Reference>
+    </SignedInfo>
+    <SignatureValue>YXNzaW5hdHVyYSBmaWN0aWNpYSwgc2VtIHZhbG9y</SignatureValue>
+    <KeyInfo>
+      <X509Data>
+        <X509Certificate>Y2VydGlmaWNhZG8gZmljdGljaW8sIHNlbSB2YWxvcg==</X509Certificate>
+      </X509Data>
+    </KeyInfo>
+  </Signature>
+</NFSe>

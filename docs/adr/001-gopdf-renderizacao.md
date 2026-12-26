@@ -24,5 +24,5 @@ Características determinantes para a escolha:
 ## Consequências
 
 - O leiaute é construído com coordenadas absolutas (`cmToPt`); qualquer alteração de seção deve manter a coerência das posições verticais documentadas em `docs/layout-guidelines.md`.
-- Fontes TrueType devem estar disponíveis nos caminhos configurados em `NewDanfseRenderer`. A ausência dos arquivos causa erro em tempo de execução em `Render`.
-- Testes que validam o PDF verificam apenas os primeiros bytes (`%PDF-`) e o tamanho mínimo do arquivo; o conteúdo visual é auditado manualmente.
+- As fontes TrueType (`fonts/LiberationSans-Regular.ttf` e `fonts/LiberationSans-Bold.ttf`) vão embutidas no binário por `//go:embed`. Não há caminho a configurar nem arquivo que possa faltar em tempo de execução.
+- Os testes leem o PDF gerado com o Poppler (`pdftotext`, `pdftohtml`, `pdfimages` e `pdftoppm`) e conferem texto, posição, fonte, tamanho, cor e o conteúdo do QR Code. A comparação com o modelo oficial da NT é feita a olho.

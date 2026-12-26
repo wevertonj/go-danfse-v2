@@ -25,7 +25,7 @@ func main() {
 	}
 
 	fmt.Println("Saving preview.pdf...")
-	err = os.WriteFile("preview.pdf", pdfBytes, 0644)
+	err = os.WriteFile("preview.pdf", pdfBytes, 0o600)
 	if err != nil {
 		log.Fatalf("Failed to write preview.pdf: %v", err)
 	}

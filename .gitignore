@@ -1,0 +1,19 @@
+# Generated documents (examples/basic writes /preview.pdf)
+*.[pP][dD][fF]
+/preview.pdf
+
+# Customer documents, wherever they are saved (only the fixtures are tracked)
+*.[xX][mM][lL]
+!/testdata/*.xml
+
+# Certificates and keys
+*.[pP][fF][xX]
+*.[pP]12
+*.[pP][eE][mM]
+*.[kK][eE][yY]
+*.[cC][eE][rR]
+*.[cC][rR][tT]
+*.[jJ][kK][sS]
+
+# Environment
+.env*

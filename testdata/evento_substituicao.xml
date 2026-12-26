@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<evento xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">
+  <infEvento Id="EVT355030826048BJSEBRKWX5Z541700000000000459123847291105102001">
+    <verAplic>EmissorWeb_1.6.0.0</verAplic>
+    <ambGer>2</ambGer>
+    <nSeqEvento>1</nSeqEvento>
+    <dhProc>2026-05-02T11:20:00-03:00</dhProc>
+    <nDFSe>99827366</nDFSe>
+    <pedRegEvento versao="1.01">
+      <infPedReg Id="PRE355030826048BJSEBRKWX5Z541700000000000459123847291105102001">
+        <tpAmb>1</tpAmb>
+        <verAplic>EmissorWeb_1.6.0.0</verAplic>
+        <dhEvento>2026-05-02T11:19:10-03:00</dhEvento>
+        <CNPJAutor>08BJSEBRKWX5Z54</CNPJAutor>
+        <chNFSe>355030826048BJSEBRKWX5Z541700000000000459123847291</chNFSe>
+        <e105102>
+          <xDesc>Cancelamento de NFS-e por Substituicao</xDesc>
+          <cMotivo>1</cMotivo>
+          <xMotivo>Desenquadramento de NFS-e do Simples Nacional</xMotivo>
+          <chSubstituta>355030826048BJSEBRKWX5Z541700000000000459124847292</chSubstituta>
+        </e105102>
+      </infPedReg>
+    </pedRegEvento>
+  </infEvento>
+</evento>
