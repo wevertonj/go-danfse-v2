@@ -2,7 +2,7 @@
 set -euo pipefail
 
 readonly GOVULNCHECK="golang.org/x/vuln/cmd/govulncheck@v1.11.0"
-readonly VERSION_PATTERN='^v0\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+readonly VERSION_PATTERN='^v[01]\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 # Paths Go reads: sources and module files outside the directories it skips (names that
 # start with . or _), whatever is under the input directories, and nested repositories,
 # which git lists only as "name/".
@@ -10,7 +10,7 @@ readonly GO_INPUT_PATTERN='^([^._/][^/]*/)*((testdata|fonts|assets|vendor)(/.*)?
 
 usage() {
   cat <<'EOF'
-Uso: scripts/release.sh [--dry-run] [--push] v0.x.y
+Uso: scripts/release.sh [--dry-run] [--push] v1.x.y
 
 Confere o repositório, roda os testes e a busca de vulnerabilidades e, só então,
 cria a tag anotada da versão. Rode na raiz do repositório, na branch main.
@@ -43,12 +43,9 @@ check_version_format() {
     return
   fi
   if [[ "$version" =~ ^v([2-9]|[1-9][0-9]+)\. ]]; then
-    fail "versão $version recusada: o caminho do módulo não termina em /v2 e, assim, o Go só aceita tags v0 e v1. Este projeto usa v0: informe v0.x.y."
+    fail "versão $version recusada: o caminho do módulo não termina em /v2 e, assim, o Go só aceita tags v0 e v1. Informe v1.x.y."
   fi
-  if [[ "$version" =~ ^v1\. ]]; then
-    fail "versão $version recusada: este projeto ainda publica só em v0. Informe v0.x.y."
-  fi
-  fail "versão '$version' fora do formato v0.x.y: são três números, sem zero à esquerda e sem sufixo. Exemplo: v0.2.0."
+  fail "versão '$version' fora do formato v1.x.y: são três números, sem zero à esquerda e sem sufixo. Exemplo: v1.0.0."
 }
 
 check_repository_root() {
@@ -281,7 +278,7 @@ main() {
         ;;
     esac
   done
-  [[ -n "$version" ]] || usage_error "falta a versão, no formato v0.x.y."
+  [[ -n "$version" ]] || usage_error "falta a versão, no formato v1.x.y."
 
   check_version_format "$version"
   command -v git >/dev/null || fail "não achei o comando git. Instale-o e rode de novo."
