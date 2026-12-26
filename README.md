@@ -22,7 +22,7 @@ Este pacote efetua a montagem visual da nota sem depender de motores baseados em
 
 * **Sem CGO/Binários externos:** Geração via `gopdf`, dispensando instalação de `wkhtmltopdf` ou ferramentas baseadas no Chrome/Puppeteer.
 * **Containers menores:** Adequado para imagens Docker baseadas em *scratch* ou ambientes serverless.
-* **Layout aderente à norma:** Mantém fontes, margens, espessuras e posicionamento exigidos pela legislação.
+* **Layout aderente à norma:** Segue as margens, as espessuras, os tamanhos de letra e as posições da NT 008. A fonte é a Liberation Sans, no lugar da Arial e da Microsoft Sans Serif que a NT pede.
 * **Stateless:** A entrada (XML) e a saída (PDF) são manipuladas em `[]byte`.
 
 ## 📦 Instalação
@@ -83,7 +83,7 @@ O PDF gerado não prova que a nota é autêntica. Antes de chamar `Render`, quem
 | Autenticidade e registro dos eventos | O pedido sozinho (raiz `pedRegEvento`) é recusado, mas a marca d'água sai com base só no conteúdo do `evento` recebido, sem conferir se ele foi registrado |
 | Validade contra o XSD | Só são recusados os casos listados em [docs/api.md](docs/api.md#recusas) |
 | Dígito verificador da chave de acesso | Só o formato da chave é conferido |
-| Coerência dos valores | Base, alíquota, retenções e total são impressos como vieram, sem conferir se fecham |
+| Coerência dos valores | Base, alíquota, retenções e total são impressos como vieram, sem conferir se fecham; as somas que o XML não traz prontas usam os valores recebidos |
 
 ## 🚧 Limites e recusas
 
@@ -127,7 +127,7 @@ Dois recursos de terceiros vão embutidos no binário de quem usa a biblioteca:
 
 | Recurso | Origem | Condição de uso |
 |---|---|---|
-| `fonts/LiberationSans-*.ttf` | [Liberation Fonts 2.1.5](https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5), os arquivos do pacote `fonts-liberation` 2.1.5-3 | SIL Open Font License 1.1, em [`fonts/LICENSE`](fonts/LICENSE); inclua esse aviso ao distribuir o seu programa |
+| `fonts/LiberationSans-*.ttf` | [Liberation Fonts 2.1.5](https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5), os arquivos do pacote `fonts-liberation` 2.1.5-3 do Debian e do Ubuntu | SIL Open Font License 1.1, em [`fonts/LICENSE`](fonts/LICENSE); inclua esse aviso ao distribuir o seu programa |
 | `assets/logo-nfse.png` | [Logos da NFS-e](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/logos-da-nfs-e), no portal nacional: a versão horizontal, sem alteração, que o item 2.4.3 da NT 008 manda usar no cabeçalho | marca oficial da NFS-e, fora da licença deste projeto; serve só para identificar o DANFSe |
 
 ## 🛡️ Segurança

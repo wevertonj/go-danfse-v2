@@ -29,6 +29,6 @@ A troca traria código novo sem corrigir defeito conhecido, e a cópia passaria 
 
 - Não se espera correção do projeto original. O `govulncheck` roda em `scripts/release.sh` antes de cada tag, e vulnerabilidade alcançável impede a versão.
 - Falha ao gerar o QR Code recusa o documento: `Render` devolve erro, nunca um DANFSe sem o código.
-- A dependência só aparece em `block_header.go`, então trocá-la muda um arquivo.
+- No código da biblioteca, a dependência só aparece em `block_header.go`. Trocá-la muda esse arquivo, o teste `key_test.go`, o `go.mod` e o `go.sum`.
 
 A decisão se reabre se surgir uma vulnerabilidade alcançável, se uma versão nova do Go deixar de compilar o pacote ou se a NT mudar o conteúdo do QR Code.

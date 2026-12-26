@@ -186,8 +186,8 @@ Descrições de domínio, em `domains.go`. Código fora do domínio volta como v
 
 | Funções | Uso no PDF hoje |
 |---|---|
-| `formatTpEmit`, `formatCStat`, `formatFinNFSe`, `formatOpSimpNac`, `formatRegApTribSN`, `formatRegApIBSCBSSN`, `formatCAtvSN`, `formatTribISSQN`, `formatRegEspTrib`, `formatTpImunidade`, `formatTpSusp`, `formatTpBM`, `formatTpRetISSQN`, `formatTpRetPisCofins`, `formatAmbGer`, `formatTpAmb`, `formatCNaoNIF` | chamadas pelo desenho |
-| `formatTpNFSeDebito`, `formatTpNFSeCredito`, `formatTpCobranca`, `formatTpDesconto` | ainda não chamadas |
+| `formatTpEmit`, `formatCStat`, `formatFinNFSe`, `formatOpSimpNac`, `formatRegApTribSN`, `formatRegApIBSCBSSN`, `formatCAtvSN`, `formatTribISSQN`, `formatRegEspTrib`, `formatTpImunidade`, `formatTpSusp`, `formatTpBM`, `formatTpRetISSQN`, `formatTpRetPisCofins`, `formatAmbGer`, `formatTpAmb`, `formatCNaoNIF`, `formatTpCobranca`, `formatTpDesconto` | chamadas pelo desenho |
+| `formatTpNFSeDebito`, `formatTpNFSeCredito` | ainda não chamadas |
 
 ### 4. Tabela IBGE (`ibge.go`)
 
@@ -223,7 +223,7 @@ Versão mínima do Go: 1.26.0 (`go.mod`).
 2. Escrever o código até ele passar.
 3. Rodar `go test ./...` com `poppler-utils` instalado: sem ele, os testes que leem o PDF falham em vez de pular (ver [runbook.md](runbook.md#3-rodar-os-testes)).
 
-São do pacote `danfse_test` os testes `abuse_test.go`, `block_federal_test.go`, `block_header_test.go`, `block_ibscbs_test.go`, `block_identification_test.go`, `block_issqn_test.go`, `block_parties_test.go`, `block_service_test.go`, `block_simples_test.go`, `block_totals_test.go`, `complementary_test.go`, `danfse_renderer_test.go`, `helpers_test.go`, `layout_draw_test.go`, `parser_test.go`, `party_test.go`, `place_test.go` e `render_v21_test.go`; os demais da raiz são do pacote `danfse`. `export_test.go` expõe aos externos `RenderChanged` e `ComposeInfo`. As fixtures ficam em `testdata/` e são sempre fictícias.
+São do pacote `danfse_test` os testes `abuse_test.go`, `block_condominium_test.go`, `block_federal_test.go`, `block_goods_test.go`, `block_header_test.go`, `block_ibscbs_test.go`, `block_identification_test.go`, `block_issqn_test.go`, `block_operation_test.go`, `block_parties_test.go`, `block_property_test.go`, `block_service_test.go`, `block_simples_test.go`, `block_totals_test.go`, `complementary_test.go`, `danfse_renderer_test.go`, `helpers_test.go`, `layout_draw_test.go`, `layout_special_draw_test.go`, `parser_test.go`, `party_test.go`, `place_test.go`, `render_special_test.go` e `render_v21_test.go`; os demais da raiz são do pacote `danfse`. `export_test.go` expõe aos externos `RenderChanged` e `ComposeInfo`. As fixtures ficam em `testdata/` e são sempre fictícias.
 
 | Arquivo | Cobre |
 |---|---|

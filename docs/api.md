@@ -20,7 +20,7 @@ Recebe o XML bruto de uma NFS-e, mais os documentos de evento vinculados a ela, 
 
 | Nome | Tipo | Descrição |
 |---|---|---|
-| `xmlData` | `[]byte` | Conteúdo completo do arquivo XML da NFS-e no padrão SPED NFS-e v1.01 |
+| `xmlData` | `[]byte` | Conteúdo completo do arquivo XML da NFS-e no padrão SPED NFS-e v1.02; os nomes e as posições anteriores aceitos estão em [architecture.md](architecture.md#nomes-e-posições-anteriores) |
 | `eventos` | `...[]byte` | XMLs dos eventos registrados da nota (raiz `<evento>`), um documento por argumento. O pedido sozinho (raiz `<pedRegEvento>`) é recusado. Opcional; argumento vazio ou `nil` é erro |
 
 **Retorno:**
@@ -229,7 +229,7 @@ Quem chama é responsável por conferir, antes de `Render`:
 | Autenticidade e registro dos eventos | a raiz `evento` não prova o registro: a biblioteca não confere se o evento foi registrado nem se é autêntico, e carimba com base só no conteúdo do XML |
 | Validade contra o XSD | campo obrigatório ausente sai como `-` e elemento desconhecido na nota é ignorado; só se recusa o que está em [Recusas](#recusas) |
 | Dígito verificador da chave | só se conferem o tamanho e os caracteres de cada posição |
-| Coerência dos valores | base, alíquota, tributo, retenções e total líquido são impressos como vieram |
+| Coerência dos valores | base, alíquota, tributo, retenções e total líquido são impressos como vieram, sem conferir se fecham; as somas que o XML não traz prontas (contribuições retidas, ajustes da base e total de IBS/CBS) são feitas com os valores recebidos |
 
 ---
 
@@ -265,7 +265,7 @@ Para a hierarquia completa das structs, consulte [docs/architecture.md](architec
 |---|---|
 | 1.26+ | Sim (versão mínima exigida pelo `go.mod`) |
 
-O módulo segue o padrão SPED NFS-e **NT 008/2026** (publicada em 05/05/2026). Dos leiautes anteriores, são lidos os nomes e as posições listados em [docs/architecture.md](architecture.md#nomes-e-posições-anteriores), com teste para cada um; o que não está na lista pode não ser lido.
+O módulo segue a **NT 008/2026, versão 1.03.01** (15/12/2026), e o leiaute v1.02 da NFS-e. Dos leiautes anteriores, são lidos os nomes e as posições listados em [docs/architecture.md](architecture.md#nomes-e-posições-anteriores), com teste para cada um; o que não está na lista pode não ser lido.
 
 ---
 

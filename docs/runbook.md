@@ -98,7 +98,7 @@ O arquivo `preview.pdf` é gerado no diretório de trabalho. Abra-o em qualquer 
 2. Adicione o campo na struct correspondente em `model.go`, `model_dps.go`, `model_ibscbs.go` ou `model_special.go`, com a tag XML correta
 3. Adicione a renderização do campo no arquivo do bloco (`block_*.go`, ver [architecture.md](architecture.md#3-renderer-danfse_renderergo)), com `fitCell`, seguindo as posições definidas em `docs/layout-guidelines.md`
 4. Se o campo puder repetir no leiaute, inclua-o em `isRepeatable` (`xmlguard.go`); sem isso, a segunda ocorrência é recusada
-5. Adicione ou atualize o caso de teste em `parser_test.go` ou `danfse_renderer_test.go`
+5. Adicione ou atualize o caso de teste: a leitura em `parser_test.go` ou `model_*_test.go`, o desenho no `block_*_test.go` do bloco
 6. Se a mudança alterar o fluxo de execução ou a dependência entre componentes, atualize `docs/architecture.md`
 
 ---
@@ -119,7 +119,7 @@ scripts/release.sh --push v0.x.y      # confere, cria a tag e a envia
 | Código | `go mod verify`, `gofmt`, `go vet`, `go test` e `govulncheck` |
 | Tag | anotada, no commit testado; sem `--push`, fica só no repositório local |
 
-Qualquer recusa diz a causa e o que fazer, e nenhuma tag é criada. Pré-requisitos: rede, `poppler-utils` e `user.name` e `user.email` no git.
+Qualquer recusa diz a causa e o que fazer, e nenhuma tag é criada. Se só o envio falhar, a tag fica no repositório local, e a mensagem diz como reenviá-la ou apagá-la. Pré-requisitos: rede, `poppler-utils` e `user.name` e `user.email` no git.
 
 O CI (`.github/workflows/ci.yml`) roda no pull request para a `main` só `gofmt`, `go vet` e `go build`. Os testes não rodam lá: quem os exige é o script de release. O Dependabot abre pull requests semanais para os módulos Go e para as ações do CI, estas fixadas por SHA.
 
