@@ -55,7 +55,7 @@ O Especial não imprime o município do emitente, o ambiente gerador, a inscriç
 
 #### Eventos e marca d'água
 
-A NT 008/2026 v1.02 (item 2.5) manda carimbar `CANCELADA` ou `SUBSTITUÍDA` na diagonal do DANFSe. Essa situação **não está no XML da NFS-e**: o `cStat` de `infNFSe` descreve a emissão (`100` gerada, `102` decisão judicial/administrativa, `103` avulsa, `107` MEI) e não muda depois que a nota é gerada. Cancelamento e substituição são documentos de evento à parte — daí o parâmetro variádico.
+A NT 008/2026 v1.03.01 (item 2.5) manda carimbar `CANCELADA` ou `SUBSTITUÍDA` na diagonal do DANFSe. Essa situação **não está no XML da NFS-e**: o `cStat` de `infNFSe` descreve a emissão (`100` gerada, `102` decisão judicial/administrativa, `103` avulsa, `107` MEI) e não muda depois que a nota é gerada. Cancelamento e substituição são documentos de evento à parte — daí o parâmetro variádico.
 
 | Evento | Elemento em `infPedReg` | Marca d'água |
 |---|---|---|
@@ -133,7 +133,7 @@ Desserializa o XML da NFS-e na struct tipada `NFSe`. Útil quando o consumidor p
 
 ## Recusas
 
-`ParseXML` aplica as recusas de estrutura. `Render` confere, nesta ordem, a estrutura da nota, o conteúdo da nota e, por fim, cada evento (estrutura e conteúdo de um antes de passar ao seguinte). A UF do emitente é a exceção: só é conferida durante o desenho, depois de todos os eventos, e só quando o cabeçalho mostra o município, o que não acontece com `cTribNac` começado por 99. O primeiro problema encontrado encerra a chamada, com uma mensagem por causa: o campo, o motivo e o que fazer. O erro de `Render` começa com `pdf: `. Valor recebido aparece na mensagem entre aspas simples, sem caracteres invisíveis e com no máximo 40 caracteres.
+`ParseXML` aplica as recusas de estrutura. `Render` confere, nesta ordem, a estrutura da nota, o conteúdo da nota e, por fim, os eventos: primeiro a quantidade deles, depois cada um (estrutura e conteúdo de um antes de passar ao seguinte). A UF do emitente é a exceção: só é conferida durante o desenho, depois de todos os eventos, e só quando o cabeçalho mostra o município, o que não acontece com `cTribNac` começado por 99. O primeiro problema encontrado encerra a chamada, com uma mensagem por causa: o campo, o motivo e o que fazer. O erro de `Render` começa com `pdf: `. Valor recebido aparece na mensagem entre aspas simples, sem caracteres invisíveis e com no máximo 40 caracteres.
 
 ### Estrutura e limites (`ParseXML` e `Render`)
 

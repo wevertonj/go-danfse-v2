@@ -3,9 +3,9 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/wevertonj/go-danfse-v2.svg)](https://pkg.go.dev/github.com/wevertonj/go-danfse-v2)
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
 
-Gerador em Go para o Documento Auxiliar da Nota Fiscal de Serviço Eletrônica (DANFSe) no **Padrão Nacional (v2.0)**. 
+Gerador em Go para o Documento Auxiliar da Nota Fiscal de Serviço Eletrônica (DANFSe) no padrão nacional: **DANFSe v2.1** e **DANFSe Especial v1.0**.
 
-Implementação baseada nas diretrizes de layout da **Nota Técnica Nº 008 – Versão 1.0 (Maio de 2026)**.
+O layout segue a **Nota Técnica nº 008, versão 1.03.01**, e a leitura do XML segue o leiaute v1.02 da NFS-e.
 
 ## ⚠️ Status do Projeto
 
@@ -14,7 +14,7 @@ Implementação baseada nas diretrizes de layout da **Nota Técnica Nº 008 – 
 
 ## 💡 Motivação
 
-O serviço público deixará de fornecer o PDF da NFS-e via API a partir de **1º de julho de 2026**. O desenho e geração do DANFSe passam a ser de responsabilidade do emissor.
+A API oficial que gerava o PDF da NFS-e foi suspensa em **3 de agosto de 2026** (NT 008, item 1). Desde então, o DANFSe é gerado pelo software de quem emite a nota.
 
 Este pacote efetua a montagem visual da nota sem depender de motores baseados em HTML, gerando o arquivo com coordenadas usando `gopdf`.
 

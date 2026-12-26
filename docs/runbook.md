@@ -35,7 +35,8 @@ As fontes são embutidas no binário via `//go:embed` a partir dos arquivos `fon
 
 1. Substitua os arquivos `.ttf` em `fonts/`
 2. Recompile a biblioteca
-3. Execute os testes para confirmar que o PDF continua sendo gerado corretamente:
+3. Atualize `fonts/LICENSE` e a origem no `README.md` com a licença e a versão da nova fonte
+4. Execute os testes para confirmar que o PDF continua sendo gerado corretamente:
 
 ```bash
 go test ./...
@@ -93,7 +94,7 @@ O arquivo `preview.pdf` é gerado no diretório de trabalho. Abra-o em qualquer 
 
 ## 5. Adicionar suporte a um novo campo da NFS-e
 
-1. Identifique o campo no schema SPED NFS-e v1.01 (namespace `http://www.sped.fazenda.gov.br/nfse`)
+1. Identifique o campo no schema SPED NFS-e v1.02 (namespace `http://www.sped.fazenda.gov.br/nfse`)
 2. Adicione o campo na struct correspondente em `model.go`, `model_dps.go`, `model_ibscbs.go` ou `model_special.go`, com a tag XML correta
 3. Adicione a renderização do campo no arquivo do bloco (`block_*.go`, ver [architecture.md](architecture.md#3-renderer-danfse_renderergo)), com `fitCell`, seguindo as posições definidas em `docs/layout-guidelines.md`
 4. Se o campo puder repetir no leiaute, inclua-o em `isRepeatable` (`xmlguard.go`); sem isso, a segunda ocorrência é recusada
@@ -104,12 +105,23 @@ O arquivo `preview.pdf` é gerado no diretório de trabalho. Abra-o em qualquer 
 
 ## 6. Publicar nova versão do módulo
 
+A versão tem o formato `v0.x.y` e sai da `main`, por `scripts/release.sh`. O caminho do módulo não termina em `/v2`, então o Go não aceita tag `v2`.
+
 ```bash
-git tag v2.x.y
-git push origin v2.x.y
+git switch main && git pull --ff-only
+scripts/release.sh --dry-run v0.x.y   # só confere
+scripts/release.sh --push v0.x.y      # confere, cria a tag e a envia
 ```
 
-Não há pipeline de CI configurado neste repositório. A validação é feita localmente com `go test ./...` antes do tag.
+| Etapa | O que o script confere |
+|---|---|
+| Repositório | versão, raiz, branch `main`, árvore limpa, tag livre aqui e no `origin`, `main` igual à do `origin`, versão maior que a última |
+| Código | `go mod verify`, `gofmt`, `go vet`, `go test` e `govulncheck` |
+| Tag | anotada, no commit testado; sem `--push`, fica só no repositório local |
+
+Qualquer recusa diz a causa e o que fazer, e nenhuma tag é criada. Pré-requisitos: rede, `poppler-utils` e `user.name` e `user.email` no git.
+
+O CI (`.github/workflows/ci.yml`) roda no pull request para a `main` só `gofmt`, `go vet` e `go build`. Os testes não rodam lá: quem os exige é o script de release. O Dependabot abre pull requests semanais para os módulos Go e para as ações do CI, estas fixadas por SHA.
 
 ---
 
@@ -118,6 +130,8 @@ Não há pipeline de CI configurado neste repositório. A validação é feita l
 | Vetor | Regra |
 |---|---|
 | Dado de cliente no repositório | XML, PDF e certificado reais nunca são commitados; fixture e entrada de fuzz são fictícias |
+| Dependência vulnerável | `govulncheck` antes de cada tag; Dependabot semanal |
+| Tag de código não testado | a tag só sai de `scripts/release.sh`, no mesmo commit que passou nos testes |
 | Tabela IBGE adulterada ou incompleta | conferir `git diff ibge.go` antes de commitar |
 
 ---
