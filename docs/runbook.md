@@ -105,12 +105,12 @@ O arquivo `preview.pdf` é gerado no diretório de trabalho. Abra-o em qualquer 
 
 ## 6. Publicar nova versão do módulo
 
-A versão tem o formato `v0.x.y` e sai da `main`, por `scripts/release.sh`. O caminho do módulo não termina em `/v2`, então o Go não aceita tag `v2`.
+A versão tem o formato `v1.x.y` e sai da `main`, por `scripts/release.sh`. O caminho do módulo não termina em `/v2`, então o Go não aceita tag `v2`: mudança que quebra a API pública exige antes trocar o caminho do módulo.
 
 ```bash
 git switch main && git pull --ff-only
-scripts/release.sh --dry-run v0.x.y   # só confere
-scripts/release.sh --push v0.x.y      # confere, cria a tag e a envia
+scripts/release.sh --dry-run v1.x.y   # só confere
+scripts/release.sh --push v1.x.y      # confere, cria a tag e a envia
 ```
 
 | Etapa | O que o script confere |

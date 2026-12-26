@@ -8,7 +8,7 @@ Não abra issue nem pull request público antes da correção.
 
 | Informe | Exemplo |
 |---|---|
-| Versão da biblioteca e do Go | `v0.1.0`, `go1.26` |
+| Versão da biblioteca e do Go | `v1.0.0`, `go1.26` |
 | Função chamada | `Render` ou `ParseXML` |
 | O que acontece | travamento, consumo de memória, dado errado no PDF |
 | Como reproduzir | o menor XML possível, com dados fictícios |
