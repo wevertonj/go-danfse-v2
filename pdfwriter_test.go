@@ -79,7 +79,6 @@ func TestPageWriter_NothingDrawnAfterError(t *testing.T) {
 		"Image":                      func(p *pageWriter) { p.Image(embeddedLogo, 10, 10, 50, 50) },
 		"Line":                       func(p *pageWriter) { p.Line(1, 2, 3, 4) },
 		"MeasureTextWidth":           func(p *pageWriter) { assert.Zero(t, p.MeasureTextWidth("XYZ")) },
-		"MultiCell":                  func(p *pageWriter) { p.MultiCell(50, 50, "XYZ") },
 		"RectFromUpperLeftWithStyle": func(p *pageWriter) { p.RectFromUpperLeftWithStyle(1, 2, 3, 4, "F") },
 		"Rotate":                     func(p *pageWriter) { p.Rotate(45, 10, 10) },
 		"RotateReset":                func(p *pageWriter) { p.RotateReset() },
@@ -91,7 +90,6 @@ func TestPageWriter_NothingDrawnAfterError(t *testing.T) {
 		"SetX":                       func(p *pageWriter) { p.SetX(99) },
 		"SetXY":                      func(p *pageWriter) { p.SetXY(99, 99) },
 		"SetY":                       func(p *pageWriter) { p.SetY(99) },
-		"SplitText":                  func(p *pageWriter) { assert.Empty(t, p.SplitText("XYZ", 50)) },
 	}
 	// The probe goes straight to gopdf: it shows a color, font or position that
 	// changed without drawing.
@@ -246,23 +244,14 @@ func TestFit_MeasuringFailure(t *testing.T) {
 		for _, width := range []float64{cmToPt(20.00), 0} {
 			for _, long := range []string{"short", text} {
 				assert.Empty(t, truncText(pdf, long, width))
-				assert.Equal(t, ellipsis, limitLines(pdf, long, width, 4))
+				assert.Equal(t, []string{ellipsis}, limitLines(pdf, long, width, 4))
+				assert.Equal(t, 1, countLines(pdf, long, width))
 			}
 		}
-		assert.Empty(t, pdf.SplitText(text, 0))
 		fitCell(pdf, 0, text)
 
 		assert.Less(t, time.Since(start), time.Second)
 		assert.ErrorIs(t, pdf.err, assert.AnError)
-	})
-}
-
-func TestSplitText_Empty(t *testing.T) {
-	t.Run("should not take an absent description for a failure (C30)", func(t *testing.T) {
-		pdf := newMeasurePdf(t, 7)
-
-		assert.Empty(t, pdf.SplitText("", 50))
-		assert.NoError(t, pdf.err)
 	})
 }
 
@@ -318,9 +307,13 @@ func TestMissingGlyph(t *testing.T) {
 
 		got := limitLines(pdf, strings.Repeat("服务", 500), width, maxLines)
 
-		assert.True(t, strings.HasSuffix(got, ellipsis))
-		assert.Equal(t, maxLines, drawnLines(t, pdf, got, width))
-		assert.Len(t, pdf.SplitText(got, width), maxLines)
+		require.Len(t, got, maxLines)
+		perLine := int(width / measure(t, pdf, box))
+		for _, line := range got[:maxLines-1] {
+			assert.Equal(t, perLine, utf8.RuneCountInString(line))
+		}
+		assert.True(t, strings.HasSuffix(got[maxLines-1], ellipsis))
+		assert.LessOrEqual(t, measure(t, pdf, got[maxLines-1]), width)
 	})
 
 	t.Run("should print the substitute in the document, inside the column (C31)", func(t *testing.T) {

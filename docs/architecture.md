@@ -164,7 +164,7 @@ Apoio ao desenho:
 | `layout.go` | posições da página, sem PDF: blocos e linhas do modelo (`standardSheet`), o que sai quando falta dado e o que se cede quando falta espaço (`arrange`) |
 | `layout_special.go` | posições do DANFSe Especial (`specialSheet`) e quantos registros cada lista mostra |
 | `pdfwriter.go` | `pageWriter`, único acesso ao `gopdf`: guarda o primeiro erro com o nome da parte desenhada, ignora as chamadas seguintes e troca por `□` o caractere que a fonte não tem |
-| `fit.go` | corte por largura ou por linhas, com reticências (`fitCell`, `truncText`, `limitLines`), corte do nome e, no exterior, da região em campo de lugar (`place`), sem perder UF nem país, e traço do campo ausente (`ouTraco`) |
+| `fit.go` | corte por largura, com reticências (`fitCell`, `truncText`), quebra entre palavras com teto de linhas e a contagem delas (`limitLines`, `countLines`), corte do nome e, no exterior, da região em campo de lugar (`place`), sem perder UF nem país, e traço do campo ausente (`ouTraco`) |
 | `complementary.go` | itens das informações complementares, na ordem da NT, e linha dos totais aproximados dos tributos; o corte começa pelo texto do emitente |
 | `format.go` | formatação de documentos, CEP, telefone, município e valores |
 | `domains.go` | descrições dos códigos do leiaute |
@@ -228,7 +228,7 @@ São do pacote `danfse_test` os testes `abuse_test.go`, `block_condominium_test.
 | Arquivo | Cobre |
 |---|---|
 | `danfse_renderer_test.go` | conteúdo e posição dos textos no PDF, marca d'água |
-| `render_v21_test.go` | página inteira: posição de cada rótulo, sem sobreposição nem palavra fora da borda |
+| `render_v21_test.go` | página inteira: posição de cada rótulo, margem da borda, sem sobreposição, palavra partida nem palavra fora da borda |
 | `layout_test.go` | posições sem PDF: blocos e linhas ausentes, descrição elástica e falta de espaço |
 | `layout_draw_test.go` | sombreamento, linhas e textos desenhados por página |
 | `block_header_test.go` | cabeçalho, ambiente, município, estilos, chave e QR code |
@@ -245,7 +245,7 @@ São do pacote `danfse_test` os testes `abuse_test.go`, `block_condominium_test.
 | `helpers_test.go`, `export_test.go` | apoio, sem casos de teste: leitura do texto do PDF e troca da descrição do serviço; acesso a funções internas |
 | `xmlguard_test.go`, `validate_test.go`, `key_test.go`, `situacao_test.go` | recusas e texto de cada erro |
 | `amount_test.go`, `text_test.go`, `format_test.go`, `uf_test.go` | valores, saneamento de texto e formatação |
-| `fit_test.go`, `pdfwriter_test.go` | corte de texto, erro de desenho e caractere ausente da fonte |
+| `fit_test.go`, `pdfwriter_test.go` | corte de texto e quebra entre palavras, erro de desenho e caractere ausente da fonte |
 | `cmd/update_ibge/main_test.go` | gerador da tabela IBGE |
 
 Teste de recusa confere o texto do erro, não só a falha:

@@ -47,9 +47,11 @@ func textLimit(column int) float64 {
 
 // What does not move with the content of the invoice.
 const (
-	pageEdge   = 0.15
-	pageWidth  = 20.70
-	pageHeight = 29.40
+	// The stroke of the border goes half a point beyond these on each side, and has
+	// to end from 0.15 to 0.20 cm from the edges of the paper (item 2.2.2).
+	pageEdge   = 0.17
+	pageWidth  = 20.65
+	pageHeight = 29.36
 
 	headerTop          = 0.30
 	headerHeight       = 1.16
@@ -87,9 +89,8 @@ const (
 	// singleLineHeight is what is left of an absent block (notes 2 to 4).
 	singleLineHeight = 0.32
 
-	// lineStep is how far MultiCell goes down for each line of 7 pt, rounded up
-	// so that many lines do not reach the receipt nor pass the height they are
-	// given, which would make MultiCell drop the last one.
+	// lineStep is the height of a line of 7 pt, rounded up so that many lines do
+	// not reach the receipt.
 	lineStep = 0.2318
 
 	maxDescriptionLines = 8

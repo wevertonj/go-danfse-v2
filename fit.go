@@ -49,51 +49,33 @@ func ouTraco(v string) string {
 }
 
 // widthTolerance (pt) absorbs the rounding of adding glyph widths one by one. It
-// is far below the narrowest glyph, so it never hides a real character.
+// is far below the narrowest glyph, so it never hides a real character, and keeps
+// whole a text exactly as wide as its line.
 const widthTolerance = 1e-6
 
-// textLine is a stretch of text being laid out on a single line. Widths are
+// textLine is the beginning of a text being laid out on a single line. Widths are
 // accumulated glyph by glyph (the fonts are loaded without kerning), so the cost
 // follows what the line holds and never the size of the whole text.
 type textLine struct {
 	pdf   *pageWriter
 	text  string
-	start int       // byte offset where the line begins
 	ends  []int     // byte offset where each character ends
 	sums  []float64 // width of the line up to each character
 	width float64
-	exact bool // width came from gopdf over the whole line, not from the sum
+	full  bool // the character after the line does not fit in the width
 }
 
 func (l *textLine) add(end int, glyph float64) {
-	if glyph > 0 {
-		l.width += glyph
-		l.exact = false
-	}
+	l.width += glyph
 	l.ends = append(l.ends, end)
 	l.sums = append(l.sums, l.width)
 }
 
-// overflows reports whether one more glyph passes maxW, by the very comparison
-// gopdf makes. The line is measured again only when the sum is too close to the
-// limit to decide, and once per width, so zero-width characters do not repeat it.
-func (l *textLine) overflows(glyph, maxW float64) bool {
-	if !l.exact && math.Abs(l.width+glyph-maxW) <= widthTolerance {
-		l.width, l.exact = l.pdf.MeasureTextWidth(l.text[l.start:l.end()]), true
-	}
-	return l.width+glyph > maxW
-}
-
 func (l *textLine) end() int {
 	if len(l.ends) == 0 {
-		return l.start
+		return 0
 	}
 	return l.ends[len(l.ends)-1]
-}
-
-func (l *textLine) breakAt(start int) {
-	l.start, l.width, l.exact = start, 0, false
-	l.ends, l.sums = l.ends[:0], l.sums[:0]
 }
 
 // cut returns the text up to the last character of the line that leaves room for
@@ -104,21 +86,36 @@ func (l *textLine) cut(maxW float64, drop int) string {
 	for keep > 0 && l.sums[keep-1]+dots > maxW-widthTolerance {
 		keep--
 	}
-	end := l.start
+	end := 0
 	if keep > 0 {
 		end = l.ends[keep-1]
 	}
 	return strings.TrimRightFunc(l.text[:end], isBlank) + ellipsis
 }
 
-// walkLines walks text as gopdf breaks it (by width, mid-word included) for at most
-// maxLines lines of maxW points. It returns the last line reached and whether
-// the text ended there, always false when the measuring fails. Zero-width
-// characters take no room, so the width alone would not stop a text made of
-// them: they count against maxTextChars, which no sanitized text exceeds.
-func walkLines(pdf *pageWriter, text string, maxW float64, maxLines int) (*textLine, bool) {
+// wrap tells where a full line ends: at its last space or, when the word there is
+// wider than a whole line, in the middle of the word.
+func (l *textLine) wrap(maxW float64) int {
+	end := l.end()
+	space := strings.LastIndexByte(l.text[:end], ' ')
+	if l.text[end] == ' ' || space < 0 {
+		return end
+	}
+	word, _, _ := strings.Cut(l.text[space+1:], " ")
+	if _, whole := walkLine(l.pdf, word, maxW); !whole {
+		return end
+	}
+	return space
+}
+
+// walkLine fills one line of maxW points with the characters of text, wherever
+// that ends. It returns the line and whether the text ended there, always false
+// when the measuring fails. Zero-width characters take no room, so the width
+// alone would not stop a text made of them: they count against maxTextChars,
+// which no sanitized text exceeds.
+func walkLine(pdf *pageWriter, text string, maxW float64) (*textLine, bool) {
 	line := &textLine{pdf: pdf, text: text}
-	lines, zeroWidth := 1, 0
+	zeroWidth := 0
 	for i, r := range text {
 		glyph := pdf.MeasureTextWidth(string(r))
 		if pdf.err != nil {
@@ -129,12 +126,9 @@ func walkLines(pdf *pageWriter, text string, maxW float64, maxLines int) (*textL
 				return line, false
 			}
 		}
-		if line.overflows(glyph, maxW) {
-			if lines >= maxLines {
-				return line, false
-			}
-			lines++
-			line.breakAt(i)
+		if line.width+glyph > maxW+widthTolerance {
+			line.full = true
+			return line, false
 		}
 		_, size := utf8.DecodeRuneInString(text[i:])
 		line.add(i+size, glyph)
@@ -148,8 +142,7 @@ func walkLines(pdf *pageWriter, text string, maxW float64, maxLines int) (*textL
 // value.
 func truncText(pdf *pageWriter, text string, maxW float64) string {
 	text = strings.TrimFunc(text, isBlank)
-	// The tolerance keeps whole a text exactly as wide as the cell.
-	line, whole := walkLines(pdf, text, maxW+widthTolerance, 1)
+	line, whole := walkLine(pdf, text, maxW)
 	if whole {
 		return text
 	}
@@ -220,33 +213,38 @@ func (p *place) shorten(pdf *pageWriter, part *string, maxW float64) bool {
 }
 
 func fitsLine(pdf *pageWriter, text string, maxW float64) bool {
-	_, whole := walkLines(pdf, text, maxW+widthTolerance, 1)
+	_, whole := walkLine(pdf, text, maxW)
 	return whole
 }
 
-// limitLines cuts text to the first maxLines lines of the given width (pt),
-// marking the cut with the ellipsis on the last line kept. It serves the block
-// fields drawn by MultiCell, which drops whatever passes the height without a
-// sign.
-//
-// Lines are counted as MultiCell draws them: by width alone, a line break being
-// one more character.
-func limitLines(pdf *pageWriter, text string, width float64, maxLines int) string {
+// limitLines breaks text between words into lines of the given width (pt), at most
+// maxLines of them, marking what is left out with the ellipsis on the last one. The
+// spaces at a break are in no line. It is the only rule for the texts that paragraph
+// draws: what is counted is what is drawn.
+func limitLines(pdf *pageWriter, text string, width float64, maxLines int) []string {
 	text = strings.TrimFunc(text, isBlank)
-	line, whole := walkLines(pdf, text, width, maxLines)
-	if whole {
-		return text
+	var lines []string
+	for text != "" {
+		line, whole := walkLine(pdf, text, width)
+		if whole {
+			return append(lines, text)
+		}
+		// A line that takes nothing would never end the text.
+		if !line.full || line.end() == 0 || len(lines)+1 >= maxLines {
+			// The ellipsis takes the place of at least as many characters as it has.
+			return append(lines, line.cut(width, len(ellipsis)))
+		}
+		end := line.wrap(width)
+		lines = append(lines, strings.TrimRight(text[:end], " "))
+		text = strings.TrimLeft(text[end:], " ")
 	}
-	// The ellipsis replaces at least as many characters as it has, and more when
-	// they are narrow: without room for it the last line would break again and
-	// MultiCell would drop the end.
-	return line.cut(width, len(ellipsis))
+	return lines
 }
 
 // countLines returns how many lines of the given width (pt) text takes when
-// nothing is cut, the same ones limitLines and MultiCell count.
+// nothing is cut.
 func countLines(pdf *pageWriter, text string, width float64) int {
-	return len(pdf.SplitText(strings.TrimFunc(text, isBlank), width))
+	return len(limitLines(pdf, text, width, math.MaxInt))
 }
 
 // fitCell escreve text na posição corrente do cursor, truncado para não passar

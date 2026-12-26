@@ -99,10 +99,10 @@ func drawIssuingMunicipality(b blockContext) {
 // for not fitting the second line.
 func municipalityLines(pdf *pageWriter, name, uf string, maxW float64) []string {
 	text, end := municipalityLabel+name, placeSeparator+uf
-	if _, whole := walkLines(pdf, text+end, maxW, 1); whole {
+	if _, whole := walkLine(pdf, text+end, maxW); whole {
 		return []string{text + end}
 	}
-	line, _ := walkLines(pdf, text, maxW, 1)
+	line, _ := walkLine(pdf, text, maxW)
 	fitting := text[:min(line.end()+1, len(text))]
 	space := max(strings.LastIndexByte(fitting, ' '), len(municipalityLabel)-1)
 	return []string{text[:space], place{name: text[space+1:], after: uf}.fit(pdf, maxW)}

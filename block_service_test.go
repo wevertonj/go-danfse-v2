@@ -109,7 +109,7 @@ func assertNoOverlap(t *testing.T, words []palavra) {
 func pageFaults(words []palavra) []string {
 	var faults []string
 	for i, a := range words {
-		if a.xMin < 0.15 || a.xMax > 20.85 || a.yMin < 0.15 || a.yMax > 29.55 {
+		if a.xMin < danfse.BorderStart || a.xMax > danfse.BorderRight || a.yMin < danfse.BorderStart || a.yMax > danfse.BorderBottom {
 			faults = append(faults, fmt.Sprintf("%q at %.2f, %.2f is out of the border", a.texto, a.xMin, a.yMin))
 		}
 		for _, b := range words[i+1:] {

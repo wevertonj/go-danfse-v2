@@ -296,6 +296,77 @@ func TestRenderV21_EveryField(t *testing.T) {
 	})
 }
 
+// assertBorderMargin measures in the PDF how far the outer faces of the border are
+// from the edges of the paper: from 0.15 to 0.20 cm on every side (item 2.2.2).
+func assertBorderMargin(t *testing.T, pdf []byte) {
+	t.Helper()
+	number := func(text string) float64 {
+		value, err := strconv.ParseFloat(text, 64)
+		require.NoError(t, err)
+		return value
+	}
+	paper := regexp.MustCompile(`/MediaBox \[\s*0 0 ` + drawnNumber + ` ` + drawnNumber + `\s*\]`).FindSubmatch(pdf)
+	require.NotNil(t, paper)
+	border := regexp.MustCompile(`(?s)` + drawnNumber + ` w\nq\n` + drawnNumber + ` ` + drawnNumber + ` ` +
+		drawnNumber + ` ` + drawnNumber + ` re S`).FindStringSubmatch(drawingOf(t, pdf))
+	require.NotNil(t, border)
+
+	half := number(border[1]) / 2
+	left, bottom := number(border[2])-half, number(border[3])-half
+	for side, margin := range map[string]float64{
+		"left":   left,
+		"bottom": bottom,
+		"right":  number(string(paper[1])) - left - number(border[4]) - 2*half,
+		"top":    number(string(paper[2])) - bottom - number(border[5]) - 2*half,
+	} {
+		assert.GreaterOrEqual(t, margin/ptPerCm, 0.15, side)
+		assert.LessOrEqual(t, margin/ptPerCm, 0.20, side)
+	}
+}
+
+func TestRenderV21_Border(t *testing.T) {
+	t.Parallel()
+	pdf := rendered(t, fixture(t, "nfse_v102_padrao.xml"))
+
+	t.Run("should leave from 0.15 to 0.20 cm between the border and each edge of the paper (C16)", func(t *testing.T) {
+		assertBorderMargin(t, pdf)
+	})
+
+	t.Run("should keep every word off the border (C16)", func(t *testing.T) {
+		for _, word := range wordsOf(t, pdf) {
+			assert.Greater(t, word.xMin, 0.25, word.texto)
+			assert.Greater(t, word.yMin, 0.25, word.texto)
+			assert.Less(t, word.xMax, 20.75, word.texto)
+			assert.Less(t, word.yMax, 29.45, word.texto)
+		}
+	})
+}
+
+// longDescription takes more than one line in either model.
+const longDescription = "Reforma de edificação não residencial com substituição de esquadrias, impermeabilização da cobertura, " +
+	"recuperação estrutural dos pilares do pavimento térreo e readequação das instalações elétricas e hidrossanitárias, " +
+	"conforme especificações técnicas do contrato e cronograma aprovado pela fiscalização."
+
+func TestRenderV21_WholeWords(t *testing.T) {
+	t.Parallel()
+	const information = "Inf. Cont.: Medição única da obra, aceita em 08/12/2026. | NFS-e Subst.: " + substitutedKey +
+		" | Doc. Ref.: Contrato 58/2026 | Inf. Obra - Cód. Obra: 900000000175 | Inf. Imóvel - CIB: FICT0058" +
+		" | Insc. Imob.: IMOB-0042-7, IMOB-0058-3 | Cod. Evt.: EVT-2026-031 | Doc. Tec.: ART-2026-5501 | Núm. Ped.: PED-7710" +
+		" | Item Ped.: 10, 20 | Inf. A. T. Mun.: Nota sujeita à fiscalização do município de incidência."
+
+	t.Run("should break no word of the complementary information (C16)", func(t *testing.T) {
+		t.Parallel()
+		words := pdfWords(t, []byte(fixture(t, "nfse_v102_padrao.xml")))
+		assertWholeWords(t, words, infoTextTop, 3, information)
+	})
+
+	t.Run("should break no word of a description of many lines (C16)", func(t *testing.T) {
+		t.Parallel()
+		words := pdfWords(t, comXDescServ([]byte(fixture(t, "nfse_v102_padrao.xml")), longDescription))
+		assertWholeWords(t, words, descriptionTop+valueInset, 2, longDescription)
+	})
+}
+
 func TestRenderV21_EverythingAbsent(t *testing.T) {
 	t.Parallel()
 	type sentence struct {
@@ -664,7 +735,7 @@ func TestRenderV21_Watermark(t *testing.T) {
 				}
 			}
 			assert.Zero(t, covered, "pixels of the content under the stamp")
-			assert.True(t, left > 0.15 && right < 20.85 && top > 0.15 && bottom < 29.55,
+			assert.True(t, left > danfse.BorderStart && right < danfse.BorderRight && top > danfse.BorderStart && bottom < danfse.BorderBottom,
 				"from %.2f, %.2f to %.2f, %.2f", left, top, right, bottom)
 			assert.Greater(t, alongMax-alongMin, 5*(acrossMax-acrossMin), "it goes up the diagonal")
 			assert.InDelta(t, (10.50+14.85)/math.Sqrt2, (acrossMin+acrossMax)/2, 1, "through the middle of the page")

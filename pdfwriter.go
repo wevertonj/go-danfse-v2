@@ -103,26 +103,6 @@ func (p *pageWriter) CenteredCell(w, h float64, text string) {
 	}
 }
 
-// MultiCell breaks text in lines of width w. gopdf swallows the error of drawing
-// each line, so that one never gets here; it checks the whole text before.
-func (p *pageWriter) MultiCell(w, h float64, text string) {
-	text = p.drawable(text)
-	if p.err == nil {
-		p.check(p.gp.MultiCell(&gopdf.Rect{W: w, H: h}, text))
-	}
-}
-
-// SplitText returns the lines of text, none when it is empty or on failure.
-func (p *pageWriter) SplitText(text string, width float64) []string {
-	text = p.drawable(text)
-	if p.err != nil || text == "" { // gopdf takes an empty text for an error
-		return nil
-	}
-	lines, err := p.gp.SplitText(text, width)
-	p.check(err)
-	return lines
-}
-
 // MeasureTextWidth returns 0 on failure: who decides by the width checks err.
 func (p *pageWriter) MeasureTextWidth(text string) float64 {
 	text = p.drawable(text)

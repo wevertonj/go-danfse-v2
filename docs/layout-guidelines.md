@@ -7,7 +7,7 @@
 | Atributo | Valor |
 |---|---|
 | Formato | A4 (210 × 297 mm), uma única página |
-| Borda externa | `pageWidth` × `pageHeight` = 20,70 × 29,40 cm, origem `pageEdge` = (0,15; 0,15), 1 pt |
+| Borda externa | `pageWidth` × `pageHeight` = 20,65 × 29,36 cm, origem `pageEdge` = (0,17; 0,17), 1 pt; a face externa do traço fica de 0,15 a 0,16 cm do fim do papel (item 2.2.2: de 0,15 a 0,20) |
 | Linhas divisórias | 0,5 pt, de 0,30 (`colX1`) a 20,70 cm (`rightEdge`) |
 | Conversão | `cmToPt`: 1 cm = 28,34645669 pt |
 
@@ -228,7 +228,7 @@ Base normativa: item 2.1 da NT — pode-se usar quantidade de caracteres diversa
 | Critério de corte | largura medida com `MeasureTextWidth`, nunca contagem de caracteres |
 | Campo de coluna | uma linha, por `fitCell`/`truncText`; sem lugar para ao menos um caractere ao lado das reticências, o valor sai vazio |
 | Campo de lugar (`place`) | corta o nome e preserva UF e país; no exterior, corta também a região se preciso (`fit`) |
-| Texto de várias linhas | `limitLines` corta antes do `MultiCell`, que descarta em silêncio o que passa da altura |
+| Texto de várias linhas | `limitLines` quebra entre palavras e corta a última linha com `...`; `paragraph` desenha uma linha por passo `lineStep` e `countLines` conta as mesmas linhas. Só a palavra mais larga que a linha inteira é partida, por largura, a partir de onde está |
 | Campo ausente | traço `-` (`traco`, via `ouTraco`), nota 14 do item 2.4.5; só espaços ou invisíveis conta como ausente |
 | Célula com rótulo e valor juntos | `ouTraco` no valor antes de compor (ambiente gerador, tipo de ambiente, município, canhoto) |
 | Percentuais agrupados | `joinPercents` mantém a posição de cada um, com traço no ausente; todos ausentes dão um traço só |
@@ -404,7 +404,7 @@ Valor fora do formato esperado sai como veio.
 
 | Vetor | Mitigação no contexto |
 |---|---|
-| Injeção via conteúdo do XML | o texto entra como conteúdo do PDF (`Cell`/`MultiCell`), nunca como estrutura ou ação |
+| Injeção via conteúdo do XML | o texto entra como conteúdo do PDF (`Cell`), nunca como estrutura ou ação |
 | XXE e expansão de entidades | `guardXML` recusa DTD antes da leitura |
 | Supressão silenciosa de dado fiscal | o corte de texto marca `...` |
 | Chave adulterada na URL do QR code | `parseAccessKey` recusa chave fora do formato antes do desenho; `verificationURL` a escapa com `url.QueryEscape` |
@@ -419,9 +419,10 @@ Valor fora do formato esperado sai como veio.
 | Gotcha | Impacto | Ação |
 |---|---|---|
 | `Cell` não quebra nem limita texto | valor longo invade a coluna vizinha e a borda | dado variável passa por `fitCell`, `truncText` ou `limitLines` |
-| `MultiCell` descarta linhas excedentes sem sinal | texto termina no meio da frase | `limitLines` corta antes e acrescenta `...` |
-| `MultiCell` e `SplitText` quebram por largura, no meio da palavra | palavra partida em duas linhas | comportamento do `gopdf`; `countLines` e `limitLines` contam do mesmo jeito |
-| `lineStep` é arredondado para cima | com valor menor, muitas linhas alcançam o canhoto ou o `MultiCell` descarta a última | não reduzir |
+| `MultiCell` do `gopdf` descarta linhas excedentes sem sinal e quebra no meio da palavra | texto termina no meio da frase, palavra partida em duas linhas | texto de várias linhas passa por `paragraph`; o `pageWriter` não expõe `MultiCell` nem `SplitText` |
+| Linhas contadas por outra regra que não a do desenho | linha perdida ou bloco com altura errada | contar só por `countLines`, que é o `limitLines` sem teto |
+| O traço da borda avança 0,5 pt para fora do retângulo, e a página do `gopdf` tem 595 × 842 pt | margem fora da faixa da NT mesmo com `pageEdge` dentro dela | medir a margem no PDF gerado |
+| `lineStep` é arredondado para cima | com valor menor, muitas linhas alcançam o canhoto | não reduzir |
 | Posição escrita no bloco, fora de `layout.go` | não acompanha linhas ausentes nem a descrição elástica | tirar o topo da linha de `b.row` |
 | Bloco novo ou retirado | `RenderChanged` (`export_test.go`) repete a sequência de desenho | incluir também lá, na mesma ordem do `Render` |
 | `pdftotext -layout` não revela sobreposição | teste de transbordo passa em falso | usar `-bbox` e comparar `xMax`/`yMax` |

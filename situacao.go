@@ -315,8 +315,9 @@ func drawMarcaDagua(pdf *pageWriter, texto string) {
 	}
 	pdf.begin("marca d'água")
 
-	// Corda de 45° que cabe na área útil: a largura (20,70 cm) é o lado curto,
-	// então é ela que limita o comprimento do carimbo.
+	// The chord at 45° inside the border is limited by its short side, the width
+	// (20.65 cm). The 20.70 cm used here is slightly more, which does no harm: the
+	// stamp takes only marcaDaguaOcupacao of the chord.
 	diagonal := cmToPt(20.70) * math.Sqrt2
 
 	pdf.SetFont("LiberationSans", "", marcaDaguaMinPt)

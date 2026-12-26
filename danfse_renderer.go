@@ -349,7 +349,8 @@ func (b blockContext) list(row rowID, records, limit int, columns ...listColumn)
 // paragraph writes text from top (cm) down, cut at the given number of lines.
 func (b blockContext) paragraph(top, width float64, lines int, text string) {
 	b.pdf.SetFont("LiberationSans", "", 7)
-	b.pdf.SetXY(cmToPt(textX(1)), cmToPt(top))
-	height := cmToPt(float64(lines) * lineStep)
-	b.pdf.MultiCell(cmToPt(width), height, limitLines(b.pdf, ouTraco(text), cmToPt(width), lines))
+	for i, line := range limitLines(b.pdf, ouTraco(text), cmToPt(width), lines) {
+		b.pdf.SetXY(cmToPt(textX(1)), cmToPt(top+float64(i)*lineStep))
+		b.pdf.Cell(line)
+	}
 }

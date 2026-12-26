@@ -196,8 +196,7 @@ func TestRenderer_TextosLongos(t *testing.T) {
 
 	t.Run("should flag the suppressed complementary information with an ellipsis", func(t *testing.T) {
 		t.Parallel()
-		// O MultiCell descarta as linhas que não cabem na altura do bloco sem
-		// deixar sinal: o texto terminaria no meio de uma frase como se fosse
+		// Sem sinal, o texto cortado terminaria no meio de uma frase como se fosse
 		// esse o conteúdo do XML. A NT (item 2.1) manda marcar com reticências.
 		gigante := []byte(strings.Replace(string(longo),
 			"<xOutInf>", "<xOutInf>"+strings.Repeat("informacao complementar do emitente ", 300), 1))
@@ -354,7 +353,7 @@ func TestRenderer_MarcaDagua(t *testing.T) {
 		assert.Greater(t, xMax-xMin, 10.0, "deve atravessar a página na horizontal")
 		assert.Greater(t, yMax-yMin, 10.0, "deve atravessar a página na vertical")
 
-		// Centrado na área útil (0,15–20,85 cm × 0,15–29,55 cm).
+		// Centered inside the border (0.17–20.82 cm × 0.17–29.53 cm).
 		assert.InDelta(t, 10.50, (xMin+xMax)/2, 2.0)
 		assert.InDelta(t, 14.85, (yMin+yMax)/2, 2.0)
 	})
@@ -574,8 +573,7 @@ func TestRenderer_DescricaoServicoElastica(t *testing.T) {
 	longo, err := os.ReadFile("testdata/mock_danfse_textos_longos.xml")
 	require.NoError(t, err)
 
-	// compacta remove todo o espaçamento: o campo quebra no meio das palavras e
-	// o pdftotext devolve as linhas separadas.
+	// compacta remove todo o espaçamento: o pdftotext devolve as linhas separadas.
 	compacta := func(s string) string {
 		return strings.Join(strings.Fields(s), "")
 	}
@@ -946,7 +944,7 @@ func TestRenderer_BorderAndImages(t *testing.T) {
 		border := regexp.MustCompile(`(?s)^1\.00 w\nq\n[\d. ]+ re S\nQ\n0\.50 w\n`)
 		assert.Regexp(t, border, drawing)
 		assert.Equal(t, 2, strings.Count(drawing, " w\n"), "no other width")
-		assertAreas(t, [][4]float64{{0.15, 29.55, 20.70, 29.40}},
+		assertAreas(t, [][4]float64{{0.17, 29.53, 20.65, 29.36}},
 			drawnNumbers(t, drawing, drawnNumber+" "+drawnNumber+" "+drawnNumber+" "+drawnNumber+` re S`))
 	})
 

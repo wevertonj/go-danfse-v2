@@ -77,6 +77,13 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	return pdf.Bytes()
 }
 
+// Where the border of the page is, in cm from the top left of the paper.
+const (
+	BorderStart  = pageEdge
+	BorderRight  = pageEdge + pageWidth
+	BorderBottom = pageEdge + pageHeight
+)
+
 // ComposedInfo is the complementary information as the block composes it.
 type ComposedInfo struct {
 	Text, Totals           string

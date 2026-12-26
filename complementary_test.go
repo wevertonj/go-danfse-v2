@@ -219,6 +219,25 @@ func TestComplementary_Cuts(t *testing.T) {
 		assert.Equal(t, label+ofChars(2000-chars(label)-4)+"...", info{issuer: text}.composed(t, noLimit).Text)
 	})
 
+	t.Run("should still fit when a longer text of the issuer would take fewer lines", func(t *testing.T) {
+		t.Parallel()
+		// Digits that fit in a line go whole to the one after the label. With a few
+		// more they are broken instead, start beside the label and take fewer lines.
+		const lines = 3
+		digits := strings.Repeat("8", 280)
+		got := info{issuer: digits, infoCompl: "<docRef>5</docRef>"}.composed(t, lines)
+		assert.LessOrEqual(t, got.TextLines+got.TotalsLines, lines)
+		assert.Equal(t, 1, got.TotalsLines)
+		assert.Equal(t, noTotals, got.Totals)
+
+		kept, whole := strings.CutSuffix(got.Text, "... | Doc. Ref.: 5")
+		require.True(t, whole, got.Text)
+		kept, whole = strings.CutPrefix(kept, label)
+		require.True(t, whole, got.Text)
+		assert.NotEmpty(t, kept)
+		assert.True(t, strings.HasPrefix(digits, kept), got.Text)
+	})
+
 	orderItems := func(size int) (string, string) {
 		var group, shown []string
 		for i := range 99 {
@@ -343,15 +362,15 @@ func TestComplementary_NoRoom(t *testing.T) {
 	}
 }
 
-// infoLines returns the lines printed from top on, without the white space, which
-// a line broken in the middle of a word does not tell from the break.
+// infoLines returns the lines printed from top on, without the white space, for a
+// text to compare the same wherever its lines end.
 func infoLines(t *testing.T, words []palavra, top, end float64) []string {
 	t.Helper()
 	return textLines(t, words, top, end, 20.40+0.01)
 }
 
-// textLines does it for a text whose lines end before limit. The first line starts
-// where the paragraph does, and the others may begin with the blank between words.
+// textLines does it for a text whose lines end before limit. Every line starts
+// where the paragraph does, with no blank before its first word.
 func textLines(t *testing.T, words []palavra, top, end, limit float64) []string {
 	t.Helper()
 	var lines []string
@@ -365,15 +384,25 @@ func textLines(t *testing.T, words []palavra, top, end, limit float64) []string 
 			assert.InDelta(t, y, capitalsTop(word), 0.05, word.texto)
 			text += word.texto
 		}
-		if len(lines) == 0 {
-			assert.InDelta(t, 0.40, line[0].xMin, 0.05, text)
-		} else {
-			assert.InDelta(t, 0.43, line[0].xMin, 0.08, text)
-		}
+		assert.InDelta(t, 0.40, line[0].xMin, 0.05, text)
 		assert.LessOrEqual(t, line[len(line)-1].xMax, limit, text)
 		lines = append(lines, text)
 	}
 	return lines
+}
+
+// assertWholeWords checks that text is printed whole in that many lines from top on,
+// none of its words broken between two of them.
+func assertWholeWords(t *testing.T, words []palavra, top float64, lines int, text string) {
+	t.Helper()
+	var printed []string
+	for i := range lines {
+		y := top + float64(i)*infoStep
+		line := texts(wordsBetween(words, y-infoStep/2, y+infoStep/2))
+		require.NotEmpty(t, line, "line %d", i+1)
+		printed = append(printed, line...)
+	}
+	assert.Equal(t, strings.Fields(text), printed)
 }
 
 func withoutBlanks(text string) string { return strings.Join(strings.Fields(text), "") }
@@ -463,7 +492,7 @@ func TestComplementary_Page(t *testing.T) {
 		require.NoError(t, err)
 		words := wordsOf(t, pdf)
 		const up = 0.65 + 0.66 + 0.64 // the addresses of three parties
-		lines := infoLines(t, words, textTop-up, 29.55)
+		lines := infoLines(t, words, textTop-up, danfse.BorderBottom)
 		require.Greater(t, len(lines), 2)
 		assert.Equal(t, withoutBlanks(largestText), lines[len(lines)-1])
 		text := strings.Join(lines[:len(lines)-1], "")
@@ -494,7 +523,7 @@ func TestReceipt(t *testing.T) {
 		value := "1207 / " + fixtureKey
 		assertTextAt(t, words, value, 10.61, top+0.37, 20.70)
 		assert.Equal(t, textStyle{"21", "#000000", false}, styles[value])
-		assert.Len(t, wordsBetween(words, top, 29.55), 13, "nothing else is in the receipt")
+		assert.Len(t, wordsBetween(words, top, danfse.BorderBottom), 13, "nothing else is in the receipt")
 	})
 
 	for name, tc := range map[string]struct{ number, key, shown string }{

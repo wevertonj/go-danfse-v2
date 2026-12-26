@@ -160,7 +160,9 @@ func shortenItems(items []infoItem, entries []string, issuerText string, fits fu
 }
 
 // longestCut returns the longest beginning of text that fits followed by the
-// ellipsis.
+// ellipsis. What comes after the cut may move up a line when the text grows, since
+// words are not broken: at such a point the result still fits, but may be part of a
+// line short of the longest.
 func longestCut(text string, fits func(string) bool) string {
 	chars := []rune(text)
 	cut := func(kept int) string { return strings.TrimRight(string(chars[:kept]), " ") + ellipsis }

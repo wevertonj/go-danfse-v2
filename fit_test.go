@@ -2,6 +2,7 @@ package danfse
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -97,7 +98,7 @@ func TestTruncText(t *testing.T) {
 	t.Run("should keep the original text when it already fits the line budget", func(t *testing.T) {
 		curto := "Inf. Cont.: contrato 4472/2026 | Totais Aproximados dos Tributos: R$ 1.234,56"
 
-		assert.Equal(t, curto, limitLines(pdf, curto, cmToPt(20.00), complementaryLines))
+		assert.Equal(t, []string{curto}, limitLines(pdf, curto, cmToPt(20.00), complementaryLines))
 	})
 
 	t.Run("should cut the block text to the lines that fit, ending with an ellipsis", func(t *testing.T) {
@@ -105,12 +106,7 @@ func TestTruncText(t *testing.T) {
 
 		got := limitLines(pdf, longo, cmToPt(20.00), complementaryLines)
 
-		assert.True(t, strings.HasSuffix(got, "..."))
-		assert.True(t, strings.HasPrefix(longo, strings.TrimSuffix(got, "...")),
-			"should keep the original text, without re-joining the split lines")
-		linhas := pdf.SplitText(got, cmToPt(20.00))
-		require.NoError(t, pdf.err)
-		assert.LessOrEqual(t, len(linhas), complementaryLines)
+		assertCutLines(t, pdf, longo, got, cmToPt(20.00), complementaryLines)
 	})
 
 	t.Run("should measure with the current font size", func(t *testing.T) {
@@ -201,37 +197,67 @@ func TestLinhasInfoCompl(t *testing.T) {
 }
 
 func TestLineStep(t *testing.T) {
-	t.Run("should be the height of a line of MultiCell, rounded up", func(t *testing.T) {
+	t.Run("should be the height of a line of 7 pt, rounded up", func(t *testing.T) {
 		height, err := newMeasurePdf(t, 7).gp.MeasureCellHeightByText("A")
 		require.NoError(t, err)
 		assert.GreaterOrEqual(t, cmToPt(lineStep), height)
 		assert.InDelta(t, height, cmToPt(lineStep), cmToPt(0.0001))
 	})
 
-	t.Run("should leave room for the last line of a paragraph (C17)", func(t *testing.T) {
+	t.Run("should draw every line of a paragraph, one step below the other (C17)", func(t *testing.T) {
 		pdf := newMeasurePdf(t, 7)
-		height, err := pdf.gp.MeasureCellHeightByText("A")
-		require.NoError(t, err)
 		line := strings.Repeat("W", 40)
 		width := measure(t, pdf, line) / cmToPt(1) * 1.001
 		for lines := 1; lines <= 60; lines++ {
-			blockContext{pdf: pdf}.paragraph(0, width, lines, strings.Repeat(line, lines))
+			blockContext{pdf: pdf}.paragraph(1, width, lines, strings.Repeat(line, lines))
 			require.NoError(t, pdf.err)
-			assert.InDelta(t, float64(lines)*height, pdf.gp.GetY(), 0.01, "%d lines", lines)
+			assert.InDelta(t, cmToPt(1+float64(lines-1)*lineStep), pdf.gp.GetY(), 1e-6, "%d lines", lines)
+			assert.InDelta(t, cmToPt(textX(1))+measure(t, pdf, line), pdf.GetX(), 0.01, "%d lines: the last one is whole", lines)
 		}
 	})
 }
 
-// drawnLines draws text with MultiCell at the given width, with height to spare,
-// and returns how many lines reached the page.
-func drawnLines(t *testing.T, pdf *pageWriter, text string, width float64) int {
+// assertLines checks the lines of a text that is not cut: nothing is lost, none
+// passes the width and none ends before it has to.
+func assertLines(t *testing.T, pdf *pageWriter, text string, lines []string, width float64) {
 	t.Helper()
-	height, err := pdf.gp.MeasureCellHeightByText("A")
-	require.NoError(t, err)
-	pdf.SetXY(0, 0)
-	pdf.MultiCell(width, 1e6, text)
-	require.NoError(t, pdf.err)
-	return int(math.Round(pdf.gp.GetY() / height))
+	rest := text
+	for i, line := range lines {
+		assert.LessOrEqual(t, measure(t, pdf, line), width+1e-9, line)
+		assert.Equal(t, strings.TrimSpace(line), line, "a blank at the end of the line")
+		var follows bool
+		rest, follows = strings.CutPrefix(rest, line)
+		require.True(t, follows, "%q is not what comes next", line)
+		if i == len(lines)-1 {
+			break
+		}
+		next := strings.TrimLeft(rest, " ")
+		word, _, _ := strings.Cut(next, " ")
+		if next == rest || measure(t, pdf, word) > width {
+			_, size := utf8.DecodeRuneInString(next) // the word is wider than a line
+			word = next[:size]
+		}
+		gap := rest[:len(rest)-len(next)]
+		assert.Greater(t, measure(t, pdf, line+gap+word), width-1e-9, "%q fits after %q", word, line)
+		if next == rest {
+			broken := line[strings.LastIndexByte(line, ' ')+1:] + strings.SplitN(rest, " ", 2)[0]
+			assert.Greater(t, measure(t, pdf, broken), width-1e-9, "%q fits in a line", broken)
+		}
+		rest = next
+	}
+	assert.Empty(t, rest, "text lost")
+}
+
+// assertCutLines checks the lines of a text that is cut to that many.
+func assertCutLines(t *testing.T, pdf *pageWriter, text string, lines []string, width float64, want int) {
+	t.Helper()
+	require.Len(t, lines, want)
+	last, marked := strings.CutSuffix(lines[want-1], ellipsis)
+	require.True(t, marked, "got %q", lines[want-1])
+	assert.LessOrEqual(t, measure(t, pdf, lines[want-1]), width+1e-9)
+	kept := strings.Join(append(slices.Clone(lines[:want-1]), last), "")
+	assert.True(t, strings.HasPrefix(strings.ReplaceAll(text, " ", ""), strings.ReplaceAll(kept, " ", "")), "got %q", lines)
+	assert.Equal(t, limitLines(pdf, text, width, math.MaxInt)[:want-1], lines[:want-1], "the cut changed the lines before it")
 }
 
 func TestTruncText_Edges(t *testing.T) {
@@ -294,16 +320,22 @@ func TestCountLines(t *testing.T) {
 	pdf := newMeasurePdf(t, 7)
 	const width = 200.0
 
-	t.Run("should count the lines MultiCell draws", func(t *testing.T) {
+	t.Run("should count the lines a paragraph draws", func(t *testing.T) {
 		for _, size := range []int{1, 40, 60, 200, 1000} {
 			text := descriptionOf(size)
-			assert.Equal(t, drawnLines(t, pdf, text, width), countLines(pdf, text, width), "%d characters", size)
+			lines := countLines(pdf, text, width)
+			blockContext{pdf: pdf}.paragraph(0, width/cmToPt(1), lines+5, text)
+			require.NoError(t, pdf.err)
+			drawn := int(math.Round(pdf.gp.GetY()/cmToPt(lineStep))) + 1
+			assert.Equal(t, drawn, lines, "%d characters", size)
 		}
 	})
 
 	t.Run("should not count the blanks at the ends (C4)", func(t *testing.T) {
 		assert.Equal(t, 1, countLines(pdf, "servico"+strings.Repeat(" ", 1000), width))
 		assert.Equal(t, 0, countLines(pdf, strings.Repeat(" ", 1000), width))
+		assert.Equal(t, 0, countLines(pdf, "", width))
+		assert.NoError(t, pdf.err)
 	})
 }
 
@@ -311,66 +343,101 @@ func TestLimitLines(t *testing.T) {
 	pdf := newMeasurePdf(t, 7)
 	const width, maxLines = 150.0, 4
 
+	t.Run("should break between words, with no blank around the break", func(t *testing.T) {
+		width := measure(t, pdf, "Inf. Obra - Có")
+		assert.Equal(t, []string{"Inf. Obra -", "Cód. Obra:", "900175"},
+			limitLines(pdf, "Inf. Obra - Cód. Obra: 900175", width, maxLines))
+	})
+
+	t.Run("should fill the line with a text that ends exactly at the width", func(t *testing.T) {
+		const first, second = "medição da obra", "aceita em julho"
+		width := measure(t, pdf, first)
+		require.Less(t, measure(t, pdf, second), width)
+		assert.Equal(t, []string{first}, limitLines(pdf, first, width, 1))
+		assert.Equal(t, []string{first, second}, limitLines(pdf, first+" "+second, width, 2))
+		assert.Equal(t, []string{"medição da", "obra aceita em", "julho"}, limitLines(pdf, first+" "+second, width-0.01, 3))
+	})
+
+	t.Run("should break by the width only the word wider than a line", func(t *testing.T) {
+		key := strings.Repeat("8", 50)
+		perLine := 20
+		width := measure(t, pdf, key[:perLine])
+		assert.Equal(t, []string{key[:20], key[20:40], key[40:]}, limitLines(pdf, key, width, maxLines))
+
+		// It starts beside what comes before it and is followed by what comes after.
+		got := limitLines(pdf, "ref. "+key+" fim", width, maxLines)
+		require.Len(t, got, 3)
+		assert.Equal(t, "ref. "+key+" fim", strings.Join(got, ""))
+		assertLines(t, pdf, "ref. "+key+" fim", got, width)
+
+		whole := key[:perLine]
+		assert.Equal(t, []string{"ref.", whole, "fim"}, limitLines(pdf, "ref. "+whole+" fim", width, maxLines),
+			"a word exactly as wide as the line is not broken")
+	})
+
+	t.Run("should end with an ellipsis what has no line left, after breaking between words", func(t *testing.T) {
+		width := measure(t, pdf, "Inf. Obra - Có")
+		assert.Equal(t, []string{"Inf. Obra -", "Cód. Obra..."},
+			limitLines(pdf, "Inf. Obra - Cód. Obra: 900175", width, 2))
+	})
+
+	t.Run("should lose nothing nor waste a line, at any width", func(t *testing.T) {
+		text := descriptionOf(500) + " " + strings.Repeat("https://example.com/", 12) + " " + descriptionOf(200)
+		for w := 20.0; w < 400; w += 3.7 {
+			lines := limitLines(pdf, text, w, math.MaxInt)
+			assertLines(t, pdf, text, lines, w)
+			assert.Equal(t, len(lines), countLines(pdf, text, w))
+			assert.Equal(t, lines, limitLines(pdf, text, w, len(lines)), "width %.1f", w)
+			assertCutLines(t, pdf, text, limitLines(pdf, text, w, len(lines)-1), w, len(lines)-1)
+		}
+	})
+
 	t.Run("should keep whole what fills the lines and flag one character more", func(t *testing.T) {
 		for name, unit := range map[string]string{
 			"narrow": "i", "wide": "W", "mixed": "servico, WiW lll ", "accented": "cafe\u0301 ação ",
 		} {
 			t.Run(name, func(t *testing.T) {
-				lines := pdf.SplitText(strings.Repeat(unit, 500), width)
-				require.NoError(t, pdf.err)
-				full := strings.TrimSpace(strings.Join(lines[:maxLines], ""))
-				require.Equal(t, maxLines, drawnLines(t, pdf, full, width))
+				gap := ""
+				if strings.Contains(unit, " ") {
+					gap = " "
+				}
+				all := limitLines(pdf, strings.Repeat(unit, 500), width, math.MaxInt)
+				full := strings.Join(all[:maxLines], gap)
+				for countLines(pdf, full+"i", width) == maxLines {
+					full += "i"
+				}
+				lines := limitLines(pdf, full, width, maxLines)
+				require.Len(t, lines, maxLines)
+				assertLines(t, pdf, full, lines, width)
 
-				assert.Equal(t, full, limitLines(pdf, full, width, maxLines))
-
-				longer := full + "WW"
-				got := limitLines(pdf, longer, width, maxLines)
-				require.True(t, strings.HasSuffix(got, "..."), "got %q", got)
-				assert.True(t, strings.HasPrefix(longer, strings.TrimSuffix(got, "...")))
-				assert.Equal(t, maxLines, drawnLines(t, pdf, got, width),
-					"the ellipsis must be on the last line drawn")
+				longer := full + "i"
+				assertCutLines(t, pdf, longer, limitLines(pdf, longer, width, maxLines), width, maxLines)
 			})
 		}
 	})
 
-	t.Run("should count the same lines MultiCell draws, at any width", func(t *testing.T) {
-		text := descriptionOf(500)
-		for w := 60.0; w < 400; w += 31.7 {
-			lines := drawnLines(t, pdf, text, w)
-			assert.Equal(t, text, limitLines(pdf, text, w, lines), "width %.1f", w)
-
-			got := limitLines(pdf, text, w, lines-1)
-			assert.True(t, strings.HasSuffix(got, "..."), "width %.1f", w)
-			assert.Equal(t, lines-1, drawnLines(t, pdf, got, w), "width %.1f", w)
-		}
-	})
-
-	t.Run("should agree with MultiCell when a line ends exactly at the width", func(t *testing.T) {
+	t.Run("should count the same lines when one ends exactly at the width", func(t *testing.T) {
 		// Adding the widths one by one rounds differently from measuring the line,
 		// which only shows when the line fills the width to the last bit.
 		for n := 5; n <= 80; n++ {
-			w := measure(t, pdf, descriptionOf(n))
-			text := strings.Repeat(descriptionOf(n), 4)
-			lines := drawnLines(t, pdf, text, w)
+			line := descriptionOf(n)
+			w := measure(t, pdf, line)
+			text := strings.Join([]string{line, line, line, line}, " ")
 
-			assert.Equal(t, text, limitLines(pdf, text, w, lines), "%d characters", n)
-			assert.NotEqual(t, text, limitLines(pdf, text, w, lines-1), "%d characters", n)
+			lines := limitLines(pdf, text, w, 4)
+
+			assert.Equal(t, []string{line, line, line, line}, lines, "%d characters", n)
+			assertCutLines(t, pdf, text, limitLines(pdf, text, w, 3), w, 3)
 		}
 	})
 
-	t.Run("should keep the text that comes after line breaks (C4)", func(t *testing.T) {
-		assert.Equal(t, "Consultoria", limitLines(pdf, strings.Repeat("\n", 8)+"Consultoria", width, maxLines))
+	t.Run("should end when not even a character fits", func(t *testing.T) {
+		assert.Equal(t, []string{ellipsis}, limitLines(pdf, "QUALQUER COISA", 1, maxLines))
+		assert.Equal(t, 1, countLines(pdf, "QUALQUER COISA", 1))
 	})
 
-	t.Run("should not lose letters of full lines separated by line breaks (C4)", func(t *testing.T) {
-		line := strings.Repeat("W", 20)
-		width := measure(t, pdf, line)
-		text := strings.Join([]string{line, line, line, line}, "\n")
-
-		got := limitLines(pdf, text, width, maxLines)
-
-		assert.True(t, strings.HasSuffix(got, "..."), "got %q", got)
-		assert.Equal(t, maxLines, drawnLines(t, pdf, got, width))
+	t.Run("should keep the text that comes after line breaks (C4)", func(t *testing.T) {
+		assert.Equal(t, []string{"Consultoria"}, limitLines(pdf, strings.Repeat("\n", 8)+"Consultoria", width, maxLines))
 	})
 }
 
@@ -398,7 +465,7 @@ func TestFit_HostileText(t *testing.T) {
 			assert.Less(t, total, time.Second)
 			// Narrowest glyph of the font over every line, plus the zero-width ones.
 			most := complementaryLines*int(cmToPt(20.00)/measure(t, pdf, "'")+1) + maxTextChars + len(ellipsis)
-			assert.LessOrEqual(t, utf8.RuneCountInString(got), most)
+			assert.LessOrEqual(t, utf8.RuneCountInString(strings.Join(got, " ")), most)
 		})
 	}
 }
