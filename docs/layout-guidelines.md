@@ -1,6 +1,6 @@
 # Diretrizes de Leiaute do DANFSe
 
-> Página, coordenadas, fluxo vertical, texto e cores do PDF do DANFSe Padrão v2.1 (NT 008/2026, versão 1.03.01). Implementação: `layout.go` (posições), `danfse_renderer.go` (página) e `block_*.go` (blocos).
+> Página, coordenadas, fluxo vertical, texto e cores do PDF do DANFSe Padrão v2.1 e do DANFSe Especial v1.0 (NT 008/2026, versão 1.03.01). Implementação: `layout.go` (posições do Padrão e fluxo), `layout_special.go` (posições do Especial), `danfse_renderer.go` (página) e `block_*.go` (blocos).
 
 ## Página
 
@@ -11,7 +11,7 @@
 | Linhas divisórias | 0,5 pt, de 0,30 (`colX1`) a 20,70 cm (`rightEdge`) |
 | Conversão | `cmToPt`: 1 cm = 28,34645669 pt |
 
-`layout.go` tem todas as posições, em cm, e não toca o PDF: o que depende da fonte (linhas da descrição) é medido antes e entra como número.
+`layout.go` e `layout_special.go` têm todas as posições, em cm, e não tocam o PDF: o que depende da fonte (linhas da descrição) é medido antes e entra como número.
 
 ---
 
@@ -79,7 +79,7 @@ As distâncias dentro da linha e o recuo `textInset` são escolha deste projeto:
 | Regra do cabeçalho | Valor |
 |---|---|
 | Município | `Município: <nome> / <UF>`, quebrado entre palavras por `municipalityLines`, com a UF sempre ao lado do fim do nome |
-| Sem município | `cTribNac` que começa com `99` |
+| Sem município | no [Especial](#danfse-especial-v10), de `cTribNac` que começa com `99` |
 | UF do emitente | `UF` ou derivada de `cMun` (`ufFromIBGE`); sem as duas, `Render` falha, exceto com `cTribNac` iniciado por `99`, em que o município não é impresso e a UF não é conferida |
 | Ambiente gerador (`formatAmbGer`) | `1` Sistema Próprio do Município; `2` Sefin Nacional NFS-e. Não indica homologação |
 | Tipo de ambiente (`formatTpAmb`) | `1` Produção; `2` Homologação |
@@ -136,8 +136,84 @@ Enquanto as informações complementares não têm o mínimo de linhas, a págin
 | 3 | a do destinatário |
 | 4 | a do tomador |
 | 5 | o canhoto, opcional |
+| 6 | só no Especial, as [listas](#listas) perdem linhas |
 
-A página do Padrão já comporta a descrição de 8 linhas com as 8 das informações complementares, e por isso esses passos não disparam nela.
+Depois do último passo dado, a descrição cresce de novo, linha a linha, enquanto as informações complementares tiverem o mínimo delas.
+
+A página do Padrão já comporta a descrição de 8 linhas com as 8 das informações complementares, e por isso esses passos não disparam nela; os do Especial disparam.
+
+---
+
+## DANFSe Especial v1.0
+
+Modelo do item 3 da NT, para os novos fatos geradores do IBS e da CBS que não eram formalizados por documento fiscal. `modelOf` o escolhe quando o `cTribNac`, sem espaços, começa por `99`; todo outro código, inclusive vazio, usa o Padrão. O que esta seção não cita é igual ao Padrão.
+
+### Blocos e linhas do Especial
+
+Topo de cada linha na página cheia (`specialSheet`), com a descrição e cada lista em 1 linha.
+
+| Bloco (título impresso) | Topos das linhas (cm) | Conteúdo por linha (coluna) |
+|---|---|---|
+| Identificação, sem título | 1,48; 2,27; 2,96; 3,65 | como o Padrão |
+| FORNECEDOR | 4,34; 4,99; 5,62; 6,28 | como o prestador, sem inscrição municipal |
+| ADQUIRENTE | 6,93; 7,57; 8,22 | como o tomador, sem inscrição municipal |
+| DESTINATÁRIO DA OPERAÇÃO | 8,87; 9,52; 10,16 | como o Padrão |
+| INTERMEDIÁRIO DA OPERAÇÃO | 10,82; 11,46; 12,11 | como o Padrão, sem inscrição municipal |
+| OPERAÇÃO / FORNECIMENTO | 12,75; 13,40; 13,80; 14,46 | código nacional (2), NBS (3), local (4); descrição do código nacional (1 e 2) e da NBS (3 e 4), sem rótulo; atividade do Simples Nacional; descrição da operação |
+| IMÓVEIS OBJETO DA OPERAÇÃO | 15,10; 15,75; 16,40 | município (2 e 3), vencimento original (4); copropriedade, valor total, descontos incondicionado e condicionado; lista de CIB ou endereço (1 a 3) e inscrição imobiliária (4) |
+| BENS MÓVEIS OBJETO DA OPERAÇÃO | 17,05; 17,69 | só o título; lista de NCM (1), descrição (2 e 3) e quantidade (4) |
+| OPERAÇÕES DE CONDOMÍNIOS | 18,34; 18,99; 19,64 | vencimento original (4); lista de cobranças e lista de descontos, cada uma com tipo (1), descrição (2 e 3) e valor (4) |
+| TRIBUTAÇÃO FEDERAL (EXCETO CBS) | 20,28; 20,94 | como o Padrão |
+| TRIBUTAÇÃO IBS / CBS | 21,58; 22,22; 22,87; 23,52 | como o Padrão |
+| SIMPLES NACIONAL | 24,17; 24,82 | como o Padrão |
+| VALOR TOTAL DA NFS-e | 25,47; 26,15 | como o Padrão, com `VALOR DA OPER. / FORNECIMENTO` e `Total das Retenções Federais` |
+| INFORMAÇÕES COMPLEMENTARES | 26,84; 27,25 | título; texto e totais dos tributos |
+| Canhoto, sem título | 28,14 | como o Padrão |
+
+O bloco do ISSQN não existe neste modelo, nem a frase da ausência dele.
+
+### Cabeçalho do Especial
+
+| Elemento | X; Y (cm) | Corpo |
+|---|---|---|
+| `DANFSe Especial v1.0`, no lugar de `DANFSe v2.1` | 5,41; 0,35 | negrito, 9 pt |
+| `Operação Não Sujeita ao ISSQN`, no lugar do município | 15,62; 0,30 | normal, 8 pt |
+| Tipo de ambiente | 15,62; 0,90 (`specialEnvironmentTop`) | normal, 6 pt |
+
+O município do emitente e o ambiente gerador não são impressos, e por isso a UF do emitente não é conferida.
+
+### Listas
+
+Um registro por linha, com passo `lineStep`, alinhado em todas as colunas da lista. Havendo mais registros do que cabem, a última linha traz `(...)` em cada coluna (notas 5 e 6 do item 3.4.1).
+
+| Lista | Máximo de registros | Conteúdo |
+|---|---|---|
+| Unidades imobiliárias | `maxUnits` = 5 | `cCIB` ou, sem ele, o endereço com CEP; `inscImobFisc` |
+| Bens móveis | `maxGoods` = 10 | NCM de 8 dígitos como `nnnn.nn.nn`; `xNCMBemMovel`; `qtdNCMBemMovel` |
+| Cobranças do condomínio | `maxCharges` = 5 | descrição de `tpCobranca` (`formatTpCobranca`); `xTpCobranca`; `vCobranca` |
+| Descontos do condomínio | `maxDiscounts` = 5 | descrição de `tpDesconto` (`formatTpDesconto`); `xTpDesconto`; `vDesconto` |
+
+| Regra | Valor |
+|---|---|
+| Campo ausente no registro | `-` |
+| Todos os registros vazios | a linha da lista sai |
+| Imóveis, segunda linha | sai sem copropriedade, valor total nem descontos (`hasLeaseRow`) |
+| Bloco sem dado algum | sai inteiro, sem linha nem frase |
+
+### Fluxo e falta de espaço no Especial
+
+| Regra | Valor |
+|---|---|
+| Informações complementares | mínimo `minComplementaryLines` = 3 linhas, que é o que cabe na página cheia |
+| Quinto passo dado e ainda sem o mínimo | a lista mais longa perde uma linha por vez; no empate, perde a mais baixa na página (`shortenLongestList`) |
+| Piso de cada lista | 1 registro e `(...)` |
+
+### Valores e informações complementares do Especial
+
+| Item | Regra |
+|---|---|
+| Ajustes da Base de Cálculo do IBS/CBS | sem `vISSQN` e com `vCalcAjusteBCLocImoveis` (`baseAdjustmentsSpecial`) |
+| Informações complementares | só `Inf. Cont.`, `NFS-e Subst.`, `Doc. Ref.`, `Doc. Tec.`, `Núm. Ped.` e `Item Ped.`, nesta ordem, e os totais dos tributos (`specialItems`) |
 
 ---
 
@@ -318,7 +394,7 @@ Valor fora do formato esperado sai como veio.
 
 ## Referências
 
-- NT 008/2026, versão 1.03.01, de 15/12/2026, da SE/CGNFS-e: Especificações Técnicas do DANFSe (itens 2.1 a 2.5 e Anexo I).
+- NT 008/2026, versão 1.03.01, de 15/12/2026, da SE/CGNFS-e: Especificações Técnicas do DANFSe (itens 2.1 a 2.5 e Anexo I, do Padrão; item 3 e Anexo II, do Especial).
 - `docs/api.md`: recusas e eventos.
 - `docs/architecture.md`: componentes e nomes aceitos do XML.
 

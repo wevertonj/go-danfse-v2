@@ -134,6 +134,7 @@ Recebe o XML bruto (`[]byte`) da nota e dos eventos, invoca o parser internament
 - Fontes TrueType e logo PNG são embutidos no binário via `//go:embed` (arquivos `fonts/` e `assets/` do módulo). Nenhum arquivo externo é necessário em tempo de execução.
 - Usa `signintech/gopdf` para composição do PDF e `skip2/go-qrcode` para o QR Code
 - Cada `Render` monta o próprio `blockContext`, passado por valor aos blocos: chamadas simultâneas não compartilham estado mutável
+- `modelOf` escolhe uma vez, pelo `cTribNac`, entre o DANFSe Padrão e o Especial; os blocos recebem o modelo pelo `blockContext`
 - O leiaute visual segue `docs/layout-guidelines.md`
 
 Cada bloco do documento tem o seu arquivo:
@@ -143,8 +144,12 @@ Cada bloco do documento tem o seu arquivo:
 | `block_header.go` | cabeçalho, chave de acesso e QR code |
 | `block_identification.go` | número, competência, DPS, emitente, situação e finalidade |
 | `block_parties.go` | prestador, tomador, destinatário e intermediário |
-| `block_service.go` | serviço prestado |
-| `block_issqn.go` | tributação municipal |
+| `block_service.go` | serviço prestado, só no Padrão |
+| `block_issqn.go` | tributação municipal, só no Padrão |
+| `block_operation.go` | operação ou fornecimento, só no Especial |
+| `block_property.go` | imóveis objeto da operação, só no Especial |
+| `block_goods.go` | bens móveis objeto da operação, só no Especial |
+| `block_condominium.go` | cobranças e descontos de condomínio, só no Especial |
 | `block_federal.go` | tributação federal |
 | `block_ibscbs.go` | tributação IBS/CBS |
 | `block_simples.go` | IBS e CBS no Simples Nacional |
@@ -157,6 +162,7 @@ Apoio ao desenho:
 |---|---|
 | `calc.go` | soma em centavos o que o XML não traz pronto: contribuições sociais retidas, PIS/COFINS próprio, ajustes da base, total de IBS e CBS e valor líquido com IBS/CBS (`calculate`); valor ausente é diferente de zero (`amount`) |
 | `layout.go` | posições da página, sem PDF: blocos e linhas do modelo (`standardSheet`), o que sai quando falta dado e o que se cede quando falta espaço (`arrange`) |
+| `layout_special.go` | posições do DANFSe Especial (`specialSheet`) e quantos registros cada lista mostra |
 | `pdfwriter.go` | `pageWriter`, único acesso ao `gopdf`: guarda o primeiro erro com o nome da parte desenhada, ignora as chamadas seguintes e troca por `□` o caractere que a fonte não tem |
 | `fit.go` | corte por largura ou por linhas, com reticências (`fitCell`, `truncText`, `limitLines`), corte do nome e, no exterior, da região em campo de lugar (`place`), sem perder UF nem país, e traço do campo ausente (`ouTraco`) |
 | `complementary.go` | itens das informações complementares, na ordem da NT, e linha dos totais aproximados dos tributos; o corte começa pelo texto do emitente |

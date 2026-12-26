@@ -14,7 +14,7 @@ type DanfseRenderer interface {
 
 ### `Render(xmlData []byte, eventos ...[]byte) ([]byte, error)`
 
-Recebe o XML bruto de uma NFS-e, mais os documentos de evento vinculados a ela, e retorna o PDF do DANFSe.
+Recebe o XML bruto de uma NFS-e, mais os documentos de evento vinculados a ela, e retorna o PDF do DANFSe, no modelo que a nota pede (ver [Escolha do modelo](#escolha-do-modelo)).
 
 **Parâmetros:**
 
@@ -41,6 +41,17 @@ if err != nil {
 }
 os.WriteFile("danfse.pdf", pdfBytes, 0644)
 ```
+
+#### Escolha do modelo
+
+O modelo sai do código de tributação nacional da nota (`infDPS/serv/cServ/cTribNac`), já sem espaços. Não há parâmetro nem opção para escolhê-lo.
+
+| `cTribNac` | Modelo impresso |
+|---|---|
+| começa por `99` (operação não sujeita ao ISSQN) | DANFSe Especial v1.0, com a operação, os imóveis, os bens móveis e os condomínios |
+| qualquer outro, inclusive ausente | DANFSe v2.1 (Padrão) |
+
+O Especial não imprime o município do emitente, o ambiente gerador, a inscrição municipal nem o ISSQN. Listas longas mostram os primeiros registros e `(...)`: até 5 unidades imobiliárias, 10 bens móveis, 5 cobranças e 5 descontos, ou menos quando falta espaço na página. O leiaute dos dois está em [layout-guidelines.md](layout-guidelines.md#danfse-especial-v10).
 
 #### Eventos e marca d'água
 
