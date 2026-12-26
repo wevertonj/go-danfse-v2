@@ -3,6 +3,10 @@ set -euo pipefail
 
 readonly GOVULNCHECK="golang.org/x/vuln/cmd/govulncheck@v1.11.0"
 readonly VERSION_PATTERN='^v0\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+# Paths Go reads: sources and module files outside the directories it skips (names that
+# start with . or _), whatever is under the input directories, and nested repositories,
+# which git lists only as "name/".
+readonly GO_INPUT_PATTERN='^([^._/][^/]*/)*((testdata|fonts|assets|vendor)(/.*)?|[^._/][^/]*\.(go|s|syso)|go\.(mod|work)|[^._/][^/]*/)$'
 
 usage() {
   cat <<'EOF'
@@ -74,6 +78,18 @@ check_clean_tree() {
   fi
 }
 
+# git status hides ignored files, but Go would still compile, embed or read them.
+check_no_ignored_inputs() {
+  local ignored inputs
+  # -z: without it git quotes unusual names, and the pattern would miss them.
+  ignored="$(git ls-files -z --others --ignored --exclude-standard | tr '\0' '\n')" ||
+    fail "o git não conseguiu listar os arquivos ignorados (a causa está acima)."
+  inputs="$(grep -E "$GO_INPUT_PATTERN" <<<"$ignored" || true)"
+  if [[ -n "$inputs" ]]; then
+    fail "o git ignora arquivos que o Go usaria nas conferências, e eles não estão no commit. Inclua-os com git add --force ou tire-os do repositório:"$'\n'"$inputs"
+  fi
+}
+
 # Leaves the names of the remote refs in remote_refs, so that no later check mistakes a
 # network failure for a missing tag.
 read_remote() {
@@ -88,7 +104,7 @@ read_remote() {
 check_tag_is_free_here() {
   local version="$1"
   if git show-ref --verify --quiet "refs/tags/$version"; then
-    fail "a tag $version já existe neste repositório. Se ela ainda não foi enviada, envie-a com git push origin refs/tags/$version ou apague-a com git tag -d $version; se já foi, escolha a próxima versão."
+    fail "a tag $version já existe neste repositório. Se ela ainda não foi enviada, envie-a com git push --no-follow-tags origin refs/tags/$version ou apague-a com git tag -d $version; se já foi, escolha a próxima versão."
   fi
 }
 
@@ -97,6 +113,15 @@ check_tag_is_free_on_origin() {
   if grep -Fxq "refs/tags/$version" <<<"$remote_refs"; then
     fail "a tag $version já existe no origin. Versão publicada não se refaz: escolha a próxima."
   fi
+}
+
+is_ancestor() {
+  local status=0
+  git merge-base --is-ancestor "$1" "$2" || status=$?
+  if ((status > 1)); then
+    fail "o git não conseguiu comparar a main com a origin/main (a causa está acima). Confira o repositório com git fsck e rode de novo."
+  fi
+  return "$status"
 }
 
 check_main_matches_origin() {
@@ -113,10 +138,10 @@ check_main_matches_origin() {
   if [[ "$head" == "$remote" ]]; then
     return
   fi
-  if git merge-base --is-ancestor "$head" "$remote"; then
-    fail "a main está atrás da origin/main. Rode git pull --ff-only."
+  if is_ancestor "$head" "$remote"; then
+    fail "a main está atrás da origin/main. Rode git pull --ff-only origin main."
   fi
-  if git merge-base --is-ancestor "$remote" "$head"; then
+  if is_ancestor "$remote" "$head"; then
     fail "a main tem commits que não estão na origin/main. Envie-os com git push origin main."
   fi
   fail "a main e a origin/main divergiram. Junte as duas antes de publicar."
@@ -124,7 +149,7 @@ check_main_matches_origin() {
 
 check_version_is_newest() {
   local version="$1" local_tags tags latest newest
-  local_tags="$(git tag --list)"
+  local_tags="$(git for-each-ref --format='%(refname:strip=2)' refs/tags)"
   tags="$(printf '%s\n' "$local_tags" "${remote_refs//refs\/tags\//}" |
     grep -E "$VERSION_PATTERN" || true)"
   if [[ -z "$tags" ]]; then
@@ -147,6 +172,19 @@ check_tools() {
     fail "não achei o comando pdftotext, que os testes usam para ler o PDF. Instale o pacote poppler-utils."
 }
 
+# The environment and go env -w must not change what is checked. Every value is non-empty
+# because Go falls back to go env -w when a variable is empty.
+pin_go_environment() {
+  export GOWORK=off
+  export GOFLAGS=-mod=readonly
+  # govulncheck is not in go.sum: only the checksum database vouches for it.
+  export GOSUMDB=sum.golang.org
+  export GONOSUMDB=none
+  GOARCH="$(go env GOHOSTARCH)" ||
+    fail "o go env falhou (a causa está acima). Confira a instalação do Go."
+  export GOARCH
+}
+
 check_identity() {
   git var GIT_COMMITTER_IDENT >/dev/null ||
     fail "o git não sabe quem assina a tag. Configure user.name e user.email com git config."
@@ -164,15 +202,19 @@ run_vulnerability_scan() {
   if grep -Fxq 'exit status 3' <<<"$output"; then
     fail "o govulncheck achou vulnerabilidade que o código alcança (lista acima). Atualize a dependência ou o Go indicado e rode de novo."
   fi
-  fail "o govulncheck não terminou (a causa está acima), e sem ele a versão não sai. Confira a rede e rode de novo."
+  fail "o govulncheck não terminou (a causa está acima), e sem ele a versão não sai. Se foi a rede, confira o acesso e rode de novo; se foi checksum mismatch, o GOPROXY entregou um módulo diferente do oficial: troque-o."
 }
 
 run_code_checks() {
   local unformatted
 
+  step "go mod download"
+  go mod download ||
+    fail "o go mod download não baixou as dependências (a causa está acima). Se foi a rede, confira o acesso ao GOPROXY e rode de novo; se foi checksum mismatch, o módulo baixado não é o do go.sum: não publique antes de descobrir por quê."
+
   step "go mod verify"
   go mod verify ||
-    fail "o go mod verify falhou (a causa está acima). Se um módulo foi alterado no cache, rode go clean -modcache; se foi a rede, tente de novo."
+    fail "o go mod verify falhou (a causa está acima). Se um módulo foi alterado no cache, rode go clean -modcache e tente de novo."
 
   step "gofmt -l ."
   unformatted="$(gofmt -l .)" ||
@@ -202,7 +244,7 @@ push_tag() {
   local version="$1"
   # --no-follow-tags: push.followTags would send other tags along.
   git push --no-follow-tags origin "refs/tags/$version:refs/tags/$version" ||
-    fail "o envio da tag $version falhou (a causa está acima), e a tag ficou só neste repositório. Para tentar de novo: git push origin refs/tags/$version. Para desfazer: git tag -d $version."
+    fail "o envio da tag $version falhou (a causa está acima), e a tag ficou só neste repositório. Para tentar de novo: git push --no-follow-tags origin refs/tags/$version. Para desfazer: git tag -d $version."
   printf 'Tag %s enviada ao origin.\n' "$version"
 }
 
@@ -234,8 +276,10 @@ main() {
   check_repository_root
   check_branch
   check_clean_tree
+  check_no_ignored_inputs
   check_tag_is_free_here "$version"
   check_tools
+  pin_go_environment
   check_identity
   step "Consulta ao origin"
   read_remote
@@ -249,6 +293,7 @@ main() {
   # The checks above take minutes: what was tested must still be what is tagged.
   check_branch
   check_clean_tree
+  check_no_ignored_inputs
   if [[ "$(git rev-parse --verify HEAD)" != "$commit" ]]; then
     fail "a main mudou durante as conferências. Rode de novo para testar o commit atual."
   fi
@@ -267,7 +312,7 @@ main() {
   if "$push"; then
     push_tag "$version"
   else
-    printf 'Ela está só neste repositório. Para enviar: git push origin refs/tags/%s\n' "$version"
+    printf 'Ela está só neste repositório. Para enviar: git push --no-follow-tags origin refs/tags/%s\n' "$version"
   fi
 }
 

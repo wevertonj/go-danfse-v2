@@ -115,8 +115,8 @@ scripts/release.sh --push v0.x.y      # confere, cria a tag e a envia
 
 | Etapa | O que o script confere |
 |---|---|
-| Repositório | versão, raiz, branch `main`, árvore limpa, tag livre aqui e no `origin`, `main` igual à do `origin`, versão maior que a última |
-| Código | `go mod verify`, `gofmt`, `go vet`, `go test` e `govulncheck` |
+| Repositório | versão, raiz, branch `main`, árvore limpa, nenhum arquivo ignorado pelo git que o Go usaria, tag livre aqui e no `origin`, `main` igual à do `origin`, versão maior que a última |
+| Código | `go mod download`, `go mod verify`, `gofmt`, `go vet`, `go test` e `govulncheck`, com a configuração do Go fixada pelo script: `GOFLAGS`, `go.work` e `GOSUMDB` de quem publica não valem |
 | Tag | anotada, no commit testado; sem `--push`, fica só no repositório local |
 
 Qualquer recusa diz a causa e o que fazer, e nenhuma tag é criada. Se só o envio falhar, a tag fica no repositório local, e a mensagem diz como reenviá-la ou apagá-la. Pré-requisitos: rede, `poppler-utils` e `user.name` e `user.email` no git.
