@@ -64,7 +64,7 @@ func RenderChanged(xmlData []byte, change PageChange) ([]byte, error) {
 	drawAccessKeyBlock(b, key)
 	operation := []func(blockContext){drawServiceBlock, drawISSQNBlock}
 	if model == modelSpecial {
-		operation = []func(blockContext){drawOperationBlock, drawPropertyBlock}
+		operation = []func(blockContext){drawOperationBlock, drawPropertyBlock, drawGoodsBlock, drawCondominiumBlock}
 	}
 	for _, draw := range slices.Concat([]func(blockContext){
 		drawIdentificationBlock, drawProviderBlock, drawTakerBlock, drawRecipientBlock,

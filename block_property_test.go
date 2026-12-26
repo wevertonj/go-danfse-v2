@@ -52,10 +52,12 @@ const (
 	oneUnit    = "<gUnidImob><inscImobFisc>IMOB-1</inscImobFisc><cCIB>FICT0001</cCIB></gUnidImob>"
 )
 
-// propertyInvoice is the fixture with another content in the real estate group.
+// propertyInvoice is the fixture with another content in the real estate group,
+// and without the other lists, which would take the room of a long one.
 func propertyInvoice(t *testing.T, content string) string {
 	t.Helper()
-	return withGroup(t, fixture(t, "nfse_v102_especial.xml"), "imovel", content)
+	invoice := withGroup(t, fixture(t, "nfse_v102_especial.xml"), "imovel", content)
+	return withoutGroup(t, withoutGroup(t, invoice, "bensMoveis"), "condominios")
 }
 
 // propertyShown is what the block has to print. The rows without values are out.

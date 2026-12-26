@@ -313,7 +313,7 @@ func TestSpecialSheet_EveryCombination(t *testing.T) {
 
 func TestContentOf_SpecialBlocks(t *testing.T) {
 	t.Parallel()
-	t.Run("should take the blocks of the sheet that have no drawing off the page (C22)", func(t *testing.T) {
+	t.Run("should give every list of the fixture its lines and leave the ISSQN out (C22)", func(t *testing.T) {
 		nfse, err := ParseXML([]byte(readFixture(t, "nfse_v102_especial.xml")))
 		require.NoError(t, err)
 		require.NoError(t, normalizeInvoice(nfse))
@@ -323,8 +323,16 @@ func TestContentOf_SpecialBlocks(t *testing.T) {
 		content := contentOf(pdf, nfse, calculation{})
 
 		page := modelOf(nfse).sheet().arrange(content)
+		assert.Equal(t, map[rowKey]int{
+			{blockProperty, rowUnits}: 2, {blockGoods, rowGoods}: 2,
+			{blockCondominium, rowCharges}: 3, {blockCondominium, rowDiscounts}: 2,
+		}, page.listLines)
+		for key := range page.listLines {
+			assert.Contains(t, page.rows, key)
+			assert.Contains(t, page.rows, rowKey{key.block, rowTitle})
+		}
 		for key := range page.rows {
-			assert.NotContains(t, []blockID{blockGoods, blockCondominium, blockISSQN}, key.block)
+			assert.NotEqual(t, blockISSQN, key.block)
 		}
 	})
 }

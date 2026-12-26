@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -137,6 +138,8 @@ func TestPageWriter_PartNames(t *testing.T) {
 		"SERVIÇO PRESTADO":                    drawServiceBlock,
 		"OPERAÇÃO / FORNECIMENTO":             drawOperationBlock,
 		"IMÓVEIS OBJETO DA OPERAÇÃO":          drawPropertyBlock,
+		"BENS MÓVEIS OBJETO DA OPERAÇÃO":      drawGoodsBlock,
+		"OPERAÇÕES DE CONDOMÍNIOS":            drawCondominiumBlock,
 		"TRIBUTAÇÃO MUNICIPAL (ISSQN)":        drawISSQNBlock,
 		"TRIBUTAÇÃO FEDERAL (EXCETO CBS)":     drawFederalBlock,
 		"TRIBUTAÇÃO IBS / CBS":                drawIBSCBSBlock,
@@ -145,11 +148,14 @@ func TestPageWriter_PartNames(t *testing.T) {
 		"INFORMAÇÕES COMPLEMENTARES":          drawComplementaryBlock,
 		"canhoto":                             drawReceiptBlock,
 	}
+	// The rows of both models, for every part to have something to draw.
+	page := standardSheet().arrange(pageContent{})
+	maps.Copy(page.rows, specialSheet().arrange(pageContent{}).rows)
 	for part, draw := range parts {
 		t.Run("should name "+part+" when its font is not loaded (C30)", func(t *testing.T) {
 			pdf := newPageWriter()
 
-			draw(blockContext{pdf: pdf, nfse: nfse, page: standardSheet().arrange(pageContent{})})
+			draw(blockContext{pdf: pdf, nfse: nfse, page: page})
 			data, err := pdf.Bytes()
 
 			assert.Nil(t, data)

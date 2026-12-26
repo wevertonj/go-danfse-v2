@@ -1,5 +1,7 @@
 package danfse
 
+import "slices"
+
 // What the DANFSe Especial has of its own, in cm, as in item 3.4.1 of NT
 // 008/2026 v1.03.01. The rest of the page is the one of layout.go.
 
@@ -7,8 +9,13 @@ package danfse
 // sentence that takes the place of the municipality.
 const specialEnvironmentTop = 0.90
 
-// maxUnits is how many real estate units the page shows (note 5).
-const maxUnits = 5
+// How many records of each list the page shows (notes 5 and 6).
+const (
+	maxUnits     = 5
+	maxGoods     = 10
+	maxCharges   = 5
+	maxDiscounts = 5
+)
 
 // moreRecords is the last line of a list that has more records than it shows
 // (notes 5 and 6).
@@ -27,6 +34,13 @@ func recordsIn(lines, records, limit int) int {
 		return records
 	}
 	return max(min(lines-1, limit), 0)
+}
+
+// anyFilled tells whether any record has something to show, even past the ones the
+// page has room for.
+func anyFilled[T comparable](records []T) bool {
+	var empty T
+	return slices.ContainsFunc(records, func(record T) bool { return record != empty })
 }
 
 func specialSheet() sheet {

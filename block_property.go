@@ -1,9 +1,6 @@
 package danfse
 
-import (
-	"cmp"
-	"slices"
-)
+import "cmp"
 
 // drawPropertyBlock draws the real estate of the operation, with a unit in each
 // line, as in item 3.4.1 of NT 008/2026 v1.03.01.
@@ -31,17 +28,12 @@ func drawPropertyBlock(b blockContext) {
 // hasProperty tells whether any row of the block, the one of the title included,
 // has something to show.
 func hasProperty(property ImovelNode) bool {
-	return property.CMun != "" || property.GLocacao != LocacaoImovelNode{} || hasUnitsRow(property)
+	return property.CMun != "" || property.GLocacao != LocacaoImovelNode{} || anyFilled(property.GUnidImob)
 }
 
 func hasLeaseRow(property ImovelNode) bool {
 	lease := property.GLocacao
 	return cmp.Or(lease.PCopropriedade, lease.VTotOper, lease.VDescIncondTot, lease.VDescCondTot) != ""
-}
-
-// hasUnitsRow tells whether any unit is filled in, even past the ones shown.
-func hasUnitsRow(property ImovelNode) bool {
-	return slices.ContainsFunc(property.GUnidImob, func(unit UnidImobNode) bool { return unit != UnidImobNode{} })
 }
 
 // propertyPlace returns the code, the name and the state of a city. An unknown

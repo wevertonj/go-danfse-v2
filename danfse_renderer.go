@@ -83,7 +83,8 @@ func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 	serv := nfse.InfNFSe.DPS.InfDPS.Serv
 	pdf.begin("SERVIÇO PRESTADO").SetFont("LiberationSans", "", 7)
 	descriptionLines := countLines(pdf, serv.CServ.XDescServ, cmToPt(descriptionWidth))
-	property := nfse.InfNFSe.DPS.InfDPS.IBSCBS.Imovel
+	group := nfse.InfNFSe.DPS.InfDPS.IBSCBS
+	property, goods, condominium := group.Imovel, group.BensMoveis, group.Condominios
 	return pageContent{
 		absentBlocks: map[blockID]bool{
 			blockTaker:        !takerOf(nfse).identified(),
@@ -92,20 +93,25 @@ func contentOf(pdf *pageWriter, nfse *NFSe, calc calculation) pageContent {
 			blockISSQN:        !subjectToISSQN(nfse),
 			blockSimples:      outsideSimples(nfse),
 			blockProperty:     !hasProperty(property),
-			blockGoods:        true,
-			blockCondominium:  true,
+			blockGoods:        !anyFilled(goods),
+			blockCondominium:  !hasCondominium(condominium),
 		},
 		absentRows: map[rowKey]bool{
-			{blockService, rowActivity}: serv.CServ.CAtvSN == "",
-			{blockISSQN, rowSecond}:     !hasISSQNRegimeRow(nfse),
-			{blockISSQN, rowThird}:      !hasISSQNAdjustmentRow(nfse, calc),
-			{blockFederal, rowSecond}:   !calc.pisCOFINSRow,
-			{blockSimples, rowSecond}:   !hasSimplesRateRow(nfse),
-			{blockProperty, rowLease}:   !hasLeaseRow(property),
-			{blockProperty, rowUnits}:   !hasUnitsRow(property),
+			{blockService, rowActivity}:      serv.CServ.CAtvSN == "",
+			{blockISSQN, rowSecond}:          !hasISSQNRegimeRow(nfse),
+			{blockISSQN, rowThird}:           !hasISSQNAdjustmentRow(nfse, calc),
+			{blockFederal, rowSecond}:        !calc.pisCOFINSRow,
+			{blockSimples, rowSecond}:        !hasSimplesRateRow(nfse),
+			{blockProperty, rowLease}:        !hasLeaseRow(property),
+			{blockProperty, rowUnits}:        !anyFilled(property.GUnidImob),
+			{blockCondominium, rowCharges}:   !anyFilled(condominium.GCobranca),
+			{blockCondominium, rowDiscounts}: !anyFilled(condominium.GDesconto),
 		},
 		listLines: map[rowKey]int{
-			{blockProperty, rowUnits}: linesOf(len(property.GUnidImob), maxUnits),
+			{blockProperty, rowUnits}:        linesOf(len(property.GUnidImob), maxUnits),
+			{blockGoods, rowGoods}:           linesOf(len(goods), maxGoods),
+			{blockCondominium, rowCharges}:   linesOf(len(condominium.GCobranca), maxCharges),
+			{blockCondominium, rowDiscounts}: linesOf(len(condominium.GDesconto), maxDiscounts),
 		},
 		descriptionLines: descriptionLines,
 	}
@@ -163,6 +169,8 @@ func (r *renderer) Render(xmlData []byte, eventos ...[]byte) ([]byte, error) {
 	if model == modelSpecial {
 		drawOperationBlock(b)
 		drawPropertyBlock(b)
+		drawGoodsBlock(b)
+		drawCondominiumBlock(b)
 	} else {
 		drawServiceBlock(b)
 		drawISSQNBlock(b)
