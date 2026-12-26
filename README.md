@@ -87,6 +87,7 @@ O PDF gerado não prova que a nota é autêntica. Antes de chamar `Render`, quem
 | Dígito verificador da chave de acesso | Só o formato da chave é conferido |
 | Coerência dos valores | Base, alíquota, retenções e total são impressos como vieram, sem conferir se fecham; as somas que o XML não traz prontas usam os valores recebidos |
 | Coerência entre os campos | Número ou prestador diferentes dos que estão na chave de acesso, evento de homologação numa nota de produção e nome de município que não é o do código saem impressos sem erro |
+| Namespace dos elementos da nota | Só o da raiz é conferido; elemento de outro namespace é ignorado e o campo sai como ausente |
 
 ## 🚧 Limites e recusas
 

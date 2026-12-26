@@ -22,5 +22,5 @@ Não abra issue nem pull request público antes da correção.
 | XML que derruba o processo ou consome memória ou tempo sem limite | sim |
 | Nota ou evento lido de um jeito que muda o que o PDF mostra: valor, parte, chave ou situação | sim |
 | Falha em dependência que a biblioteca alcança | sim |
-| Assinatura digital, autorização na Sefin Nacional ou registro do evento não conferidos | não: é o limite documentado em [O que a biblioteca não verifica](README.md#-o-que-a-biblioteca-não-verifica) |
+| Assinatura digital, autorização na Sefin Nacional, registro do evento ou coerência entre os campos do XML não conferidos | não: é o limite documentado em [O que a biblioteca não verifica](README.md#-o-que-a-biblioteca-não-verifica) |
 | Diferença de leiaute sem efeito sobre o dado mostrado | não: abra uma issue comum |

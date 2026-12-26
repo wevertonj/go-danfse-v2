@@ -198,7 +198,7 @@ func TestRenderSpecial_FullPage(t *testing.T) {
 
 func TestRenderSpecial_Border(t *testing.T) {
 	t.Parallel()
-	t.Run("should leave from 0.15 to 0.20 cm between the border and each edge of the paper (C16)", func(t *testing.T) {
+	t.Run("should leave from 0.15 to 0.20 cm between the border and each edge of the paper (C1)", func(t *testing.T) {
 		assertBorderMargin(t, rendered(t, fixture(t, "nfse_v102_especial.xml")))
 	})
 }
@@ -207,13 +207,13 @@ func TestRenderSpecial_WholeWords(t *testing.T) {
 	t.Parallel()
 	// The recipient that is the acquirer frees 1.63 cm, and the lists take 5 lines.
 	const up, down = 1.63, 5 * infoStep
-	t.Run("should break no word of the complementary information (C16)", func(t *testing.T) {
+	t.Run("should break no word of the complementary information (C1)", func(t *testing.T) {
 		t.Parallel()
 		words := pdfWords(t, []byte(fixture(t, "nfse_v102_especial.xml")))
 		assertWholeWords(t, words, specialInfoTextTop-up+down, 2, specialItemsText)
 	})
 
-	t.Run("should break no word of a description of many lines (C16)", func(t *testing.T) {
+	t.Run("should break no word of a description of many lines (C1)", func(t *testing.T) {
 		t.Parallel()
 		words := pdfWords(t, comXDescServ([]byte(fixture(t, "nfse_v102_especial.xml")), longDescription))
 		assertWholeWords(t, words, descriptionTop-up+valueInset, 2, longDescription)

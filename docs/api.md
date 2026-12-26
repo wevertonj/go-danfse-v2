@@ -234,7 +234,7 @@ Quem chama é responsável por conferir, antes de `Render`:
 | Coerência dos valores | base, alíquota, tributo, retenções e total líquido são impressos como vieram, sem conferir se fecham; as somas que o XML não traz prontas (contribuições retidas, ajustes da base e total de IBS/CBS) são feitas com os valores recebidos |
 | Coerência entre a chave e o conteúdo | a chave traz a inscrição do emitente e o número da nota, mas não são comparados com `emit`, `prest` nem `nNFSe` |
 | Ambiente do evento | o `tpAmb` do evento não é comparado com o da nota: cancelamento de homologação com a mesma chave carimba a nota de produção |
-| Nome e código do município | no local da prestação e no de incidência do ISSQN, o nome vem do campo de nome e a UF, do código; se forem de municípios diferentes, saem lado a lado |
+| Nome e código do município | no local da prestação e no de incidência do ISSQN, o nome vem do campo de nome e a UF, do código; no cabeçalho, o nome vem de `xLocEmi` e a UF, do endereço do emitente; se forem de municípios diferentes, saem lado a lado |
 | Namespace dos elementos da nota | só o da raiz é conferido; elemento de outro namespace é ignorado e o campo sai como ausente (tomador fora do namespace sai como não identificado) |
 
 ---
